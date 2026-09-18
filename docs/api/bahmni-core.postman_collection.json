@@ -1,0 +1,4263 @@
+{
+  "info": {
+    "name": "Bahmni Core 1.2.0 REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Endpoints exposed by bahmni-core (bahmnicore-omod + reference-data omod). Set collection variables, run 00 Auth first."
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{username}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{password}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "00 Auth",
+      "item": [
+        {
+          "name": "Login / get session (OpenMRS core)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/session",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "session"
+              ],
+              "query": []
+            },
+            "description": "Returns sessionId and user. Uses Basic auth; Postman then keeps the JSESSIONID cookie. Not part of bahmni-core, but you need it first.\n\nSource: `openmrs-module-webservices.rest`"
+          }
+        },
+        {
+          "name": "Who am I (privileges)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/whoami",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "whoami"
+              ],
+              "query": []
+            },
+            "description": "Lists the logged-in user's privileges.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/WhoamiController.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Encounters",
+      "item": [
+        {
+          "name": "Get encounter transaction",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/bahmniencounter/{{encounterUuid}}?includeAll=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "bahmniencounter",
+                "{{encounterUuid}}"
+              ],
+              "query": [
+                {
+                  "key": "includeAll",
+                  "value": "false",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniEncounterController.java`"
+          }
+        },
+        {
+          "name": "Find encounter transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/bahmniencounter/find",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "bahmniencounter",
+                "find"
+              ],
+              "query": []
+            },
+            "description": "Body: BahmniEncounterSearchParameters.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniEncounterController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientUuid\": \"{{patientUuid}}\",\n  \"visitUuids\": [\n    \"{{visitUuid}}\"\n  ],\n  \"encounterTypeUuids\": [\n    \"{{encounterTypeUuid}}\"\n  ],\n  \"locationUuid\": \"{{locationUuid}}\",\n  \"providerUuids\": [],\n  \"includeAll\": false,\n  \"patientProgramUuid\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create / update encounter transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/bahmniencounter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "bahmniencounter"
+              ],
+              "query": []
+            },
+            "description": "Body: BahmniEncounterTransaction. Include `encounterUuid` to update an existing encounter.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniEncounterController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientUuid\": \"{{patientUuid}}\",\n  \"visitType\": \"OPD\",\n  \"encounterTypeUuid\": \"{{encounterTypeUuid}}\",\n  \"locationUuid\": \"{{locationUuid}}\",\n  \"encounterDateTime\": null,\n  \"providers\": [\n    {\n      \"uuid\": \"{{providerUuid}}\"\n    }\n  ],\n  \"observations\": [\n    {\n      \"concept\": {\n        \"uuid\": \"{{conceptUuid}}\"\n      },\n      \"value\": 70\n    }\n  ],\n  \"drugOrders\": [],\n  \"orders\": [],\n  \"extensions\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete (void) encounter",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/bahmniencounter/{{encounterUuid}}?reason=testing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "bahmniencounter",
+                "{{encounterUuid}}"
+              ],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "testing",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniEncounterController.java`"
+          }
+        },
+        {
+          "name": "Encounter modifier (run groovy modifier)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/bahmniencountermodifier",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "bahmniencountermodifier"
+              ],
+              "query": []
+            },
+            "description": "Body: EncounterModifierData. Needs a matching groovy script under the Bahmni config encounterModifier folder.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniEncounterModifierController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientUuid\": \"{{patientUuid}}\",\n  \"encounterDateTime\": null,\n  \"conceptSetData\": {\n    \"name\": \"Vitals\",\n    \"uuid\": \"{{conceptUuid}}\"\n  },\n  \"encounterModifierObservations\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Discharge patient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/discharge",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "discharge"
+              ],
+              "query": []
+            },
+            "description": "Body: BahmniEncounterTransaction with a disposition. Also closes the IPD bed assignment.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDischargeController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientUuid\": \"{{patientUuid}}\",\n  \"visitType\": \"OPD\",\n  \"encounterTypeUuid\": \"{{encounterTypeUuid}}\",\n  \"locationUuid\": \"{{locationUuid}}\",\n  \"encounterDateTime\": null,\n  \"providers\": [\n    {\n      \"uuid\": \"{{providerUuid}}\"\n    }\n  ],\n  \"observations\": [\n    {\n      \"concept\": {\n        \"uuid\": \"{{conceptUuid}}\"\n      },\n      \"value\": 70\n    }\n  ],\n  \"drugOrders\": [],\n  \"orders\": [],\n  \"extensions\": {},\n  \"disposition\": {\n    \"code\": \"DISCHARGE\",\n    \"additionalObs\": []\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Encounter (OpenMRS resource, Bahmni override)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/encounter/{{encounterUuid}}?v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encounter",
+                "{{encounterUuid}}"
+              ],
+              "query": [
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Standard OpenMRS encounter resource with a Bahmni `provider` property.\n\nSource: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniEncounterResource.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Visits",
+      "item": [
+        {
+          "name": "Visit summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/visit/summary?visitUuid={{visitUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "visit",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "visitUuid",
+                  "value": "{{visitUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniVisitController.java`"
+          }
+        },
+        {
+          "name": "End visit",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/visit/endVisit?visitUuid={{visitUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "visit",
+                "endVisit"
+              ],
+              "query": [
+                {
+                  "key": "visitUuid",
+                  "value": "{{visitUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "No body; visitUuid is a query param.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniVisitController.java`"
+          }
+        },
+        {
+          "name": "End visit and create encounter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/visit/endVisitAndCreateEncounter?visitUuid={{visitUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "visit",
+                "endVisitAndCreateEncounter"
+              ],
+              "query": [
+                {
+                  "key": "visitUuid",
+                  "value": "{{visitUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniVisitController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientUuid\": \"{{patientUuid}}\",\n  \"visitType\": \"OPD\",\n  \"encounterTypeUuid\": \"{{encounterTypeUuid}}\",\n  \"locationUuid\": \"{{locationUuid}}\",\n  \"encounterDateTime\": null,\n  \"providers\": [\n    {\n      \"uuid\": \"{{providerUuid}}\"\n    }\n  ],\n  \"observations\": [\n    {\n      \"concept\": {\n        \"uuid\": \"{{conceptUuid}}\"\n      },\n      \"value\": 70\n    }\n  ],\n  \"drugOrders\": [],\n  \"orders\": [],\n  \"extensions\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Visit location for login location",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/visitLocation/{{locationUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "visitLocation",
+                "{{locationUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniVisitLocationController.java`"
+          }
+        },
+        {
+          "name": "Facility location for location",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/facilityLocation/{{locationUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "facilityLocation",
+                "{{locationUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniVisitLocationController.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Patients",
+      "item": [
+        {
+          "name": "Create patient profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Jump-Accepted",
+                "value": "false"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/patientprofile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "patientprofile"
+              ],
+              "query": []
+            },
+            "description": "Omit `identifier` to auto-generate from the identifier source. If you send an identifier ahead of the sequence you get 412 with the jump size; resend with header `Jump-Accepted: true`.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniPatientProfileResource.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient\": {\n    \"person\": {\n      \"names\": [\n        {\n          \"givenName\": \"John\",\n          \"familyName\": \"Doe\",\n          \"preferred\": true\n        }\n      ],\n      \"gender\": \"M\",\n      \"birthdate\": \"1990-01-01\",\n      \"birthdateEstimated\": false,\n      \"addresses\": [\n        {\n          \"cityVillage\": \"Maseru\"\n        }\n      ],\n      \"attributes\": []\n    },\n    \"identifiers\": [\n      {\n        \"identifierSourceUuid\": \"{{identifierSourceUuid}}\",\n        \"identifierPrefix\": \"BAH\",\n        \"identifierType\": \"{{identifierTypeUuid}}\",\n        \"preferred\": true,\n        \"voided\": false\n      }\n    ]\n  },\n  \"relationships\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update patient profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/patientprofile/{{patientUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "patientprofile",
+                "{{patientUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniPatientProfileResource.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient\": {\n    \"person\": {\n      \"names\": [\n        {\n          \"uuid\": \"{{personNameUuid}}\",\n          \"givenName\": \"Johnny\",\n          \"familyName\": \"Doe\"\n        }\n      ]\n    },\n    \"identifiers\": []\n  },\n  \"relationships\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Patient image",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patientImage?patientUuid={{patientUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patientImage"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Returns image/jpeg bytes.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniPatientImageController.java`"
+          }
+        },
+        {
+          "name": "Patient context (dashboard header)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/patientcontext?patientUuid={{patientUuid}}&programUuid=&personAttributes=caste&programAttributes=&patientIdentifiers=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "patientcontext"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "programUuid",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "personAttributes",
+                  "value": "caste",
+                  "disabled": false
+                },
+                {
+                  "key": "programAttributes",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "patientIdentifiers",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List params can be repeated.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/BahmniPatientContextController.java`"
+          }
+        },
+        {
+          "name": "Person name autocomplete",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/search/personname?q=Jo&key=givenName",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "search",
+                "personname"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Jo",
+                  "disabled": false
+                },
+                {
+                  "key": "key",
+                  "value": "givenName",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "key: givenName | middleName | familyName.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/search/PersonNameSearchController.java`"
+          }
+        },
+        {
+          "name": "Person attribute autocomplete",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/search/personattribute?q=Ga&key=caste",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "search",
+                "personattribute"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Ga",
+                  "disabled": false
+                },
+                {
+                  "key": "key",
+                  "value": "caste",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "key = person attribute type name.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/search/PersonAttributeSearchController.java`"
+          }
+        },
+        {
+          "name": "Person attribute type (with concept)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/personattributetype?v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "personattributetype"
+              ],
+              "query": [
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/PersonAttributeTypeResource.java`"
+          }
+        },
+        {
+          "name": "Send prescription email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patient/{{patientUuid}}/send/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patient",
+                "{{patientUuid}}",
+                "send",
+                "email"
+              ],
+              "query": []
+            },
+            "description": "Body: BahmniMailContent (extends MailContent from the communication module; field names depend on that module version). Requires SMTP configured.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/EmailCommunicationController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Prescription\",\n  \"body\": \"Please find attached\",\n  \"recipient\": {\n    \"name\": \"John Doe\",\n    \"email\": \"john@example.org\"\n  },\n  \"cc\": [],\n  \"bcc\": [],\n  \"pdf\": \"<base64 pdf>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 MPI & HIE",
+      "item": [
+        {
+          "name": "MPI fuzzy patient search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/search/mpipatient?q=john doe&gender=M&nationalId=&addressFieldValue=&startIndex=0&loginLocationUuid={{locationUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "search",
+                "mpipatient"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "john doe",
+                  "disabled": false
+                },
+                {
+                  "key": "gender",
+                  "value": "M",
+                  "disabled": false
+                },
+                {
+                  "key": "nationalId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "addressFieldValue",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "startIndex",
+                  "value": "0",
+                  "disabled": false
+                },
+                {
+                  "key": "loginLocationUuid",
+                  "value": "{{locationUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "`q` is required (a missing q throws a NullPointerException). Calls registrationcore.findFastSimilarOMRSPatients reflectively, so the eRegister registrationcore module must be installed.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/search/BahmniMpiPatientSearchController.java`"
+          }
+        },
+        {
+          "name": "MPI exact search by identifier",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/search/mpipatient/exact?identifier={{patientIdentifier}}&q=&loginLocationUuid={{locationUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "search",
+                "mpipatient",
+                "exact"
+              ],
+              "query": [
+                {
+                  "key": "identifier",
+                  "value": "{{patientIdentifier}}",
+                  "disabled": false
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "loginLocationUuid",
+                  "value": "{{locationUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Identifiers containing `B1011` use the remote identifier type; all others use the local one.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/search/BahmniMpiPatientSearchController.java`"
+          }
+        },
+        {
+          "name": "Import patient from MPI",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/search/mpipatient?patientEcid={{patientEcid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "search",
+                "mpipatient"
+              ],
+              "query": [
+                {
+                  "key": "patientEcid",
+                  "value": "{{patientEcid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/search/BahmniMpiPatientSearchController.java`"
+          }
+        },
+        {
+          "name": "Search shared health records (XDS)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/sharedhealthrecord?patientIdentifier={{patientIdentifier}}&fromDate=2026-01-01&toDate=2026-09-16&startIndex=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "sharedhealthrecord"
+              ],
+              "query": [
+                {
+                  "key": "patientIdentifier",
+                  "value": "{{patientIdentifier}}",
+                  "disabled": false
+                },
+                {
+                  "key": "fromDate",
+                  "value": "2026-01-01",
+                  "disabled": false
+                },
+                {
+                  "key": "toDate",
+                  "value": "2026-09-16",
+                  "disabled": false
+                },
+                {
+                  "key": "startIndex",
+                  "value": "0",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "`startIndex` is required (Integer.parseInt on a missing value gives a 500). Dates are yyyy-MM-dd.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniSharedHealthRecordController.java`"
+          }
+        },
+        {
+          "name": "Retrieve and import CDA document",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/sharedhealthrecord?documentId={{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "sharedhealthrecord"
+              ],
+              "query": [
+                {
+                  "key": "documentId",
+                  "value": "{{documentId}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Fetches the document from the HIE and creates a visit, encounter and vitals obs.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniSharedHealthRecordController.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Observations",
+      "item": [
+        {
+          "name": "Obs by patient + concept",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/observations?patientUuid={{patientUuid}}&concept=Vitals&scope=latest&numberOfVisits=3&locale=en&filterObsWithOrders=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "observations"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "concept",
+                  "value": "Vitals",
+                  "disabled": false
+                },
+                {
+                  "key": "scope",
+                  "value": "latest",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "3",
+                  "disabled": false
+                },
+                {
+                  "key": "locale",
+                  "value": "en",
+                  "disabled": false
+                },
+                {
+                  "key": "filterObsWithOrders",
+                  "value": "true",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "scope: latest | initial | (empty = all). Repeat `concept` for several.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/BahmniObservationsController.java`"
+          }
+        },
+        {
+          "name": "Obs by visit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/observations?visitUuid={{visitUuid}}&concept=Vitals&scope=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "observations"
+              ],
+              "query": [
+                {
+                  "key": "visitUuid",
+                  "value": "{{visitUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "concept",
+                  "value": "Vitals",
+                  "disabled": false
+                },
+                {
+                  "key": "scope",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/BahmniObservationsController.java`"
+          }
+        },
+        {
+          "name": "Obs by encounter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/observations?encounterUuid={{encounterUuid}}&concept=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "observations"
+              ],
+              "query": [
+                {
+                  "key": "encounterUuid",
+                  "value": "{{encounterUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "concept",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/BahmniObservationsController.java`"
+          }
+        },
+        {
+          "name": "Obs by patient program",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/observations?patientProgramUuid={{patientProgramUuid}}&concept=Vitals&scope=latest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "observations"
+              ],
+              "query": [
+                {
+                  "key": "patientProgramUuid",
+                  "value": "{{patientProgramUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "concept",
+                  "value": "Vitals",
+                  "disabled": false
+                },
+                {
+                  "key": "scope",
+                  "value": "latest",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/BahmniObservationsController.java`"
+          }
+        },
+        {
+          "name": "Single obs (optionally revision)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/observations?observationUuid={{obsUuid}}&revision=latest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "observations"
+              ],
+              "query": [
+                {
+                  "key": "observationUuid",
+                  "value": "{{obsUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "revision",
+                  "value": "latest",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/BahmniObservationsController.java`"
+          }
+        },
+        {
+          "name": "Flowsheet (pivot table)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/observations/flowSheet?patientUuid={{patientUuid}}&conceptSet=Vitals&groupByConcept=Vitals&conceptNames=Pulse&numberOfVisits=5&initialCount=&latestCount=&startDate=&endDate=&enrollment=&name=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "observations",
+                "flowSheet"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "conceptSet",
+                  "value": "Vitals",
+                  "disabled": false
+                },
+                {
+                  "key": "groupByConcept",
+                  "value": "Vitals",
+                  "disabled": false
+                },
+                {
+                  "key": "conceptNames",
+                  "value": "Pulse",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "5",
+                  "disabled": false
+                },
+                {
+                  "key": "initialCount",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "latestCount",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "startDate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "enrollment",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "name",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "groupByConcept is required.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/ObsToObsTabularFlowSheetController.java`"
+          }
+        },
+        {
+          "name": "Obs relationships",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/obsrelationships?targetObsUuid={{obsUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "obsrelationships"
+              ],
+              "query": [
+                {
+                  "key": "targetObsUuid",
+                  "value": "{{obsUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/ObsRelationshipController.java`"
+          }
+        },
+        {
+          "name": "Trends: person obs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/bahmniobs?patientUUID={{patientUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "bahmniobs"
+              ],
+              "query": [
+                {
+                  "key": "patientUUID",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Note the upper-case UUID in the param name.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniTrendsController.java`"
+          }
+        },
+        {
+          "name": "Trends: concepts for patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/bahmniobs/concepts?patientUUID={{patientUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "bahmniobs",
+                "concepts"
+              ],
+              "query": [
+                {
+                  "key": "patientUUID",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniTrendsController.java`"
+          }
+        },
+        {
+          "name": "Visit forms search handler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/obs?s=byPatientUuid&patient={{patientUuid}}&numberOfVisits=3&conceptNames=History and Examination&patientProgramUuid=&v=custom:(uuid,concept,encounter)",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "obs"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byPatientUuid",
+                  "disabled": false
+                },
+                {
+                  "key": "patient",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "3",
+                  "disabled": false
+                },
+                {
+                  "key": "conceptNames",
+                  "value": "History and Examination",
+                  "disabled": false
+                },
+                {
+                  "key": "patientProgramUuid",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "v",
+                  "value": "custom:(uuid,concept,encounter)",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/VisitFormsSearchHandler.java`"
+          }
+        },
+        {
+          "name": "Disease summary data",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/diseaseSummaryData?patientUuid={{patientUuid}}&numberOfVisits=3&obsConcepts=Weight&drugConcepts=&labConcepts=&groupBy=visits&initialCount=&latestCount=&startDate=&endDate=&visit=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "diseaseSummaryData"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "3",
+                  "disabled": false
+                },
+                {
+                  "key": "obsConcepts",
+                  "value": "Weight",
+                  "disabled": false
+                },
+                {
+                  "key": "drugConcepts",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "labConcepts",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "groupBy",
+                  "value": "visits",
+                  "disabled": false
+                },
+                {
+                  "key": "initialCount",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "latestCount",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "startDate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "visit",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "groupBy: visits | encounters.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDiseaseSummaryController.java`"
+          }
+        },
+        {
+          "name": "Disease templates (all)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/diseaseTemplates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "diseaseTemplates"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/DiseaseTemplateController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientUuid\": \"{{patientUuid}}\",\n  \"startDate\": null,\n  \"endDate\": null,\n  \"diseaseTemplateConfigList\": [\n    {\n      \"templateName\": \"Diabetes\",\n      \"showOnly\": []\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Disease template (single)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/diseaseTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "diseaseTemplate"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/DiseaseTemplateController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientUuid\": \"{{patientUuid}}\",\n  \"diseaseTemplateConfigList\": [\n    {\n      \"templateName\": \"Diabetes\",\n      \"showOnly\": []\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Form details for patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/patient/{{patientUuid}}/forms?formType=v2&numberOfVisits=-1&visitUuid=&patientProgramUuid=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "patient",
+                "{{patientUuid}}",
+                "forms"
+              ],
+              "query": [
+                {
+                  "key": "formType",
+                  "value": "v2",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "-1",
+                  "disabled": false
+                },
+                {
+                  "key": "visitUuid",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "patientProgramUuid",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniFormDetailsController.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Diagnosis & Disposition",
+      "item": [
+        {
+          "name": "Search diagnoses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/diagnosis/search?patientUuid={{patientUuid}}&fromDate=&visitUuid=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "diagnosis",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "fromDate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "visitUuid",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDiagnosisController.java`"
+          }
+        },
+        {
+          "name": "Delete diagnosis (GET!)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/diagnosis/delete?obsUuid={{obsUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "diagnosis",
+                "delete"
+              ],
+              "query": [
+                {
+                  "key": "obsUuid",
+                  "value": "{{obsUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Destructive despite being a GET.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDiagnosisController.java`"
+          }
+        },
+        {
+          "name": "Dispositions by visit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/disposition/visit?visitUuid={{visitUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "disposition",
+                "visit"
+              ],
+              "query": [
+                {
+                  "key": "visitUuid",
+                  "value": "{{visitUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDispositionController.java`"
+          }
+        },
+        {
+          "name": "Dispositions by visit with locale",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/disposition/visitWithLocale?visitUuid={{visitUuid}}&locale=en",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "disposition",
+                "visitWithLocale"
+              ],
+              "query": [
+                {
+                  "key": "visitUuid",
+                  "value": "{{visitUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "locale",
+                  "value": "en",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDispositionController.java`"
+          }
+        },
+        {
+          "name": "Dispositions by patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/disposition/patient?patientUuid={{patientUuid}}&numberOfVisits=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "disposition",
+                "patient"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "3",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDispositionController.java`"
+          }
+        },
+        {
+          "name": "Dispositions by patient with locale",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/disposition/patientWithLocale?patientUuid={{patientUuid}}&numberOfVisits=3&locale=en",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "disposition",
+                "patientWithLocale"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "3",
+                  "disabled": false
+                },
+                {
+                  "key": "locale",
+                  "value": "en",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDispositionController.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Orders & Drugs",
+      "item": [
+        {
+          "name": "Orders for patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/orders?patientUuid={{patientUuid}}&orderTypeUuid={{orderTypeUuid}}&concept=&visitUuid=&orderUuid=&numberOfVisits=3&includeObs=true&obsIgnoreList=&locationUuids=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "orderTypeUuid",
+                  "value": "{{orderTypeUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "concept",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "visitUuid",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "orderUuid",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "3",
+                  "disabled": false
+                },
+                {
+                  "key": "includeObs",
+                  "value": "true",
+                  "disabled": false
+                },
+                {
+                  "key": "obsIgnoreList",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "locationUuids",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniOrderController.java`"
+          }
+        },
+        {
+          "name": "Orders by order type (search handler)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/order?s=byOrderType&patientUuid={{patientUuid}}&orderTypeUuid={{orderTypeUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byOrderType",
+                  "disabled": false
+                },
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "orderTypeUuid",
+                  "value": "{{orderTypeUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/OrderSearchHandler.java`"
+          }
+        },
+        {
+          "name": "Lab order results for patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/labOrderResults?patientUuid={{patientUuid}}&numberOfVisits=3&numberOfAccessions=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "labOrderResults"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "3",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfAccessions",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/BahmniLabOrderResultController.java`"
+          }
+        },
+        {
+          "name": "Lab order results for visits",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/labOrderResults?visitUuids={{visitUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "labOrderResults"
+              ],
+              "query": [
+                {
+                  "key": "visitUuids",
+                  "value": "{{visitUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/BahmniLabOrderResultController.java`"
+          }
+        },
+        {
+          "name": "Prescribed drug orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/drugOrders?patientUuid={{patientUuid}}&includeActiveVisit=true&numberOfVisits=3&startDate=&endDate=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "drugOrders"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "includeActiveVisit",
+                  "value": "true",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "3",
+                  "disabled": false
+                },
+                {
+                  "key": "startDate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDrugOrderController.java`"
+          }
+        },
+        {
+          "name": "Active drug orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/drugOrders/active?patientUuid={{patientUuid}}&startDate=&endDate=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "drugOrders",
+                "active"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "startDate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDrugOrderController.java`"
+          }
+        },
+        {
+          "name": "Prescribed and other active",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/drugOrders/prescribedAndActive?patientUuid={{patientUuid}}&numberOfVisits=1&getOtherActive=true&visitUuids=&getEffectiveOrdersOnly=false&startDate=&endDate=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "drugOrders",
+                "prescribedAndActive"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "numberOfVisits",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "getOtherActive",
+                  "value": "true",
+                  "disabled": false
+                },
+                {
+                  "key": "visitUuids",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "getEffectiveOrdersOnly",
+                  "value": "false",
+                  "disabled": false
+                },
+                {
+                  "key": "startDate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDrugOrderController.java`"
+          }
+        },
+        {
+          "name": "Drug order details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/drugOrders/drugOrderDetails?patientUuid={{patientUuid}}&isActive=true&includeConceptSet=&excludeConceptSet=&patientProgramUuid=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "drugOrders",
+                "drugOrderDetails"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "isActive",
+                  "value": "true",
+                  "disabled": false
+                },
+                {
+                  "key": "includeConceptSet",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "excludeConceptSet",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "patientProgramUuid",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDrugOrderController.java`"
+          }
+        },
+        {
+          "name": "Drug order by order id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/drugOrders/{{orderUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "drugOrders",
+                "{{orderUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDrugOrderController.java`"
+          }
+        },
+        {
+          "name": "Drug-O-Gram regimen",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/drugOGram/regimen?patientUuid={{patientUuid}}&patientProgramUuid=&drugs=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "drugOGram",
+                "regimen"
+              ],
+              "query": [
+                {
+                  "key": "patientUuid",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "patientProgramUuid",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "drugs",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/DrugOGramController.java`"
+          }
+        },
+        {
+          "name": "Calculate dose",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/calculateDose?dosageRequest={\"patientUuid\":\"{{patientUuid}}\",\"drugName\":\"Paracetamol 500mg\",\"baseDose\":10,\"doseUnit\":\"mg/kg\",\"orderSetName\":\"\",\"dosingRule\":\"mg/kg\"}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "calculateDose"
+              ],
+              "query": [
+                {
+                  "key": "dosageRequest",
+                  "value": "{\"patientUuid\":\"{{patientUuid}}\",\"drugName\":\"Paracetamol 500mg\",\"baseDose\":10,\"doseUnit\":\"mg/kg\",\"orderSetName\":\"\",\"dosingRule\":\"mg/kg\"}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "dosageRequest is a JSON string (Postman URL-encodes it). dosingRule: mg/kg | mg/m2.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/DoseCalculatorController.java`"
+          }
+        },
+        {
+          "name": "Drug search (ordered)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/drug?s=ordered&q=para&conceptUuid=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "drug"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "ordered",
+                  "disabled": false
+                },
+                {
+                  "key": "q",
+                  "value": "para",
+                  "disabled": false
+                },
+                {
+                  "key": "conceptUuid",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/BahmniDrugSearchHandler.java`"
+          }
+        },
+        {
+          "name": "Drug search by concept set",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/drug?s=byConceptSet&q=All TB Drugs&searchTerm=iso",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "drug"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byConceptSet",
+                  "disabled": false
+                },
+                {
+                  "key": "q",
+                  "value": "All TB Drugs",
+                  "disabled": false
+                },
+                {
+                  "key": "searchTerm",
+                  "value": "iso",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/ConceptSetBasedDrugSearchHandler.java`"
+          }
+        },
+        {
+          "name": "Order (OpenMRS resource, Bahmni override)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/order/{{orderUuid}}?v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order",
+                "{{orderUuid}}"
+              ],
+              "query": [
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniOrderResource.java`"
+          }
+        },
+        {
+          "name": "Order sets: list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniorderset?v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniorderset"
+              ],
+              "query": [
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniOrderSetResource.java`"
+          }
+        },
+        {
+          "name": "Order sets: search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniorderset?s=byQuery&q=TB&v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniorderset"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byQuery",
+                  "disabled": false
+                },
+                {
+                  "key": "q",
+                  "value": "TB",
+                  "disabled": false
+                },
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/OrderSetSearchHandler.java`"
+          }
+        },
+        {
+          "name": "Order sets: create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniorderset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniorderset"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniOrderSetResource.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test order set\",\n  \"description\": \"demo\",\n  \"operator\": \"ALL\",\n  \"orderSetMembers\": [\n    {\n      \"orderType\": {\n        \"uuid\": \"{{orderTypeUuid}}\"\n      },\n      \"concept\": {\n        \"uuid\": \"{{conceptUuid}}\"\n      },\n      \"sortWeight\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Order set members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniorderset/{{orderSetUuid}}/bahmniordersetmember",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniorderset",
+                "{{orderSetUuid}}",
+                "bahmniordersetmember"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniOrderSetMemberSubResource.java`"
+          }
+        },
+        {
+          "name": "Order sets: delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniorderset/{{orderSetUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniorderset",
+                "{{orderSetUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniOrderSetResource.java`"
+          }
+        },
+        {
+          "name": "Specimens by patient program",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/specimen?s=byPatientProgram&patientProgramUuid={{patientProgramUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "specimen"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byPatientProgram",
+                  "disabled": false
+                },
+                {
+                  "key": "patientProgramUuid",
+                  "value": "{{patientProgramUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Requires the bacteriology module.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/BacteriologySpecimenSearchHandler.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Concepts",
+      "item": [
+        {
+          "name": "Concept by uuid or name",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/concept/{{conceptUuid}}?v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "concept",
+                "{{conceptUuid}}"
+              ],
+              "query": [
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Bahmni override: the path segment may be a concept name as well as a uuid.\n\nSource: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniConceptResource.java`"
+          }
+        },
+        {
+          "name": "Concept by fully specified name",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/concept?s=byFullySpecifiedName&name=Vitals&locale=en&v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "concept"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byFullySpecifiedName",
+                  "disabled": false
+                },
+                {
+                  "key": "name",
+                  "value": "Vitals",
+                  "disabled": false
+                },
+                {
+                  "key": "locale",
+                  "value": "en",
+                  "disabled": false
+                },
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/BahmniConceptSearchHandler.java`"
+          }
+        },
+        {
+          "name": "Concepts by data type",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/concept?s=byDataType&name=hei&dataTypes=Numeric,Coded&locale=en",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "concept"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byDataType",
+                  "disabled": false
+                },
+                {
+                  "key": "name",
+                  "value": "hei",
+                  "disabled": false
+                },
+                {
+                  "key": "dataTypes",
+                  "value": "Numeric,Coded",
+                  "disabled": false
+                },
+                {
+                  "key": "locale",
+                  "value": "en",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/BahmniConceptSearchByDataTypeHandler.java`"
+          }
+        },
+        {
+          "name": "Concept answers by question",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniconceptanswer?s=byQuestion&question=Diagnosis Certainty&q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniconceptanswer"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byQuestion",
+                  "disabled": false
+                },
+                {
+                  "key": "question",
+                  "value": "Diagnosis Certainty",
+                  "disabled": false
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/BahmniConceptAnswerSearchHandler.java`"
+          }
+        },
+        {
+          "name": "Terminology service concept search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmni/terminologies/concepts?term=malaria&limit=10&locale=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmni",
+                "terminologies",
+                "concepts"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "malaria",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "locale",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Needs a TsConceptSearchService (e.g. SNOMED terminology module).\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConceptSearchController.java`"
+          }
+        },
+        {
+          "name": "Entity mapping by type",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/entitymapping?s=byEntityAndMappingType&mappingType=program_obstemplate&entityUuid=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "entitymapping"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byEntityAndMappingType",
+                  "disabled": false
+                },
+                {
+                  "key": "mappingType",
+                  "value": "program_obstemplate",
+                  "disabled": false
+                },
+                {
+                  "key": "entityUuid",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/EntityMappingSearchHandler.java`"
+          }
+        },
+        {
+          "name": "Entity mapping by entity uuid",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/entitymapping/{{entityUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "entitymapping",
+                "{{entityUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/EntityMappingResource.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Programs",
+      "item": [
+        {
+          "name": "Program enrollments for patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniprogramenrollment?patient={{patientUuid}}&v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniprogramenrollment"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "{{patientUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniProgramEnrollmentResource.java`"
+          }
+        },
+        {
+          "name": "Program enrollment by uuid",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniprogramenrollment/{{patientProgramUuid}}?v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniprogramenrollment",
+                "{{patientProgramUuid}}"
+              ],
+              "query": [
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniProgramEnrollmentResource.java`"
+          }
+        },
+        {
+          "name": "Enroll patient in program",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniprogramenrollment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniprogramenrollment"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniProgramEnrollmentResource.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient\": \"{{patientUuid}}\",\n  \"program\": \"{{programUuid}}\",\n  \"dateEnrolled\": \"2026-09-16T00:00:00.000+0000\",\n  \"attributes\": [],\n  \"states\": [\n    {\n      \"state\": \"{{programWorkflowStateUuid}}\",\n      \"startDate\": \"2026-09-16\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update program enrollment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniprogramenrollment/{{patientProgramUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniprogramenrollment",
+                "{{patientProgramUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniProgramEnrollmentResource.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateCompleted\": \"2026-09-16T00:00:00.000+0000\",\n  \"outcome\": \"{{conceptUuid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete program enrollment",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmniprogramenrollment/{{patientProgramUuid}}?purge=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmniprogramenrollment",
+                "{{patientProgramUuid}}"
+              ],
+              "query": [
+                {
+                  "key": "purge",
+                  "value": "false",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniProgramEnrollmentResource.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Documents & Notes",
+      "item": [
+        {
+          "name": "Save visit documents",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/visitDocument",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "visitDocument"
+              ],
+              "query": []
+            },
+            "description": "`image` is the relative path returned by uploadDocument.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/VisitDocumentController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientUuid\": \"{{patientUuid}}\",\n  \"visitTypeUuid\": \"{{visitTypeUuid}}\",\n  \"visitStartDate\": \"2026-09-16T08:00:00.000+0000\",\n  \"visitEndDate\": \"2026-09-16T09:00:00.000+0000\",\n  \"encounterTypeUuid\": \"{{encounterTypeUuid}}\",\n  \"encounterDateTime\": \"2026-09-16T08:30:00.000+0000\",\n  \"providerUuid\": \"{{providerUuid}}\",\n  \"locationUuid\": \"{{locationUuid}}\",\n  \"visitLocationUuid\": \"{{locationUuid}}\",\n  \"documents\": [\n    {\n      \"testUuid\": \"{{conceptUuid}}\",\n      \"image\": \"200/6-Patient Document-xxxx.png\",\n      \"obsDateTime\": \"2026-09-16T08:30:00.000+0000\",\n      \"voided\": false,\n      \"comment\": \"\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upload document file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/visitDocument/uploadDocument",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "visitDocument",
+                "uploadDocument"
+              ],
+              "query": []
+            },
+            "description": "content is base64 without the data: prefix. Returns {url}. 413 if larger than env DOCUMENT_MAX_SIZE_MB.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/VisitDocumentController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientUuid\": \"{{patientUuid}}\",\n  \"content\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\",\n  \"format\": \"png\",\n  \"fileType\": \"image\",\n  \"encounterTypeName\": \"Patient Document\",\n  \"fileName\": \"test.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete document file",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/visitDocument?filename=200/6-Patient Document-xxxx.png",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "visitDocument"
+              ],
+              "query": [
+                {
+                  "key": "filename",
+                  "value": "200/6-Patient Document-xxxx.png",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Requires the Delete Patient Document privilege.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/VisitDocumentController.java`"
+          }
+        },
+        {
+          "name": "Get notes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notes?noteStartDate=2026-09-16T00:00:00.000Z&noteEndDate=&noteType=OT module",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notes"
+              ],
+              "query": [
+                {
+                  "key": "noteStartDate",
+                  "value": "2026-09-16T00:00:00.000Z",
+                  "disabled": false
+                },
+                {
+                  "key": "noteEndDate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "noteType",
+                  "value": "OT module",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Dates are UTC ISO strings. Without noteEndDate returns the single note for that date.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniNotesController.java`"
+          }
+        },
+        {
+          "name": "Create notes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notes"
+              ],
+              "query": []
+            },
+            "description": "Body is an array.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniNotesController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"noteTypeName\": \"OT module\",\n    \"noteDate\": \"2026-09-16T00:00:00.000Z\",\n    \"noteText\": \"Theatre closed for maintenance\",\n    \"locationName\": \"General Ward\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notes",
+                "{{noteId}}"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniNotesController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noteText\": \"Updated text\",\n  \"noteTypeName\": \"OT module\",\n  \"noteDate\": \"2026-09-16T00:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete note",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notes/{{noteId}}?reason=mistake",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notes",
+                "{{noteId}}"
+              ],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "mistake",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniNotesController.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Config & Admin",
+      "item": [
+        {
+          "name": "Get config (by query)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/config?appName=clinical&configName=app.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "config"
+              ],
+              "query": [
+                {
+                  "key": "appName",
+                  "value": "clinical",
+                  "disabled": false
+                },
+                {
+                  "key": "configName",
+                  "value": "app.json",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConfigController.java`"
+          }
+        },
+        {
+          "name": "Get config content (by path)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/config/clinical/app.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "config",
+                "clinical",
+                "app.json"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConfigController.java`"
+          }
+        },
+        {
+          "name": "All configs for app",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/config/all?appName=clinical",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "config",
+                "all"
+              ],
+              "query": [
+                {
+                  "key": "appName",
+                  "value": "clinical",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConfigController.java`"
+          }
+        },
+        {
+          "name": "All config app names",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/config/allApps",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "config",
+                "allApps"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConfigController.java`"
+          }
+        },
+        {
+          "name": "Create config",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "config"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConfigController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appName\": \"clinical\",\n  \"configName\": \"test.json\",\n  \"config\": \"{\\\"key\\\":\\\"value\\\"}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update config",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "config"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConfigController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uuid\": \"{{configUuid}}\",\n  \"appName\": \"clinical\",\n  \"configName\": \"test.json\",\n  \"config\": \"{\\\"key\\\":\\\"value2\\\"}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Patient config",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/config/patient",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "config",
+                "patient"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConfigController.java`"
+          }
+        },
+        {
+          "name": "Drug order config",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/config/drugOrders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "config",
+                "drugOrders"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConfigController.java`"
+          }
+        },
+        {
+          "name": "Encounter config",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/config/bahmniencounter?callerContext=REGISTRATION_CONCEPTS",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "config",
+                "bahmniencounter"
+              ],
+              "query": [
+                {
+                  "key": "callerContext",
+                  "value": "REGISTRATION_CONCEPTS",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConfigController.java`"
+          }
+        },
+        {
+          "name": "SQL search (named query)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/sql?q=emrapi.sqlSearch.activePatients&location_uuid={{locationUuid}}&v=full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "sql"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "emrapi.sqlSearch.activePatients",
+                  "disabled": false
+                },
+                {
+                  "key": "location_uuid",
+                  "value": "{{locationUuid}}",
+                  "disabled": false
+                },
+                {
+                  "key": "v",
+                  "value": "full",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "`q` is the name of a global property holding the SQL; extra query params become SQL parameters.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/SqlSearchController.java`"
+          }
+        },
+        {
+          "name": "Global property value",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/sql/globalproperty?property=bahmni.primaryIdentifierType",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "sql",
+                "globalproperty"
+              ],
+              "query": [
+                {
+                  "key": "property",
+                  "value": "bahmni.primaryIdentifierType",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/SqlSearchController.java`"
+          }
+        },
+        {
+          "name": "Password policy properties",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/globalProperty/passwordPolicyProperties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "globalProperty",
+                "passwordPolicyProperties"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/GlobalPropertySearchController.java`"
+          }
+        },
+        {
+          "name": "Scheduled tasks status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/scheduledTasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "scheduledTasks"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/TasksMonitoringController.java`"
+          }
+        },
+        {
+          "name": "Address hierarchy entry",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/addressHierarchy/{{addressEntryUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addressHierarchy",
+                "{{addressEntryUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniAddressHierarchyController.java`"
+          }
+        },
+        {
+          "name": "Address hierarchy entries (many)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/addressHierarchy?uuids={{addressEntryUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addressHierarchy"
+              ],
+              "query": [
+                {
+                  "key": "uuids",
+                  "value": "{{addressEntryUuid}}",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniAddressHierarchyController.java`"
+          }
+        },
+        {
+          "name": "Provider by attribute",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/provider?s=byAttribute&attributeName=Available for appointments&attributeValue=true&q=&includeAll=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "provider"
+              ],
+              "query": [
+                {
+                  "key": "s",
+                  "value": "byAttribute",
+                  "disabled": false
+                },
+                {
+                  "key": "attributeName",
+                  "value": "Available for appointments",
+                  "disabled": false
+                },
+                {
+                  "key": "attributeValue",
+                  "value": "true",
+                  "disabled": false
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "includeAll",
+                  "value": "false",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/search/BahmniProviderSearchHandler.java`"
+          }
+        },
+        {
+          "name": "Export concept set (CSV zip)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/export/conceptset?conceptName=Vitals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "export",
+                "conceptset"
+              ],
+              "query": [
+                {
+                  "key": "conceptName",
+                  "value": "Vitals",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminExportController.java`"
+          }
+        },
+        {
+          "name": "Import status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/status?numberOfDays=7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "status"
+              ],
+              "query": [
+                {
+                  "key": "numberOfDays",
+                  "value": "7",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 CSV Uploads",
+      "item": [
+        {
+          "name": "Upload patient CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/patient",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "patient"
+              ],
+              "query": []
+            },
+            "description": "multipart/form-data with a CSV in `file`.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload encounter CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "bahmni.user.location={{bahmniUserLocationCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/encounter?patientMatchingAlgorithm=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "encounter"
+              ],
+              "query": [
+                {
+                  "key": "patientMatchingAlgorithm",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "multipart/form-data with a CSV in `file`. Needs the `bahmni.user.location` cookie (URL-encoded JSON {name,uuid}).\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload form2encounter CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "bahmni.user.location={{bahmniUserLocationCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/form2encounter?patientMatchingAlgorithm=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "form2encounter"
+              ],
+              "query": [
+                {
+                  "key": "patientMatchingAlgorithm",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "multipart/form-data with a CSV in `file`. Needs the `bahmni.user.location` cookie (URL-encoded JSON {name,uuid}).\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload referenceterms CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/referenceterms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "referenceterms"
+              ],
+              "query": []
+            },
+            "description": "multipart/form-data with a CSV in `file`.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload referenceterms/new CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/referenceterms/new",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "referenceterms",
+                "new"
+              ],
+              "query": []
+            },
+            "description": "multipart/form-data with a CSV in `file`.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload program CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/program?patientMatchingAlgorithm=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "program"
+              ],
+              "query": [
+                {
+                  "key": "patientMatchingAlgorithm",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "multipart/form-data with a CSV in `file`.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload drug CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/drug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "drug"
+              ],
+              "query": []
+            },
+            "description": "multipart/form-data with a CSV in `file`.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload concept CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/concept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "concept"
+              ],
+              "query": []
+            },
+            "description": "multipart/form-data with a CSV in `file`.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload labResults CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "bahmni.user.location={{bahmniUserLocationCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/labResults?patientMatchingAlgorithm=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "labResults"
+              ],
+              "query": [
+                {
+                  "key": "patientMatchingAlgorithm",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "multipart/form-data with a CSV in `file`. Needs the `bahmni.user.location` cookie (URL-encoded JSON {name,uuid}).\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload conceptset CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/conceptset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "conceptset"
+              ],
+              "query": []
+            },
+            "description": "multipart/form-data with a CSV in `file`.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload relationship CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bahmnicore/admin/upload/relationship",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bahmnicore",
+                "admin",
+                "upload",
+                "relationship"
+              ],
+              "query": []
+            },
+            "description": "multipart/form-data with a CSV in `file`.\n\nSource: `bahmnicore-omod/src/main/java/org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController.java`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Reference Data",
+      "item": [
+        {
+          "name": "Reference data: all-samples",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/all-samples/{{conceptUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "all-samples",
+                "{{conceptUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Used by the ERP/ELIS feeds.\n\nSource: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/AllSamplesController.java`"
+          }
+        },
+        {
+          "name": "Reference data: all-tests-and-panels",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/all-tests-and-panels/{{conceptUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "all-tests-and-panels",
+                "{{conceptUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Used by the ERP/ELIS feeds.\n\nSource: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/AllTestsAndPanelsController.java`"
+          }
+        },
+        {
+          "name": "Reference data: department",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/department/{{conceptUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "department",
+                "{{conceptUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Used by the ERP/ELIS feeds.\n\nSource: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/DepartmentController.java`"
+          }
+        },
+        {
+          "name": "Reference data: drug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/drug/{{conceptUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "drug",
+                "{{conceptUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Used by the ERP/ELIS feeds.\n\nSource: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/DrugController.java`"
+          }
+        },
+        {
+          "name": "Reference data: panel",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/panel/{{conceptUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "panel",
+                "{{conceptUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Used by the ERP/ELIS feeds.\n\nSource: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/PanelController.java`"
+          }
+        },
+        {
+          "name": "Reference data: radiology",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/radiology/{{conceptUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "radiology",
+                "{{conceptUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Used by the ERP/ELIS feeds.\n\nSource: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/RadiologyTestController.java`"
+          }
+        },
+        {
+          "name": "Reference data: resources",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/resources/{{conceptUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "resources",
+                "{{conceptUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Used by the ERP/ELIS feeds.\n\nSource: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/ResourcesController.java`"
+          }
+        },
+        {
+          "name": "Reference data: sample",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/sample/{{conceptUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "sample",
+                "{{conceptUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Used by the ERP/ELIS feeds.\n\nSource: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/SampleController.java`"
+          }
+        },
+        {
+          "name": "Reference data: test",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/test/{{conceptUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "test",
+                "{{conceptUuid}}"
+              ],
+              "query": []
+            },
+            "description": "Used by the ERP/ELIS feeds.\n\nSource: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/TestController.java`"
+          }
+        },
+        {
+          "name": "Concepts tree by name",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/concepts?conceptName=Vitals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "concepts"
+              ],
+              "query": [
+                {
+                  "key": "conceptName",
+                  "value": "Vitals",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/ConceptsController.java`"
+          }
+        },
+        {
+          "name": "Leaf concepts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/leafConcepts?conceptName=Vitals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "leafConcepts"
+              ],
+              "query": [
+                {
+                  "key": "conceptName",
+                  "value": "Vitals",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/ConceptsController.java`"
+          }
+        },
+        {
+          "name": "Leaf concept names",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/leafConceptNames?conceptNames=Vitals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "leafConceptNames"
+              ],
+              "query": [
+                {
+                  "key": "conceptNames",
+                  "value": "Vitals",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/ConceptsController.java`"
+          }
+        },
+        {
+          "name": "Child concepts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/getChildConcepts?conceptNames=Vitals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "getChildConcepts"
+              ],
+              "query": [
+                {
+                  "key": "conceptNames",
+                  "value": "Vitals",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/ConceptsController.java`"
+          }
+        },
+        {
+          "name": "Concept ids",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/getConceptId?conceptNames=Vitals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "getConceptId"
+              ],
+              "query": [
+                {
+                  "key": "conceptNames",
+                  "value": "Vitals",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Source: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/ConceptsController.java`"
+          }
+        },
+        {
+          "name": "Create concept",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/concept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "concept"
+              ],
+              "query": []
+            },
+            "description": "Source: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/ConceptController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uniqueName\": \"Test Concept\",\n  \"displayName\": \"Test Concept\",\n  \"description\": \"demo\",\n  \"className\": \"Misc\",\n  \"dataType\": \"Text\",\n  \"answers\": [],\n  \"synonyms\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create concept set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reference-data/conceptset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reference-data",
+                "conceptset"
+              ],
+              "query": []
+            },
+            "description": "Source: `reference-data/omod/src/main/java/org/bahmni/module/referencedata/web/controller/ConceptSetController.java`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uniqueName\": \"Test Set\",\n  \"displayName\": \"Test Set\",\n  \"className\": \"ConvSet\",\n  \"children\": [\n    \"Test Concept\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost/openmrs/ws/rest/v1"
+    },
+    {
+      "key": "username",
+      "value": "superman"
+    },
+    {
+      "key": "password",
+      "value": "Admin123"
+    },
+    {
+      "key": "patientUuid",
+      "value": ""
+    },
+    {
+      "key": "visitUuid",
+      "value": ""
+    },
+    {
+      "key": "encounterUuid",
+      "value": ""
+    },
+    {
+      "key": "encounterTypeUuid",
+      "value": ""
+    },
+    {
+      "key": "visitTypeUuid",
+      "value": ""
+    },
+    {
+      "key": "locationUuid",
+      "value": ""
+    },
+    {
+      "key": "providerUuid",
+      "value": ""
+    },
+    {
+      "key": "conceptUuid",
+      "value": ""
+    },
+    {
+      "key": "obsUuid",
+      "value": ""
+    },
+    {
+      "key": "orderUuid",
+      "value": ""
+    },
+    {
+      "key": "orderTypeUuid",
+      "value": ""
+    },
+    {
+      "key": "orderSetUuid",
+      "value": ""
+    },
+    {
+      "key": "programUuid",
+      "value": ""
+    },
+    {
+      "key": "programWorkflowStateUuid",
+      "value": ""
+    },
+    {
+      "key": "patientProgramUuid",
+      "value": ""
+    },
+    {
+      "key": "identifierSourceUuid",
+      "value": ""
+    },
+    {
+      "key": "identifierTypeUuid",
+      "value": ""
+    },
+    {
+      "key": "personNameUuid",
+      "value": ""
+    },
+    {
+      "key": "patientIdentifier",
+      "value": ""
+    },
+    {
+      "key": "patientEcid",
+      "value": ""
+    },
+    {
+      "key": "documentId",
+      "value": ""
+    },
+    {
+      "key": "noteId",
+      "value": ""
+    },
+    {
+      "key": "configUuid",
+      "value": ""
+    },
+    {
+      "key": "entityUuid",
+      "value": ""
+    },
+    {
+      "key": "addressEntryUuid",
+      "value": ""
+    },
+    {
+      "key": "bahmniUserLocationCookie",
+      "value": "%7B%22name%22%3A%22General%20Ward%22%2C%22uuid%22%3A%22<locationUuid>%22%7D"
+    }
+  ]
+}

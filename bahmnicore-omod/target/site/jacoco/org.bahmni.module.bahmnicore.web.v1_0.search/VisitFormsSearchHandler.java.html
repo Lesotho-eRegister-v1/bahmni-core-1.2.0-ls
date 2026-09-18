@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>VisitFormsSearchHandler.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.search</a> &gt; <span class="el_source">VisitFormsSearchHandler.java</span></div><h1>VisitFormsSearchHandler.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.search;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.bahmni.module.bahmnicore.service.BahmniProgramWorkflowService;
+import org.bahmni.module.bahmnicore.web.v1_0.LocaleResolver;
+import org.openmrs.Concept;
+import org.openmrs.Encounter;
+import org.openmrs.Obs;
+import org.openmrs.Patient;
+import org.openmrs.PatientProgram;
+import org.openmrs.Visit;
+import org.openmrs.api.APIException;
+import org.openmrs.api.context.Context;
+import org.openmrs.module.episodes.Episode;
+import org.openmrs.module.episodes.service.EpisodeService;
+import org.openmrs.module.webservices.rest.web.RequestContext;
+import org.openmrs.module.webservices.rest.web.RestConstants;
+import org.openmrs.module.webservices.rest.web.resource.api.PageableResult;
+import org.openmrs.module.webservices.rest.web.resource.api.SearchConfig;
+import org.openmrs.module.webservices.rest.web.resource.api.SearchHandler;
+import org.openmrs.module.webservices.rest.web.resource.api.SearchQuery;
+import org.openmrs.module.webservices.rest.web.resource.impl.NeedsPaging;
+import org.openmrs.module.webservices.rest.web.response.InvalidSearchException;
+import org.openmrs.module.webservices.rest.web.response.ResponseException;
+import org.openmrs.util.LocaleUtility;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+import static java.util.Arrays.asList;
+import static org.bahmni.module.bahmnicore.web.v1_0.LocaleResolver.identifyLocale;
+
+@Component
+<span class="fc" id="L38">public class VisitFormsSearchHandler implements SearchHandler {</span>
+    @Autowired
+    private EpisodeService episodeService;
+<span class="fc" id="L41">    private final String ALL_OBSERVATION_TEMPLATES = &quot;All Observation Templates&quot;;</span>
+<span class="fc" id="L42">    private final String QUERY_INFORMATION = &quot;Allows you to search All Observation Templates by patientUuid&quot;;</span>
+
+    @Override
+    public SearchConfig getSearchConfig() {
+<span class="fc" id="L46">        SearchQuery searchQuery = new SearchQuery.Builder(QUERY_INFORMATION).withRequiredParameters(&quot;patient&quot;, &quot;numberOfVisits&quot;).withOptionalParameters(&quot;conceptNames&quot;).build();</span>
+<span class="fc" id="L47">        return new SearchConfig(&quot;byPatientUuid&quot;, RestConstants.VERSION_1 + &quot;/obs&quot;, asList(&quot;1.10.* - 2.*&quot;), searchQuery);</span>
+    }
+
+    @Override
+    public PageableResult search(RequestContext context) throws ResponseException {
+
+<span class="fc" id="L53">        String patientUuid = context.getRequest().getParameter(&quot;patient&quot;);</span>
+<span class="fc" id="L54">        String patientProgramUuid = context.getRequest().getParameter(&quot;patientProgramUuid&quot;);</span>
+<span class="fc" id="L55">        int numberOfVisits = Integer.parseInt(context.getRequest().getParameter(&quot;numberOfVisits&quot;));</span>
+<span class="fc" id="L56">        String[] conceptNames = context.getRequest().getParameterValues(&quot;conceptNames&quot;);</span>
+<span class="fc" id="L57">        Locale searchLocale = identifyLocale(context.getRequest().getSession().getAttribute(&quot;locale&quot;).toString());</span>
+
+<span class="fc" id="L59">        Patient patient = Context.getPatientService().getPatientByUuid(patientUuid);</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (patient == null) {</span>
+<span class="fc" id="L61">            throw new InvalidSearchException(&quot;Patient does not exist.&quot;);</span>
+        }
+<span class="fc" id="L63">        List&lt;String&gt; conceptNamesList = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (conceptNames == null) {</span>
+<span class="fc" id="L65">            List&lt;Concept&gt; concepts = Context.getConceptService().getConceptsByName(ALL_OBSERVATION_TEMPLATES, Locale.ENGLISH, false);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            if(!concepts.isEmpty()){</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">                for (Concept concept : concepts) {</span>
+<span class="fc" id="L68">                    conceptNamesList = getConcepts(concept.getSetMembers(), searchLocale);</span>
+<span class="fc" id="L69">                }</span>
+            }
+<span class="fc" id="L71">        } else {</span>
+<span class="fc" id="L72">            conceptNamesList = asList(conceptNames);</span>
+        }
+
+        List&lt;Encounter&gt; encounterList;
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (patientProgramUuid != null) {</span>
+<span class="fc" id="L77">            encounterList = getEncountersWithinProgram(patientProgramUuid);</span>
+        } else {
+<span class="fc" id="L79">            encounterList = getEncountersFor(numberOfVisits, patient);</span>
+        }
+
+<span class="fc" id="L82">        List&lt;Obs&gt; finalObsList = getObservations(patient, conceptNamesList, encounterList, searchLocale);</span>
+
+<span class="fc" id="L84">        return new NeedsPaging&lt;Obs&gt;(finalObsList, context);</span>
+    }
+
+    private List&lt;Obs&gt; getObservations(Patient patient, List&lt;String&gt; conceptNames, List&lt;Encounter&gt; encounterList, Locale searchLocale) {
+<span class="fc" id="L88">        List&lt;Obs&gt; finalObsList = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (CollectionUtils.isEmpty(encounterList)) {</span>
+<span class="fc" id="L90">            return finalObsList;</span>
+        }
+
+<span class="fc" id="L93">        List&lt;Obs&gt; initialObsList = Context.getObsService().getObservations(Collections.singletonList(patient.getPerson()), encounterList, null, null, null, null, null, null, null, null, null, false);</span>
+
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        for (Obs obs : initialObsList) {</span>
+<span class="fc" id="L96">            String name = null;</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">            if(obs.getConcept()!= null){</span>
+<span class="fc" id="L98">                name = getConceptName(obs.getConcept(), searchLocale);</span>
+            }
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">            if (conceptNames.contains(name)) {</span>
+<span class="fc" id="L101">                finalObsList.add(obs);</span>
+            }
+<span class="fc" id="L103">        }</span>
+<span class="fc" id="L104">        return finalObsList;</span>
+    }
+
+    private List&lt;Encounter&gt; getEncountersFor(int numberOfVisits, Patient patient) {
+        List&lt;Encounter&gt; encounterList;
+<span class="fc" id="L109">        List&lt;Visit&gt; listOfVisitsNeeded = listOfVisitsNeeded(numberOfVisits, patient);</span>
+<span class="fc" id="L110">        encounterList = Context.getEncounterService().getEncounters(patient, null, null, null, null, null, null, null, listOfVisitsNeeded, false);</span>
+<span class="fc" id="L111">        return encounterList;</span>
+    }
+
+    private List&lt;Encounter&gt; getEncountersWithinProgram(String patientProgramUuid) {
+<span class="fc" id="L115">        List&lt;Encounter&gt; encounterList = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L116">        PatientProgram patientProgram = Context.getService(BahmniProgramWorkflowService.class).getPatientProgramByUuid(patientProgramUuid);</span>
+<span class="fc" id="L117">        Episode episode = episodeService.getEpisodeForPatientProgram(patientProgram);</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (episode != null) {</span>
+<span class="fc" id="L119">            encounterList = new ArrayList&lt;&gt;(episode.getEncounters());</span>
+        }
+<span class="fc" id="L121">        return encounterList;</span>
+    }
+
+    private List&lt;String&gt; getConcepts(List&lt;Concept&gt; concepts, Locale searchLocale) {
+<span class="fc" id="L125">        List&lt;String&gt; conceptNames = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        if (concepts == null)</span>
+<span class="nc" id="L127">            return conceptNames;</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        for (Concept concept : concepts) {</span>
+<span class="fc" id="L129">            conceptNames.add(getConceptName(concept, searchLocale));</span>
+<span class="fc" id="L130">        }</span>
+<span class="fc" id="L131">        return conceptNames;</span>
+    }
+
+    private String getConceptName(Concept concept, Locale searchLocale) {
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        if(concept.getFullySpecifiedName(searchLocale) != null)</span>
+<span class="fc" id="L136">            return concept.getFullySpecifiedName(searchLocale).getName();</span>
+        else
+<span class="fc" id="L138">            return concept.getFullySpecifiedName(LocaleUtility.getDefaultLocale()).getName();</span>
+    }
+
+    private List&lt;Visit&gt; listOfVisitsNeeded(int numberOfVisits, Patient patient) {
+<span class="fc" id="L142">        List&lt;Visit&gt; visitsByPatient = Context.getVisitService().getVisitsByPatient(patient);</span>
+<span class="fc" id="L143">        int subsetVisits = numberOfVisits;</span>
+<span class="pc bpc" id="L144" title="1 of 2 branches missed.">        if (visitsByPatient.size() &lt; numberOfVisits) {</span>
+<span class="fc" id="L145">            subsetVisits = visitsByPatient.size();</span>
+        }
+<span class="fc" id="L147">        return visitsByPatient.subList(0, subsetVisits);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

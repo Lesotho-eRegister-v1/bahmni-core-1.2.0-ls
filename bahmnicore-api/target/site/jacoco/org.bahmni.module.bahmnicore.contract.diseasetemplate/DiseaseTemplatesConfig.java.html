@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>DiseaseTemplatesConfig.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.contract.diseasetemplate</a> &gt; <span class="el_source">DiseaseTemplatesConfig.java</span></div><h1>DiseaseTemplatesConfig.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.contract.diseasetemplate;
+
+import org.codehaus.jackson.annotate.JsonProperty;
+
+import java.util.Date;
+import java.util.List;
+
+<span class="nc" id="L8">public class DiseaseTemplatesConfig {</span>
+    private List&lt;DiseaseTemplateConfig&gt; diseaseTemplateConfigList;
+    private String patientUuid;
+    private Date startDate;
+    private Date endDate;
+
+    public List&lt;DiseaseTemplateConfig&gt; getDiseaseTemplateConfigList() {
+<span class="nc" id="L15">        return diseaseTemplateConfigList;</span>
+    }
+
+    public void setDiseaseTemplateConfigList(List&lt;DiseaseTemplateConfig&gt; diseaseTemplateConfigList) {
+<span class="nc" id="L19">        this.diseaseTemplateConfigList = diseaseTemplateConfigList;</span>
+<span class="nc" id="L20">    }</span>
+
+    public String getPatientUuid() {
+<span class="nc" id="L23">        return patientUuid;</span>
+    }
+
+    public void setPatientUuid(String patientUuid) {
+<span class="nc" id="L27">        this.patientUuid = patientUuid;</span>
+<span class="nc" id="L28">    }</span>
+
+    @JsonProperty(&quot;endDate&quot;)
+    public Date getEndDate() {
+<span class="nc" id="L32">        return endDate;</span>
+    }
+
+    public void setEndDate(Date endDate) {
+<span class="nc" id="L36">        this.endDate = endDate;</span>
+<span class="nc" id="L37">    }</span>
+
+    @JsonProperty(&quot;startDate&quot;)
+    public Date getStartDate() {
+<span class="nc" id="L41">        return startDate;</span>
+    }
+
+    public void setStartDate(Date startDate) {
+<span class="nc" id="L45">        this.startDate = startDate;</span>
+<span class="nc" id="L46">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

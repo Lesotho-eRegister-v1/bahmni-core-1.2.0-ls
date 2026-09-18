@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ConceptReferenceTerm.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reference Data API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.referencedata.labconcepts.contract</a> &gt; <span class="el_source">ConceptReferenceTerm.java</span></div><h1>ConceptReferenceTerm.java</h1><pre class="source lang-java linenums">package org.bahmni.module.referencedata.labconcepts.contract;
+
+public class ConceptReferenceTerm {
+
+    private String referenceTermName;
+    private String referenceTermCode;
+    private String referenceTermRelationship;
+    private String referenceTermSource;
+
+    private String referenceDescription;
+    private String referenceVersion;
+
+<span class="nc" id="L13">    public ConceptReferenceTerm() {</span>
+<span class="nc" id="L14">    }</span>
+
+<span class="nc" id="L16">    public ConceptReferenceTerm(String conceptReferenceTermCode, String conceptReferenceTermRelationship, String conceptReferenceTermSource) {</span>
+<span class="nc" id="L17">        this.referenceTermCode = conceptReferenceTermCode;</span>
+<span class="nc" id="L18">        this.referenceTermRelationship = conceptReferenceTermRelationship;</span>
+<span class="nc" id="L19">        this.referenceTermSource = conceptReferenceTermSource;</span>
+<span class="nc" id="L20">    }</span>
+
+<span class="nc" id="L22">    public ConceptReferenceTerm(String conceptReferenceTermCode, String conceptReferenceTermName, String conceptReferenceTermRelationship, String conceptReferenceTermSource, String conceptReferenceDescription, String conceptReferenceVersion) {</span>
+<span class="nc" id="L23">        this.referenceTermCode = conceptReferenceTermCode;</span>
+<span class="nc" id="L24">        this.referenceTermName = conceptReferenceTermName;</span>
+<span class="nc" id="L25">        this.referenceTermRelationship = conceptReferenceTermRelationship;</span>
+<span class="nc" id="L26">        this.referenceTermSource = conceptReferenceTermSource;</span>
+<span class="nc" id="L27">        this.referenceDescription = conceptReferenceDescription;</span>
+<span class="nc" id="L28">        this.referenceVersion = conceptReferenceVersion;</span>
+<span class="nc" id="L29">    }</span>
+
+    public String getReferenceTermName() {
+<span class="nc" id="L32">        return referenceTermName;</span>
+    }
+
+    public void setReferenceTermName(String referenceTermName) {
+<span class="nc" id="L36">        this.referenceTermName = referenceTermName;</span>
+<span class="nc" id="L37">    }</span>
+
+    public String getReferenceTermCode() {
+<span class="nc" id="L40">        return referenceTermCode;</span>
+    }
+
+    public void setReferenceTermCode(String referenceTermCode) {
+<span class="nc" id="L44">        this.referenceTermCode = referenceTermCode;</span>
+<span class="nc" id="L45">    }</span>
+
+    public String getReferenceTermRelationship() {
+<span class="nc" id="L48">        return referenceTermRelationship;</span>
+    }
+
+    public void setReferenceTermRelationship(String referenceTermRelationship) {
+<span class="nc" id="L52">        this.referenceTermRelationship = referenceTermRelationship;</span>
+<span class="nc" id="L53">    }</span>
+
+    public String getReferenceTermSource() {
+<span class="nc" id="L56">        return referenceTermSource;</span>
+    }
+
+    public void setReferenceTermSource(String referenceTermSource) {
+<span class="nc" id="L60">        this.referenceTermSource = referenceTermSource;</span>
+<span class="nc" id="L61">    }</span>
+
+    public String getReferenceDescription() {
+<span class="nc" id="L64">        return referenceDescription;</span>
+    }
+
+    public void setReferenceDescription(String referenceDescription) {
+<span class="nc" id="L68">        this.referenceDescription = referenceDescription;</span>
+<span class="nc" id="L69">    }</span>
+
+    public String getReferenceVersion() {
+<span class="nc" id="L72">        return referenceVersion;</span>
+    }
+
+    public void setReferenceVersion(String referenceVersion) {
+<span class="nc" id="L76">        this.referenceVersion = referenceVersion;</span>
+<span class="nc" id="L77">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

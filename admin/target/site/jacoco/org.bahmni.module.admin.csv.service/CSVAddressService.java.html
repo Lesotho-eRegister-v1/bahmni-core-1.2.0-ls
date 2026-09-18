@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>CSVAddressService.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.csv.service</a> &gt; <span class="el_source">CSVAddressService.java</span></div><h1>CSVAddressService.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.csv.service;
+
+import org.bahmni.csv.KeyValue;
+import org.openmrs.PersonAddress;
+import org.openmrs.module.addresshierarchy.AddressHierarchyLevel;
+import org.openmrs.module.addresshierarchy.service.AddressHierarchyService;
+import org.openmrs.module.addresshierarchy.util.AddressHierarchyUtil;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Component
+public class CSVAddressService {
+
+    private AddressHierarchyService addressHierarchyService;
+    private List&lt;AddressHierarchyLevel&gt; addressHierarchyLevels;
+
+<span class="nc" id="L20">    public CSVAddressService() {</span>
+<span class="nc" id="L21">    }</span>
+
+<span class="fc" id="L23">    public CSVAddressService(AddressHierarchyService addressHierarchyService) {</span>
+<span class="fc" id="L24">        this.addressHierarchyService = addressHierarchyService;</span>
+<span class="fc" id="L25">    }</span>
+
+    public PersonAddress getPersonAddress(List&lt;KeyValue&gt; addressParts) {
+<span class="pc bpc" id="L28" title="1 of 2 branches missed.">        if (addressHierarchyLevels == null) {</span>
+<span class="fc" id="L29">            addressHierarchyLevels = addressHierarchyService.getAddressHierarchyLevels();</span>
+        }
+
+<span class="fc" id="L32">        return mapPersonAddressFields(addressParts, addressHierarchyLevels);</span>
+    }
+
+    private PersonAddress mapPersonAddressFields(List&lt;KeyValue&gt; addressParts, List&lt;AddressHierarchyLevel&gt; addressHierarchyLevels) {
+<span class="fc" id="L36">        Map&lt;String, String&gt; addressFieldToValueMap = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        for (KeyValue addressPart : addressParts) {</span>
+<span class="fc" id="L38">            AddressHierarchyLevel addressHierarchyLevel = findAddressHierarchyLevel(addressPart.getKey(), addressHierarchyLevels);</span>
+<span class="fc" id="L39">            addressFieldToValueMap.put(addressHierarchyLevel.getAddressField().getName(), addressPart.getValue());</span>
+<span class="fc" id="L40">        }</span>
+<span class="fc" id="L41">        return AddressHierarchyUtil.convertAddressMapToPersonAddress(addressFieldToValueMap);</span>
+    }
+
+    private AddressHierarchyLevel findAddressHierarchyLevel(String key, List&lt;AddressHierarchyLevel&gt; addressHierarchyLevels) {
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        for (AddressHierarchyLevel addressHierarchyLevel : addressHierarchyLevels) {</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            if (addressHierarchyLevel.getName().equals(key)) {</span>
+<span class="fc" id="L47">                return addressHierarchyLevel;</span>
+            }
+<span class="fc" id="L49">        }</span>
+<span class="fc" id="L50">        throw new RuntimeException(String.format(&quot;Address Hierarchy level {0} does not exist.&quot;, key));</span>
+    }
+
+
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

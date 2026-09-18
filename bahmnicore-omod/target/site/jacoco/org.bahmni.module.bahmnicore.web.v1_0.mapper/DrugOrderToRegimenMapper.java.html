@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>DrugOrderToRegimenMapper.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.mapper</a> &gt; <span class="el_source">DrugOrderToRegimenMapper.java</span></div><h1>DrugOrderToRegimenMapper.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.mapper;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.bahmni.module.bahmnicoreui.mapper.DoseInstructionMapper;
+import org.openmrs.Concept;
+import org.openmrs.DrugOrder;
+import org.openmrs.Order;
+import org.openmrs.module.bahmniemrapi.drugogram.contract.RegimenRow;
+import org.openmrs.module.bahmniemrapi.drugogram.contract.TreatmentRegimen;
+import org.openmrs.module.emrapi.encounter.ConceptMapper;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+@Component
+<span class="fc" id="L23">public class DrugOrderToRegimenMapper {</span>
+
+
+    public TreatmentRegimen map(List&lt;Order&gt; drugOrders, Set&lt;Concept&gt; headersConfig) throws ParseException {
+<span class="fc" id="L27">        TreatmentRegimen treatmentRegimen = new TreatmentRegimen();</span>
+<span class="fc" id="L28">        Set&lt;Concept&gt; headers = new LinkedHashSet&lt;&gt;();</span>
+
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        for (Order drugOrder : drugOrders) {</span>
+<span class="fc" id="L31">            Date stopDate = getDrugStopDate(drugOrder);</span>
+<span class="fc" id="L32">            Date startDate = getDrugStartDate(drugOrder);</span>
+
+<span class="fc" id="L34">            treatmentRegimen.addRow(startDate);</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">            if (stopDate != null) {</span>
+<span class="fc" id="L36">                treatmentRegimen.addRow(stopDate);</span>
+            }
+<span class="fc" id="L38">        }</span>
+
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        for (RegimenRow regimenRow : treatmentRegimen.getRows()) {</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            for (Order drugOrder : drugOrders) {</span>
+<span class="fc" id="L42">                DrugOrder order = (DrugOrder) drugOrder;</span>
+<span class="fc" id="L43">                headers.add(drugOrder.getConcept());</span>
+<span class="fc" id="L44">                String newValue = getValueForField(order, regimenRow.getDate());</span>
+
+<span class="fc bfc" id="L46" title="All 2 branches covered.">                if (!newValue.isEmpty()) {</span>
+<span class="fc" id="L47">                    String drugConceptName = order.getConcept().getName().getName();</span>
+
+<span class="fc" id="L49">                    String oldValue = regimenRow.getDrugValue(drugConceptName);</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">                    String value = oldValue.isEmpty() ? newValue : drugStartedOnTheStopDate(oldValue, newValue);</span>
+<span class="fc" id="L51">                    regimenRow.addDrugs(drugConceptName, value);</span>
+                }
+<span class="fc" id="L53">            }</span>
+<span class="fc" id="L54">        }</span>
+        Set&lt;EncounterTransaction.Concept&gt; headersConcept;
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (!CollectionUtils.isEmpty(headersConfig))</span>
+<span class="fc" id="L57">            headersConcept = mapHeaders(headersConfig);</span>
+        else
+<span class="fc" id="L59">            headersConcept = mapHeaders(headers);</span>
+<span class="fc" id="L60">        treatmentRegimen.setHeaders(headersConcept);</span>
+
+<span class="fc" id="L62">        return treatmentRegimen;</span>
+    }
+
+    private Set&lt;EncounterTransaction.Concept&gt; mapHeaders(Set&lt;Concept&gt; headers) {
+<span class="fc" id="L66">        Set&lt;EncounterTransaction.Concept&gt; headersConcept = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        for (Concept header : headers) {</span>
+<span class="fc" id="L68">            headersConcept.add(new ConceptMapper().map(header));</span>
+<span class="fc" id="L69">        }</span>
+<span class="fc" id="L70">        return headersConcept;</span>
+    }
+
+    private String drugStartedOnTheStopDate(String oldValue, String newValue) {
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if(oldValue.equals(&quot;Stop&quot;))</span>
+<span class="fc" id="L75">            return newValue;</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if(newValue.equals(&quot;Stop&quot;))</span>
+<span class="nc" id="L77">            return oldValue;</span>
+<span class="fc" id="L78">        return &quot;Error&quot;;</span>
+    }
+
+    public String getValueForField(DrugOrder drugOrder, Date rowDate) throws ParseException {
+<span class="fc" id="L82">        Date startDate = getDrugStartDate(drugOrder);</span>
+<span class="fc" id="L83">        Date stopDate = getDrugStopDate(drugOrder);</span>
+
+<span class="fc bfc" id="L85" title="All 4 branches covered.">        if (startDate.equals(rowDate) || startDate.before(rowDate)) {</span>
+<span class="fc bfc" id="L86" title="All 4 branches covered.">            if(stopDate == null || (stopDate.after(rowDate))){</span>
+<span class="fc" id="L87">                return getDose(drugOrder);</span>
+            }
+
+<span class="fc bfc" id="L90" title="All 2 branches covered.">            if (stopDate.equals(rowDate)) {</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">                return startDate.equals(stopDate) ? &quot;Error&quot; : &quot;Stop&quot;;</span>
+            }
+        }
+<span class="fc" id="L94">        return &quot;&quot;;</span>
+    }
+
+    private Date getOnlyDate(Date date) throws ParseException {
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (date == null)</span>
+<span class="fc" id="L99">            return null;</span>
+<span class="fc" id="L100">        SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-MM-dd&quot;);</span>
+<span class="fc" id="L101">        return sdf.parse(sdf.format(date));</span>
+    }
+
+    private Date getDrugStartDate(Order drugOrder) throws ParseException {
+
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        return drugOrder.getScheduledDate() != null ?</span>
+<span class="fc" id="L107">                getOnlyDate(drugOrder.getScheduledDate()) :</span>
+<span class="fc" id="L108">                getOnlyDate(drugOrder.getDateActivated());</span>
+    }
+
+    private Date getDrugStopDate(Order drugOrder) throws ParseException {
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">        return drugOrder.getDateStopped() != null ?</span>
+<span class="pc" id="L113">                getOnlyDate(drugOrder.getDateStopped()) :</span>
+<span class="fc" id="L114">                getOnlyDate(drugOrder.getAutoExpireDate());</span>
+    }
+
+    private String getDose(DrugOrder drugOrder) {
+<span class="fc" id="L118">        String dosage = null;</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (drugOrder.getFrequency() == null) {</span>
+            try {
+<span class="fc" id="L121">                dosage = DoseInstructionMapper.getFrequency(drugOrder);</span>
+<span class="nc" id="L122">            } catch (IOException e) {</span>
+<span class="nc" id="L123">                e.printStackTrace();</span>
+<span class="pc" id="L124">            }</span>
+        } else {
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">            if (drugOrder.getDose() != null) {</span>
+<span class="fc" id="L127">                dosage = drugOrder.getDose().toString();</span>
+            } else {
+<span class="nc" id="L129">                dosage = &quot;&quot;;</span>
+            }
+        }
+<span class="fc" id="L132">        return dosage;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>CacheHeadersFilter.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.filter</a> &gt; <span class="el_source">CacheHeadersFilter.java</span></div><h1>CacheHeadersFilter.java</h1><pre class="source lang-java linenums">/**
+ * The contents of this file are subject to the OpenMRS Public License
+ * Version 1.0 (the &quot;License&quot;); you may not use this file except in
+ * compliance with the License. You may obtain a copy of the License at
+ * http://license.openmrs.org
+ *
+ * Software distributed under the License is distributed on an &quot;AS IS&quot;
+ * basis, WITHOUT WARRANTY OF ANY KIND, either express or implied. See the
+ * License for the specific language governing rights and limitations
+ * under the License.
+ *
+ * Copyright (C) OpenMRS, LLC.  All Rights Reserved.
+ */
+package org.bahmni.module.bahmnicore.web.filter;
+
+import org.apache.commons.lang3.math.NumberUtils;
+import org.apache.commons.lang3.time.DateUtils;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.openmrs.api.context.Context;
+
+import javax.servlet.Filter;
+import javax.servlet.FilterChain;
+import javax.servlet.FilterConfig;
+import javax.servlet.ServletException;
+import javax.servlet.ServletRequest;
+import javax.servlet.ServletResponse;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Date;
+
+/**
+ * Filter intended for all /ws/rest/* calls to sets Expires headers
+ * based on global property bahmni.cacheHeadersFilter.expiresDuration
+ */
+<span class="nc" id="L37">public class CacheHeadersFilter implements Filter {</span>
+
+<span class="nc" id="L39">    protected final Log log = LogFactory.getLog(getClass());</span>
+
+    @Override
+    public void init(FilterConfig arg0) throws ServletException {
+<span class="nc" id="L43">        log.debug(&quot;Initializing CacheHeadersFilter&quot;);</span>
+<span class="nc" id="L44">    }</span>
+
+    @Override
+    public void destroy() {
+<span class="nc" id="L48">        log.debug(&quot;Destroying CacheHeadersFilter&quot;);</span>
+<span class="nc" id="L49">    }</span>
+
+    @Override
+    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException,
+            ServletException {
+
+<span class="nc" id="L55">        chain.doFilter(request, response);</span>
+
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        if (response instanceof HttpServletResponse) {</span>
+<span class="nc" id="L58">            HttpServletResponse httpResponse = (HttpServletResponse) response;</span>
+<span class="nc" id="L59">            HttpServletRequest httpRequest = (HttpServletRequest) request;</span>
+<span class="nc bnc" id="L60" title="All 4 branches missed.">            if (&quot;GET&quot;.equals(httpRequest.getMethod()) &amp;&amp;  httpResponse.getStatus() == 200) {</span>
+<span class="nc" id="L61">                int expiresDuration = NumberUtils.toInt(Context.getAdministrationService().getGlobalProperty(&quot;bahmni.cacheHeadersFilter.expiresDuration&quot;), 0);</span>
+<span class="nc" id="L62">                log.debug(String.format(&quot;Setting expires header with duration %s&quot;, expiresDuration));</span>
+<span class="nc" id="L63">                httpResponse.setDateHeader(&quot;Expires&quot;, DateUtils.addMinutes(new Date(), expiresDuration).getTime());</span>
+             }
+        }
+<span class="nc" id="L66">    }</span>
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

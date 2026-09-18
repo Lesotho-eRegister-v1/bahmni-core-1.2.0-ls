@@ -1,0 +1,5 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+Obs relationship,org.bahmni.module.obsrelationship.dao.impl,ObsRelationshipDaoImpl,182,0,12,0,43,0,17,0,11,0
+Obs relationship,org.bahmni.module.obsrelationship.api.impl,ObsRelationServiceImpl,50,0,0,0,12,0,11,0,11,0
+Obs relationship,org.bahmni.module.obsrelationship.model,ObsRelationship,53,0,0,0,23,0,17,0,17,0
+Obs relationship,org.bahmni.module.obsrelationship.model,ObsRelationshipType,12,0,0,0,4,0,3,0,3,0

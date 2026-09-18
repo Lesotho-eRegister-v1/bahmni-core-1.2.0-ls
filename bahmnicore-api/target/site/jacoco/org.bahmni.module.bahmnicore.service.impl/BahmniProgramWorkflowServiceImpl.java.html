@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniProgramWorkflowServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.service.impl</a> &gt; <span class="el_source">BahmniProgramWorkflowServiceImpl.java</span></div><h1>BahmniProgramWorkflowServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.service.impl;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.openmrs.ProgramAttributeType;
+import org.bahmni.module.bahmnicore.service.BahmniProgramServiceValidator;
+import org.bahmni.module.bahmnicore.service.BahmniProgramWorkflowService;
+import org.openmrs.Encounter;
+import org.openmrs.PatientProgram;
+import org.openmrs.api.APIException;
+import org.openmrs.api.db.ProgramWorkflowDAO;
+import org.openmrs.api.impl.ProgramWorkflowServiceImpl;
+import org.openmrs.module.episodes.Episode;
+import org.openmrs.module.episodes.service.EpisodeService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+
+@Transactional
+public class BahmniProgramWorkflowServiceImpl extends ProgramWorkflowServiceImpl implements BahmniProgramWorkflowService {
+
+    @Autowired
+    private EpisodeService episodeService;
+    @Autowired
+    private List&lt;BahmniProgramServiceValidator&gt; bahmniProgramServiceValidators;
+
+<span class="fc" id="L30">    public BahmniProgramWorkflowServiceImpl(ProgramWorkflowDAO programWorkflowDAO, EpisodeService episodeService) {</span>
+<span class="fc" id="L31">        this.episodeService = episodeService;</span>
+<span class="fc" id="L32">        this.dao = programWorkflowDAO;</span>
+<span class="fc" id="L33">    }</span>
+
+    //Default constructor to satisfy Spring
+<span class="nc" id="L36">    public BahmniProgramWorkflowServiceImpl() {</span>
+<span class="nc" id="L37">    }</span>
+
+    @Override
+    public Collection&lt;Encounter&gt; getEncountersByPatientProgramUuid(String patientProgramUuid) {
+<span class="fc" id="L41">        PatientProgram patientProgram = dao.getPatientProgramByUuid(patientProgramUuid);</span>
+<span class="fc" id="L42">        Episode episode = episodeService.getEpisodeForPatientProgram(patientProgram);</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        return episode == null ? Collections.EMPTY_LIST : episode.getEncounters();</span>
+    }
+
+    @Override
+    public PatientProgram savePatientProgram(PatientProgram patientProgram) throws APIException {
+<span class="fc" id="L48">        preSaveValidation(patientProgram);</span>
+<span class="pc bpc" id="L49" title="1 of 4 branches missed.">        if (patientProgram.getOutcome() != null &amp;&amp; patientProgram.getDateCompleted() == null) {</span>
+<span class="fc" id="L50">            patientProgram.setDateCompleted(new Date());</span>
+        }
+<span class="fc" id="L52">        PatientProgram bahmniPatientProgram = super.savePatientProgram(patientProgram);</span>
+<span class="fc" id="L53">        createEpisodeIfRequired(bahmniPatientProgram);</span>
+<span class="fc" id="L54">        return bahmniPatientProgram;</span>
+    }
+
+    private void preSaveValidation(PatientProgram patientProgram) {
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        if(CollectionUtils.isNotEmpty(bahmniProgramServiceValidators)) {</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">            for (BahmniProgramServiceValidator bahmniProgramServiceValidator : bahmniProgramServiceValidators) {</span>
+<span class="nc" id="L60">                bahmniProgramServiceValidator.validate(patientProgram);</span>
+<span class="nc" id="L61">            }</span>
+        }
+<span class="fc" id="L63">    }</span>
+
+    private void createEpisodeIfRequired(PatientProgram bahmniPatientProgram) {
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (episodeService.getEpisodeForPatientProgram(bahmniPatientProgram) != null) return;</span>
+<span class="fc" id="L67">        Episode episode = new Episode();</span>
+<span class="fc" id="L68">        episode.addPatientProgram(bahmniPatientProgram);</span>
+<span class="fc" id="L69">        episodeService.save(episode);</span>
+<span class="fc" id="L70">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

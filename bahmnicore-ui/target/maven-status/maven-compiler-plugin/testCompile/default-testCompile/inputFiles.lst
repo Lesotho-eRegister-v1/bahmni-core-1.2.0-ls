@@ -1,0 +1,4 @@
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmnicore-ui/src/test/java/org/bahmni/module/bahmnicoreui/contract/DiseaseSummaryDataTest.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmnicore-ui/src/test/java/org/bahmni/module/bahmnicoreui/mapper/DiseaseSummaryMapperTest.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmnicore-ui/src/test/java/org/bahmni/module/bahmnicoreui/service/impl/BahmniDiseaseSummaryServiceImplIT.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmnicore-ui/src/test/java/org/bahmni/module/bahmnicoreui/service/impl/BahmniDiseaseSummaryServiceImplTest.java

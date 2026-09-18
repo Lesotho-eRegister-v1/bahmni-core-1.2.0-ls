@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>LabOrderResultsServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Api</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmniemrapi.laborder.service</a> &gt; <span class="el_source">LabOrderResultsServiceImpl.java</span></div><h1>LabOrderResultsServiceImpl.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmniemrapi.laborder.service;
+
+import org.openmrs.Encounter;
+import org.openmrs.EncounterProvider;
+import org.openmrs.Obs;
+import org.openmrs.Order;
+import org.openmrs.Patient;
+import org.openmrs.Provider;
+import org.openmrs.TestOrder;
+import org.openmrs.Visit;
+import org.openmrs.api.EncounterService;
+import org.openmrs.api.db.hibernate.HibernateUtil;
+import org.openmrs.module.bahmniemrapi.accessionnote.contract.AccessionNote;
+import org.openmrs.module.bahmniemrapi.laborder.contract.LabOrderResult;
+import org.openmrs.module.bahmniemrapi.laborder.contract.LabOrderResults;
+import org.openmrs.module.emrapi.encounter.EncounterTransactionMapper;
+import org.openmrs.module.emrapi.encounter.OrderMapper;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+
+@Service
+<span class="fc" id="L33">public class LabOrderResultsServiceImpl implements LabOrderResultsService {</span>
+    public static final String LAB_ABNORMAL = &quot;LAB_ABNORMAL&quot;;
+    public static final String LAB_MINNORMAL = &quot;LAB_MINNORMAL&quot;;
+    public static final String LAB_MAXNORMAL = &quot;LAB_MAXNORMAL&quot;;
+    public static final String LAB_NOTES = &quot;LAB_NOTES&quot;;
+    private static final String REFERRED_OUT = &quot;REFERRED_OUT&quot;;
+    public static final String LAB_REPORT = &quot;LAB_REPORT&quot;;
+    private static final String VALIDATION_NOTES_ENCOUNTER_TYPE = &quot;VALIDATION NOTES&quot;;
+    public static final String LAB_ORDER_TYPE = &quot;Lab Order&quot;;
+
+    @Autowired
+    private EncounterTransactionMapper encounterTransactionMapper;
+
+    @Autowired
+    private EncounterService encounterService;
+    
+    @Autowired
+    private OrderMapper orderMapper;
+
+    @Override
+    @Transactional(readOnly = true)
+    public LabOrderResults getAll(Patient patient, List&lt;Visit&gt; visits, int numberOfAccessions) {
+<span class="nc" id="L55">        List&lt;EncounterTransaction.Order&gt; testOrders = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L56">        List&lt;EncounterTransaction.Observation&gt; observations = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L57">        Map&lt;String, Encounter&gt; encounterTestOrderUuidMap = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L58">        Map&lt;String, Encounter&gt; encounterObservationMap = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L59">        Map&lt;String, List&lt;AccessionNote&gt;&gt; encounterToAccessionNotesMap = new HashMap&lt;&gt;();</span>
+
+<span class="nc" id="L61">        List&lt;Encounter&gt; encounters = encounterService.getEncounters(patient, null, null, null, null, null, null, null, visits, false);</span>
+
+<span class="nc" id="L63">        int totalEncounters = encounters.size();</span>
+<span class="nc" id="L64">        int currentAccession = 0;</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        for (int count = totalEncounters - 1; count &gt;= 0; count--) {</span>
+<span class="nc" id="L66">            Encounter encounter = encounters.get(count);</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">            if (currentAccession &gt;= numberOfAccessions) {</span>
+<span class="nc" id="L68">                break;</span>
+            }
+
+<span class="nc" id="L71">            EncounterTransaction encounterTransaction = encounterTransactionMapper.map(encounter, false);</span>
+<span class="nc" id="L72">            List&lt;EncounterTransaction.Order&gt; existingTestOrders = filterTestOrders(encounterTransaction, encounter, encounterTestOrderUuidMap, null, null, null);</span>
+<span class="nc" id="L73">            testOrders.addAll(existingTestOrders);</span>
+<span class="nc" id="L74">            List&lt;EncounterTransaction.Observation&gt; nonVoidedObservations = filterObservations(encounterTransaction.getObservations(), null, null);</span>
+<span class="nc" id="L75">            observations.addAll(nonVoidedObservations);</span>
+<span class="nc" id="L76">            createAccessionNotesByEncounter(encounterToAccessionNotesMap, encounters, encounter);</span>
+<span class="nc" id="L77">            mapObservationsWithEncounter(nonVoidedObservations, encounter, encounterObservationMap);</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">            if (existingTestOrders.size() &gt; 0) {</span>
+<span class="nc" id="L79">                currentAccession++;</span>
+            }
+        }
+
+<span class="nc" id="L83">        List&lt;LabOrderResult&gt; labOrderResults = mapOrdersWithObs(testOrders, observations, encounterTestOrderUuidMap, encounterObservationMap, encounterToAccessionNotesMap);</span>
+
+<span class="nc" id="L85">        return new LabOrderResults(filterLabOrderResults(labOrderResults));</span>
+    }
+
+    private List&lt;LabOrderResult&gt; filterLabOrderResults(List&lt;LabOrderResult&gt; labOrderResults) {
+<span class="nc" id="L89">        List&lt;LabOrderResult&gt; filteredResults = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        for (LabOrderResult labOrderResult : labOrderResults) {</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">            if (labOrderResult.getResult() != null) {</span>
+<span class="nc" id="L92">                filteredResults.add(labOrderResult);</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">            } else if (labOrderResult.getAction().equals(Order.Action.NEW.toString())) {</span>
+<span class="nc" id="L94">                filteredResults.add(labOrderResult);</span>
+            }
+<span class="nc" id="L96">        }</span>
+<span class="nc" id="L97">        return filteredResults;</span>
+    }
+
+    @Override
+    public List&lt;LabOrderResult&gt; getAllForConcepts(Patient patient, Collection&lt;String&gt; concepts, List&lt;Visit&gt; visits, Date startDate, Date endDate) {
+<span class="nc bnc" id="L102" title="All 4 branches missed.">        if (concepts != null &amp;&amp; !concepts.isEmpty()) {</span>
+
+<span class="nc" id="L104">            List&lt;EncounterTransaction.Order&gt; testOrders = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L105">            List&lt;EncounterTransaction.Observation&gt; observations = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L106">            Map&lt;String, Encounter&gt; encounterTestOrderUuidMap = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L107">            Map&lt;String, Encounter&gt; encounterObservationMap = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L108">            Map&lt;String, List&lt;AccessionNote&gt;&gt; encounterToAccessionNotesMap = new HashMap&lt;&gt;();</span>
+
+<span class="nc" id="L110">            List&lt;Encounter&gt; encounters = encounterService.getEncounters(patient, null, null, null, null, null, null, null, visits, false);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">            for (Encounter encounter : encounters) {</span>
+<span class="nc" id="L112">                EncounterTransaction encounterTransaction = encounterTransactionMapper.map(encounter, false);</span>
+<span class="nc" id="L113">                testOrders.addAll(filterTestOrders(encounterTransaction, encounter, encounterTestOrderUuidMap, concepts, startDate, endDate));</span>
+<span class="nc" id="L114">                List&lt;EncounterTransaction.Observation&gt; filteredObservations = filterObservations(encounterTransaction.getObservations(), startDate, endDate);</span>
+<span class="nc" id="L115">                observations.addAll(filteredObservations);</span>
+<span class="nc" id="L116">                createAccessionNotesByEncounter(encounterToAccessionNotesMap, encounters, encounter);</span>
+<span class="nc" id="L117">                mapObservationsWithEncounter(filteredObservations, encounter, encounterObservationMap);</span>
+<span class="nc" id="L118">            }</span>
+<span class="nc" id="L119">            return mapOrdersWithObs(testOrders, observations, encounterTestOrderUuidMap, encounterObservationMap, encounterToAccessionNotesMap);</span>
+        }
+<span class="nc" id="L121">        return new ArrayList&lt;&gt;();</span>
+    }
+
+    private void createAccessionNotesByEncounter(Map&lt;String, List&lt;AccessionNote&gt;&gt; encounterToAccessionNotesMap, List&lt;Encounter&gt; encounters, Encounter encounter) {
+<span class="nc" id="L125">        List&lt;AccessionNote&gt; accessionNotes = getAccessionNotesFor(encounter, encounters);</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        if (accessionNotes.size() != 0) {</span>
+<span class="nc" id="L127">            List&lt;AccessionNote&gt; existingAccessionNotes = encounterToAccessionNotesMap.get(encounter.getUuid());</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">            if (existingAccessionNotes != null) {</span>
+<span class="nc" id="L129">                accessionNotes.addAll(existingAccessionNotes);</span>
+            }
+<span class="nc" id="L131">            encounterToAccessionNotesMap.put(encounter.getUuid(), accessionNotes);</span>
+        }
+<span class="nc" id="L133">    }</span>
+
+    private List&lt;AccessionNote&gt; getAccessionNotesFor(Encounter orderEncounter, List&lt;Encounter&gt; encounters) {
+<span class="nc bnc" id="L136" title="All 2 branches missed.">        for (Encounter encounter : encounters) {</span>
+<span class="nc bnc" id="L137" title="All 4 branches missed.">            if (VALIDATION_NOTES_ENCOUNTER_TYPE.equals(encounter.getEncounterType().getName()) &amp;&amp; hasValidationNotesFor(orderEncounter.getUuid(), encounter)) {</span>
+<span class="nc" id="L138">                return createAccessionNotesFor(orderEncounter.getUuid(), encounter);</span>
+            }
+<span class="nc" id="L140">        }</span>
+<span class="nc" id="L141">        return new ArrayList&lt;&gt;();</span>
+    }
+
+    private List&lt;AccessionNote&gt; createAccessionNotesFor(String encounterUuid, Encounter accessionNotesEncounter) {
+<span class="nc" id="L145">        List&lt;AccessionNote&gt; accessionNotes = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">        for (Obs observation : accessionNotesEncounter.getAllObs()) {</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">            if (!encounterUuid.equals(observation.getValueText())) {</span>
+<span class="nc" id="L148">                AccessionNote accessionNote = new AccessionNote();</span>
+<span class="nc" id="L149">                accessionNote.setAccessionUuid(encounterUuid);</span>
+<span class="nc" id="L150">                accessionNote.setDateTime(observation.getObsDatetime());</span>
+<span class="nc" id="L151">                accessionNote.setText(observation.getValueText());</span>
+<span class="nc" id="L152">                Collection&lt;Set&lt;Provider&gt;&gt; providersForRole = accessionNotesEncounter.getProvidersByRoles().values();</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">                if (providersForRole.size() &gt; 0) {</span>
+<span class="nc" id="L154">                    Provider provider = providersForRole.iterator().next().iterator().next();</span>
+<span class="nc" id="L155">                    accessionNote.setProviderName(provider.getName());</span>
+                }
+<span class="nc" id="L157">                accessionNotes.add(accessionNote);</span>
+            }
+<span class="nc" id="L159">        }</span>
+<span class="nc" id="L160">        return accessionNotes;</span>
+    }
+
+    private boolean hasValidationNotesFor(String encounterUuid, Encounter encounter) {
+<span class="nc" id="L164">        Set&lt;Obs&gt; observations = encounter.getAllObs();</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        for (Obs observation : observations) {</span>
+<span class="nc bnc" id="L166" title="All 2 branches missed.">            if (encounterUuid.equals(observation.getValueText())) return true;</span>
+<span class="nc" id="L167">        }</span>
+<span class="nc" id="L168">        return false;</span>
+    }
+
+    List&lt;EncounterTransaction.Order&gt; filterTestOrders(EncounterTransaction encounterTransaction, Encounter encounter, Map&lt;String, Encounter&gt; encounterTestOrderUuidMap, Collection&lt;String&gt; concepts, Date startDate, Date endDate) {
+<span class="fc" id="L172">        List&lt;EncounterTransaction.Order&gt; orders = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        for (EncounterTransaction.Order order : encounterTransaction.getOrders()) {</span>
+<span class="pc bpc" id="L174" title="1 of 4 branches missed.">            boolean conceptFilter = (concepts == null) || concepts.contains(order.getConcept().getName());</span>
+<span class="pc bpc" id="L175" title="6 of 10 branches missed.">            if ((conceptFilter &amp;&amp; LAB_ORDER_TYPE.equals(order.getOrderType())) &amp;&amp; !((startDate != null &amp;&amp; order.getDateCreated().before(startDate))</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">                    || (endDate != null &amp;&amp; order.getDateCreated().after(endDate)))) {</span>
+<span class="fc" id="L177">                encounterTestOrderUuidMap.put(order.getUuid(), encounter);</span>
+<span class="fc" id="L178">                orders.add(order);</span>
+            }
+<span class="fc" id="L180">        }</span>
+        // Hack to handle OpenMRS Test Orders from the TestOrder domain as Orders since the EMRAPI's OrderMapper does not handle them
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        if (orders.isEmpty()) {</span>
+<span class="nc bnc" id="L183" title="All 2 branches missed.">            for (Order order : encounter.getOrders()) {</span>
+<span class="nc" id="L184">                order = HibernateUtil.getRealObjectFromProxy(order);</span>
+<span class="nc bnc" id="L185" title="All 4 branches missed.">                boolean conceptFilter = (concepts == null) || concepts.contains(order.getConcept().getName().getName());</span>
+<span class="nc bnc" id="L186" title="All 12 branches missed.">                if (TestOrder.class.equals(order.getClass()) &amp;&amp; ((conceptFilter &amp;&amp; LAB_ORDER_TYPE.equals(order.getOrderType().getName())) &amp;&amp; !((startDate != null &amp;&amp; order.getDateCreated().before(startDate))</span>
+<span class="nc bnc" id="L187" title="All 2 branches missed.">                        || (endDate != null &amp;&amp; order.getDateCreated().after(endDate))))) {</span>
+<span class="nc" id="L188">                	encounterTestOrderUuidMap.put(order.getUuid(), encounter);</span>
+<span class="nc" id="L189">                	orders.add(orderMapper.mapOrder(order));</span>
+                }
+<span class="nc" id="L191">            }</span>
+        }
+<span class="fc" id="L193">        return orders;</span>
+    }
+
+    private List&lt;EncounterTransaction.Observation&gt; filterObservations(List&lt;EncounterTransaction.Observation&gt; observations, Date startDate, Date endDate) {
+<span class="nc" id="L197">        List&lt;EncounterTransaction.Observation&gt; filteredObservations = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L198" title="All 2 branches missed.">        for (EncounterTransaction.Observation observation : observations) {</span>
+<span class="nc bnc" id="L199" title="All 8 branches missed.">            if (!observation.getVoided() &amp;&amp; !((startDate != null &amp;&amp; observation.getObservationDateTime().before(startDate))</span>
+<span class="nc bnc" id="L200" title="All 2 branches missed.">                    || (endDate != null &amp;&amp; observation.getObservationDateTime().after(endDate)))) {</span>
+<span class="nc" id="L201">                filteredObservations.add(observation);</span>
+            }
+<span class="nc" id="L203">        }</span>
+<span class="nc" id="L204">        return filteredObservations;</span>
+    }
+
+    private void mapObservationsWithEncounter(List&lt;EncounterTransaction.Observation&gt; observations, Encounter encounter, Map&lt;String, Encounter&gt; encounterObservationMap) {
+<span class="nc bnc" id="L208" title="All 2 branches missed.">        for (EncounterTransaction.Observation observation : observations) {</span>
+<span class="nc" id="L209">            encounterObservationMap.put(observation.getUuid(), encounter);</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">            if (observation.getGroupMembers().size() &gt; 0) {</span>
+<span class="nc" id="L211">                mapObservationsWithEncounter(observation.getGroupMembers(), encounter, encounterObservationMap);</span>
+            }
+<span class="nc" id="L213">        }</span>
+<span class="nc" id="L214">    }</span>
+
+    List&lt;LabOrderResult&gt; mapOrdersWithObs(List&lt;EncounterTransaction.Order&gt; testOrders, List&lt;EncounterTransaction.Observation&gt; observations, Map&lt;String, Encounter&gt; encounterTestOrderMap, Map&lt;String, Encounter&gt; encounterObservationMap, Map&lt;String, List&lt;AccessionNote&gt;&gt; encounterToAccessionNotesMap) {
+<span class="fc" id="L217">        List&lt;LabOrderResult&gt; labOrderResults = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">        for (EncounterTransaction.Order testOrder : testOrders) {</span>
+<span class="fc" id="L219">            List&lt;EncounterTransaction.Observation&gt; obsGroups = findObsGroup(observations, testOrder);</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">            if (!obsGroups.isEmpty()) {</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">                for (EncounterTransaction.Observation obsGroup : obsGroups) {</span>
+<span class="fc" id="L222">                    labOrderResults.addAll(mapObs(obsGroup, testOrder, encounterTestOrderMap, encounterObservationMap, encounterToAccessionNotesMap));</span>
+<span class="fc" id="L223">                }</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">            } else if (testOrder.getDateStopped() == null) {</span>
+<span class="fc" id="L225">                EncounterTransaction.Concept orderConcept = testOrder.getConcept();</span>
+<span class="fc" id="L226">                Encounter orderEncounter = encounterTestOrderMap.get(testOrder.getUuid());</span>
+<span class="fc" id="L227">                LabOrderResult labOrderResult = new LabOrderResult(testOrder.getUuid(), testOrder.getAction(), orderEncounter.getUuid(), orderEncounter.getEncounterDatetime(), orderConcept.getName(), orderConcept.getUnits(), null, null, null, null, false, null, null);</span>
+<span class="pc bpc" id="L228" title="1 of 2 branches missed.">                if(testOrder.getConcept().getShortName() != null) {</span>
+<span class="nc" id="L229">                    labOrderResult.setPreferredTestName(testOrder.getConcept().getShortName());</span>
+                }
+<span class="fc" id="L231">                labOrderResult.setVisitStartTime(orderEncounter.getVisit().getStartDatetime());</span>
+<span class="fc" id="L232">                labOrderResults.add(labOrderResult);</span>
+            }
+<span class="fc" id="L234">        }</span>
+<span class="fc" id="L235">        return labOrderResults;</span>
+    }
+
+    private List&lt;LabOrderResult&gt; mapObs(EncounterTransaction.Observation obsGroup, EncounterTransaction.Order testOrder, Map&lt;String, Encounter&gt; encounterTestOrderMap, Map&lt;String, Encounter&gt; encounterObservationMap, Map&lt;String, List&lt;AccessionNote&gt;&gt; encounterToAccessionNotesMap) {
+<span class="fc" id="L239">        List&lt;LabOrderResult&gt; labOrderResults = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">        if (isPanel(obsGroup)) {</span>
+<span class="nc bnc" id="L241" title="All 2 branches missed.">            for (EncounterTransaction.Observation observation : obsGroup.getGroupMembers()) {</span>
+<span class="nc" id="L242">                LabOrderResult order = createLabOrderResult(observation, testOrder, encounterTestOrderMap, encounterObservationMap, encounterToAccessionNotesMap);</span>
+<span class="nc" id="L243">                order.setPanelUuid(obsGroup.getConceptUuid());</span>
+<span class="nc bnc" id="L244" title="All 2 branches missed.">                if(obsGroup.getConcept().getShortName() != null) {</span>
+<span class="nc" id="L245">                    order.setPanelName(obsGroup.getConcept().getShortName());</span>
+                }else{
+<span class="nc" id="L247">                    order.setPanelName(obsGroup.getConcept().getName());</span>
+                }
+<span class="nc" id="L249">                labOrderResults.add(order);</span>
+<span class="nc" id="L250">            }</span>
+        } else {
+<span class="fc" id="L252">            labOrderResults.add(createLabOrderResult(obsGroup, testOrder, encounterTestOrderMap, encounterObservationMap, encounterToAccessionNotesMap));</span>
+        }
+<span class="fc" id="L254">        return labOrderResults;</span>
+    }
+
+    private boolean isPanel(EncounterTransaction.Observation obsGroup) {
+<span class="fc" id="L258">        return obsGroup.getConcept().isSet();</span>
+    }
+
+    private LabOrderResult createLabOrderResult(EncounterTransaction.Observation observation, EncounterTransaction.Order testOrder, Map&lt;String, Encounter&gt; encounterTestOrderMap, Map&lt;String, Encounter&gt; encounterObservationMap, Map&lt;String, List&lt;AccessionNote&gt;&gt; encounterToAccessionNotesMap) {
+<span class="fc" id="L262">        LabOrderResult labOrderResult = new LabOrderResult();</span>
+<span class="fc" id="L263">        Encounter orderEncounter = encounterTestOrderMap.get(observation.getOrderUuid());</span>
+<span class="fc" id="L264">        Object resultValue = getValue(observation, observation.getConcept().getName());</span>
+<span class="fc" id="L265">        String notes = (String) getValue(observation, LAB_NOTES);</span>
+<span class="fc" id="L266">        String uploadedFileName = (String) getValue(observation, LAB_REPORT);</span>
+<span class="fc" id="L267">        labOrderResult.setAccessionUuid(orderEncounter.getUuid());</span>
+<span class="fc" id="L268">        labOrderResult.setAccessionDateTime(orderEncounter.getEncounterDatetime());</span>
+<span class="fc" id="L269">        labOrderResult.setProvider(getProviderName(observation, encounterObservationMap));</span>
+<span class="fc" id="L270">        labOrderResult.setResultDateTime(observation.getObservationDateTime());</span>
+<span class="fc" id="L271">        labOrderResult.setTestUuid(observation.getConceptUuid());</span>
+<span class="fc" id="L272">        labOrderResult.setTestName(observation.getConcept().getName());</span>
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">        labOrderResult.setResult(resultValue != null ? resultValue.toString() : null);</span>
+<span class="fc" id="L274">        labOrderResult.setAbnormal((Boolean) getValue(observation, LAB_ABNORMAL));</span>
+<span class="fc" id="L275">        labOrderResult.setMinNormal((Double) getValue(observation, LAB_MINNORMAL));</span>
+<span class="fc" id="L276">        labOrderResult.setMaxNormal((Double) getValue(observation, LAB_MAXNORMAL));</span>
+<span class="pc bpc" id="L277" title="3 of 4 branches missed.">        labOrderResult.setNotes(notes != null &amp;&amp; notes.trim().length() &gt; 1 ? notes.trim() : null);</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">        labOrderResult.setReferredOut(getLeafObservation(observation, REFERRED_OUT) != null);</span>
+<span class="fc" id="L279">        labOrderResult.setTestUnitOfMeasurement(observation.getConcept().getUnits());</span>
+<span class="pc bpc" id="L280" title="3 of 4 branches missed.">        labOrderResult.setUploadedFileName(uploadedFileName != null &amp;&amp; uploadedFileName.trim().length() &gt; 0 ? uploadedFileName.trim() : null);</span>
+<span class="fc" id="L281">        labOrderResult.setVisitStartTime(orderEncounter.getVisit().getStartDatetime());</span>
+<span class="fc" id="L282">        labOrderResult.setAccessionNotes(encounterToAccessionNotesMap.get(orderEncounter.getUuid()));</span>
+<span class="fc" id="L283">        labOrderResult.setAction(testOrder.getAction());</span>
+<span class="fc" id="L284">        labOrderResult.setOrderUuid(testOrder.getUuid());</span>
+<span class="pc bpc" id="L285" title="1 of 2 branches missed.">        if(observation.getConcept().getShortName() != null) {</span>
+<span class="nc" id="L286">            labOrderResult.setPreferredTestName(observation.getConcept().getShortName());</span>
+        }else{
+<span class="fc" id="L288">            labOrderResult.setTestName(observation.getConcept().getName());</span>
+        }
+<span class="fc" id="L290">        return labOrderResult;</span>
+    }
+
+    private String getProviderName(EncounterTransaction.Observation observation, Map&lt;String, Encounter&gt; encounterObservationMap) {
+<span class="fc" id="L294">        Encounter obsEncounter = encounterObservationMap.get(observation.getUuid());</span>
+<span class="fc" id="L295">        ArrayList&lt;EncounterProvider&gt; encounterProviders = new ArrayList&lt;&gt;(obsEncounter.getEncounterProviders());</span>
+<span class="pc bpc" id="L296" title="1 of 2 branches missed.">        return encounterProviders.size() &gt; 0 ? encounterProviders.get(0).getProvider().getName() : null;</span>
+    }
+
+    private Object getValue(EncounterTransaction.Observation observation, String conceptName) {
+<span class="fc" id="L300">        EncounterTransaction.Observation leafObservation = getLeafObservation(observation, conceptName);</span>
+<span class="pc bpc" id="L301" title="1 of 2 branches missed.">        if (leafObservation != null) {</span>
+<span class="nc" id="L302">            Object value = leafObservation.getValue();</span>
+<span class="nc bnc" id="L303" title="All 2 branches missed.">            return (value instanceof EncounterTransaction.Concept) ? ((EncounterTransaction.Concept) value).getName() : value;</span>
+        }
+<span class="fc" id="L305">        return null;</span>
+    }
+
+    private EncounterTransaction.Observation getLeafObservation(EncounterTransaction.Observation observation, String conceptName) {
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">        for (EncounterTransaction.Observation childObs : observation.getGroupMembers()) {</span>
+<span class="nc bnc" id="L310" title="All 2 branches missed.">            if (!childObs.getGroupMembers().isEmpty()) {</span>
+<span class="nc" id="L311">                return getLeafObservation(childObs, conceptName);</span>
+            }
+<span class="nc bnc" id="L313" title="All 2 branches missed.">            if (childObs.getConcept().getName().equalsIgnoreCase(conceptName)) {</span>
+<span class="nc" id="L314">                return childObs;</span>
+            }
+<span class="nc" id="L316">        }</span>
+<span class="fc" id="L317">        return null;</span>
+    }
+
+    private List&lt;EncounterTransaction.Observation&gt; findObsGroup(List&lt;EncounterTransaction.Observation&gt; observations, EncounterTransaction.Order testOrder) {
+<span class="fc" id="L321">        List&lt;EncounterTransaction.Observation&gt; obsGroups = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L322" title="All 2 branches covered.">        for (EncounterTransaction.Observation observation : observations) {</span>
+<span class="pc bpc" id="L323" title="1 of 4 branches missed.">            if (observation.getOrderUuid() != null &amp;&amp; observation.getOrderUuid().equals(testOrder.getUuid())) {</span>
+<span class="fc" id="L324">                obsGroups.add(observation);</span>
+            }
+<span class="fc" id="L326">        }</span>
+<span class="fc" id="L327">        return obsGroups;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.6.201602180812</span></div></body></html>

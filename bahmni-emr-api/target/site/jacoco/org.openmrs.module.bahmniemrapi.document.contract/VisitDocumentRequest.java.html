@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>VisitDocumentRequest.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Api</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmniemrapi.document.contract</a> &gt; <span class="el_source">VisitDocumentRequest.java</span></div><h1>VisitDocumentRequest.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmniemrapi.document.contract;
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+public class VisitDocumentRequest {
+    private String patientUuid;
+    private String visitUuid;
+    private String visitTypeUuid;
+    private Date visitStartDate;
+    private Date visitEndDate;
+    private String encounterTypeUuid;
+    private Date encounterDateTime;
+<span class="nc" id="L15">    private List&lt;Document&gt; documents = new ArrayList&lt;&gt;();</span>
+    private String providerUuid;
+    private String locationUuid;
+    private String visitLocationUuid;
+
+<span class="nc" id="L20">    public VisitDocumentRequest() {</span>
+<span class="nc" id="L21">    }</span>
+
+    public VisitDocumentRequest(String patientUUID, String visitUuid, String visitTypeUUID, Date visitStartDate,
+                                Date visitEndDate, String encounterTypeUUID, Date encounterDateTime,
+<span class="nc" id="L25">                                List&lt;Document&gt; documents, String providerUuid, String locationUuid, String visitLocationUuid) {</span>
+<span class="nc" id="L26">        this.patientUuid = patientUUID;</span>
+<span class="nc" id="L27">        this.visitUuid = visitUuid;</span>
+<span class="nc" id="L28">        this.visitTypeUuid = visitTypeUUID;</span>
+<span class="nc" id="L29">        this.visitStartDate = visitStartDate;</span>
+<span class="nc" id="L30">        this.visitEndDate = visitEndDate;</span>
+<span class="nc" id="L31">        this.encounterTypeUuid = encounterTypeUUID;</span>
+<span class="nc" id="L32">        this.encounterDateTime = encounterDateTime;</span>
+<span class="nc" id="L33">        this.providerUuid = providerUuid;</span>
+<span class="nc" id="L34">        this.documents = documents;</span>
+<span class="nc" id="L35">        this.locationUuid = locationUuid;</span>
+<span class="nc" id="L36">        this.visitLocationUuid = visitLocationUuid;</span>
+<span class="nc" id="L37">    }</span>
+
+    public String getPatientUuid() {
+<span class="nc" id="L40">        return patientUuid;</span>
+    }
+
+    public void setPatientUuid(String patientUuid) {
+<span class="nc" id="L44">        this.patientUuid = patientUuid;</span>
+<span class="nc" id="L45">    }</span>
+
+    public String getVisitUuid() {
+<span class="nc" id="L48">        return visitUuid;</span>
+    }
+
+    public void setVisitUuid(String visitUuid) {
+<span class="nc" id="L52">        this.visitUuid = visitUuid;</span>
+<span class="nc" id="L53">    }</span>
+
+    public String getVisitTypeUuid() {
+<span class="nc" id="L56">        return visitTypeUuid;</span>
+    }
+
+    public void setVisitTypeUuid(String visitTypeUuid) {
+<span class="nc" id="L60">        this.visitTypeUuid = visitTypeUuid;</span>
+<span class="nc" id="L61">    }</span>
+
+    public Date getVisitStartDate() {
+<span class="nc" id="L64">        return visitStartDate;</span>
+    }
+
+    public void setVisitStartDate(Date visitStartDate) {
+<span class="nc" id="L68">        this.visitStartDate = visitStartDate;</span>
+<span class="nc" id="L69">    }</span>
+
+    public Date getVisitEndDate() {
+<span class="nc" id="L72">        return visitEndDate;</span>
+    }
+
+    public void setVisitEndDate(Date visitEndDate) {
+<span class="nc" id="L76">        this.visitEndDate = visitEndDate;</span>
+<span class="nc" id="L77">    }</span>
+
+    public String getEncounterTypeUuid() {
+<span class="nc" id="L80">        return encounterTypeUuid;</span>
+    }
+
+    public void setEncounterTypeUuid(String encounterTypeUuid) {
+<span class="nc" id="L84">        this.encounterTypeUuid = encounterTypeUuid;</span>
+<span class="nc" id="L85">    }</span>
+
+    public Date getEncounterDateTime() {
+<span class="nc" id="L88">        return encounterDateTime;</span>
+    }
+
+    public void setEncounterDateTime(Date encounterDateTime) {
+<span class="nc" id="L92">        this.encounterDateTime = encounterDateTime;</span>
+<span class="nc" id="L93">    }</span>
+
+    public List&lt;Document&gt; getDocuments() {
+<span class="nc" id="L96">        return documents;</span>
+    }
+
+    public void setDocuments(List&lt;Document&gt; documents) {
+<span class="nc" id="L100">        this.documents = documents;</span>
+<span class="nc" id="L101">    }</span>
+
+    public String getProviderUuid() {
+<span class="nc" id="L104">        return providerUuid;</span>
+    }
+
+    public void setProviderUuid(String providerUuid) {
+<span class="nc" id="L108">        this.providerUuid = providerUuid;</span>
+<span class="nc" id="L109">    }</span>
+
+    public String getLocationUuid() {
+<span class="nc" id="L112">        return locationUuid;</span>
+    }
+
+    public void setLocationUuid(String locationUuid) {
+<span class="nc" id="L116">        this.locationUuid = locationUuid;</span>
+<span class="nc" id="L117">    }</span>
+
+    public String getVisitLocationUuid() {
+<span class="nc" id="L120">        return visitLocationUuid;</span>
+    }
+
+    public void setVisitLocationUuid(String visitLocationUuid) {
+<span class="nc" id="L124">        this.visitLocationUuid = visitLocationUuid;</span>
+<span class="nc" id="L125">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.6.201602180812</span></div></body></html>

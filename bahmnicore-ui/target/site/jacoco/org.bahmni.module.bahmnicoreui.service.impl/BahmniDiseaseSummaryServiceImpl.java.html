@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniDiseaseSummaryServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmnicore-ui</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicoreui.service.impl</a> &gt; <span class="el_source">BahmniDiseaseSummaryServiceImpl.java</span></div><h1>BahmniDiseaseSummaryServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicoreui.service.impl;
+
+import org.apache.commons.lang3.time.DateFormatUtils;
+import org.apache.commons.lang3.time.DateUtils;
+import org.bahmni.module.bahmnicoreui.contract.DiseaseDataParams;
+import org.bahmni.module.bahmnicoreui.contract.DiseaseSummaryData;
+import org.bahmni.module.bahmnicoreui.contract.DiseaseSummaryMap;
+import org.bahmni.module.bahmnicoreui.helper.DrugOrderDiseaseSummaryAggregator;
+import org.bahmni.module.bahmnicoreui.helper.LabDiseaseSummaryAggregator;
+import org.bahmni.module.bahmnicoreui.helper.ObsDiseaseSummaryAggregator;
+import org.bahmni.module.bahmnicoreui.service.BahmniDiseaseSummaryService;
+import org.openmrs.Patient;
+import org.openmrs.api.PatientService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.text.ParseException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+
+
+@Service
+public class BahmniDiseaseSummaryServiceImpl implements BahmniDiseaseSummaryService {
+
+    private PatientService patientService;
+    private LabDiseaseSummaryAggregator labDiseaseSummaryAggregator;
+    private DrugOrderDiseaseSummaryAggregator drugOrderDiseaseSummaryAggregator;
+    private ObsDiseaseSummaryAggregator obsDiseaseSummaryAggregator;
+
+    @Autowired
+<span class="fc" id="L36">    public BahmniDiseaseSummaryServiceImpl(PatientService patientService, LabDiseaseSummaryAggregator labDiseaseSummaryAggregator, DrugOrderDiseaseSummaryAggregator drugOrderDiseaseSummaryAggregator, ObsDiseaseSummaryAggregator obsDiseaseSummaryAggregator){</span>
+<span class="fc" id="L37">        this.patientService = patientService;</span>
+<span class="fc" id="L38">        this.labDiseaseSummaryAggregator = labDiseaseSummaryAggregator;</span>
+<span class="fc" id="L39">        this.drugOrderDiseaseSummaryAggregator = drugOrderDiseaseSummaryAggregator;</span>
+<span class="fc" id="L40">        this.obsDiseaseSummaryAggregator = obsDiseaseSummaryAggregator;</span>
+<span class="fc" id="L41">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public DiseaseSummaryData getDiseaseSummary(String patientUuid, DiseaseDataParams queryParams) {
+<span class="fc" id="L46">        DiseaseSummaryData diseaseSummaryData = new DiseaseSummaryData();</span>
+
+<span class="fc" id="L48">        Patient patient = patientService.getPatientByUuid(patientUuid);</span>
+
+<span class="fc" id="L50">        diseaseSummaryData.concat(obsDiseaseSummaryAggregator.aggregate(patient, queryParams));</span>
+<span class="fc" id="L51">        diseaseSummaryData.concat(labDiseaseSummaryAggregator.aggregate(patient, queryParams));</span>
+<span class="fc" id="L52">        diseaseSummaryData.concat(drugOrderDiseaseSummaryAggregator.aggregate(patient, queryParams));</span>
+<span class="fc" id="L53">        diseaseSummaryData.setTabularData(filterDataByCount(diseaseSummaryData.getTabularData(), queryParams.getInitialCount(), queryParams.getLatestCount()));</span>
+<span class="fc" id="L54">        return diseaseSummaryData;</span>
+    }
+
+    private DiseaseSummaryMap filterDataByCount(DiseaseSummaryMap diseaseSummaryMap, Integer initialCount, Integer latestCount) {
+<span class="pc bpc" id="L58" title="2 of 4 branches missed.">        if(initialCount == null &amp;&amp; latestCount == null) return filter(diseaseSummaryMap, 0, diseaseSummaryMap.size());</span>
+<span class="nc" id="L59">        DiseaseSummaryMap summaryMap = new DiseaseSummaryMap();</span>
+<span class="nc" id="L60">        summaryMap.putAll(filter(diseaseSummaryMap, 0, getIntegerValue(latestCount)));</span>
+<span class="nc" id="L61">        summaryMap.putAll(filter(diseaseSummaryMap, diseaseSummaryMap.size() - getIntegerValue(initialCount), diseaseSummaryMap.size()));</span>
+
+<span class="nc" id="L63">        return summaryMap;</span>
+    }
+
+    private DiseaseSummaryMap filter(DiseaseSummaryMap diseaseSummaryMap, int fromIndex, int toIndex) {
+<span class="fc" id="L67">        DiseaseSummaryMap summaryMap = new DiseaseSummaryMap();</span>
+<span class="pc bpc" id="L68" title="2 of 4 branches missed.">        fromIndex = (fromIndex &gt; diseaseSummaryMap.size() || fromIndex &lt; 0) ? 0 : fromIndex;</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        toIndex = (toIndex &gt; diseaseSummaryMap.size()) ? diseaseSummaryMap.size() : toIndex;</span>
+
+<span class="fc" id="L71">        List&lt;String&gt; summaryMapKeys = sortByDate(diseaseSummaryMap.keySet());</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        for(int index=fromIndex; index&lt;toIndex; index++) {</span>
+<span class="fc" id="L73">            String visitStartDateTime = summaryMapKeys.get(index);</span>
+<span class="fc" id="L74">            summaryMap.put(visitStartDateTime, diseaseSummaryMap.get(visitStartDateTime));</span>
+        }
+<span class="fc" id="L76">        return summaryMap;</span>
+    }
+
+    private List&lt;String&gt; sortByDate(Set&lt;String&gt; dataSet) {
+<span class="fc" id="L80">        List&lt;String&gt; sortedList = new ArrayList&lt;&gt;(dataSet);</span>
+<span class="fc" id="L81">        Collections.sort(sortedList, new Comparator&lt;String&gt;() {</span>
+            public int compare(String o1, String o2) {
+<span class="fc" id="L83">                return convertToDate(o2).compareTo(convertToDate(o1));</span>
+            }
+        });
+<span class="fc" id="L86">        return sortedList;</span>
+    }
+
+    private Date convertToDate(String dateString) {
+<span class="fc" id="L90">        Date startDate = null;</span>
+        try {
+<span class="fc" id="L92">            startDate = DateUtils.parseDate(dateString, DateFormatUtils.ISO_DATETIME_TIME_ZONE_FORMAT.getPattern());</span>
+<span class="nc" id="L93">        } catch (ParseException e) {</span>
+<span class="nc" id="L94">            e.printStackTrace();</span>
+<span class="fc" id="L95">        }</span>
+<span class="fc" id="L96">        return startDate;</span>
+    }
+
+    private int getIntegerValue(Integer value) {
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        if(value == null) return 0;</span>
+<span class="nc" id="L101">        return value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

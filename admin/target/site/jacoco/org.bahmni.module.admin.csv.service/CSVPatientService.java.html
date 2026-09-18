@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>CSVPatientService.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.csv.service</a> &gt; <span class="el_source">CSVPatientService.java</span></div><h1>CSVPatientService.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.csv.service;
+
+import org.apache.commons.lang.StringUtils;
+import org.bahmni.common.config.registration.service.RegistrationPageService;
+import org.bahmni.csv.KeyValue;
+import org.bahmni.module.admin.csv.models.PatientRow;
+import org.openmrs.Concept;
+import org.openmrs.ConceptName;
+import org.openmrs.Patient;
+import org.openmrs.PatientIdentifier;
+import org.openmrs.PatientIdentifierType;
+import org.openmrs.PersonAddress;
+import org.openmrs.PersonAttribute;
+import org.openmrs.PersonAttributeType;
+import org.openmrs.PersonName;
+import org.openmrs.api.AdministrationService;
+import org.openmrs.api.ConceptService;
+import org.openmrs.api.PatientService;
+import org.openmrs.api.PersonService;
+
+import java.text.ParseException;
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+
+import static org.bahmni.module.admin.csv.utils.CSVUtils.getDateStringInSupportedFormat;
+import static org.bahmni.module.admin.csv.utils.CSVUtils.getDateFromString;
+
+public class CSVPatientService {
+
+    private static final String BAHMNI_PRIMARY_IDENTIFIER_TYPE = &quot;bahmni.primaryIdentifierType&quot;;
+    private static final String REGISTRATION_PAGE_VALIDATION_MANDATORY_FIELD = &quot;bahmni.registration.validation.mandatoryField&quot;;
+<span class="fc" id="L33">    private boolean DEFAULT_MANDATORY_FIELD_VALIDATION = true;</span>
+
+    private PatientService patientService;
+    private PersonService personService;
+    private ConceptService conceptService;
+    private AdministrationService administrationService;
+    private CSVAddressService csvAddressService;
+    private RegistrationPageService registrationPageService;
+
+<span class="fc" id="L42">    public CSVPatientService(PatientService patientService, PersonService personService, ConceptService conceptService, AdministrationService administrationService, CSVAddressService csvAddressService, RegistrationPageService registrationPageService) {</span>
+<span class="fc" id="L43">        this.patientService = patientService;</span>
+<span class="fc" id="L44">        this.personService = personService;</span>
+<span class="fc" id="L45">        this.conceptService = conceptService;</span>
+<span class="fc" id="L46">        this.administrationService = administrationService;</span>
+<span class="fc" id="L47">        this.csvAddressService = csvAddressService;</span>
+<span class="fc" id="L48">        this.registrationPageService = registrationPageService;</span>
+<span class="fc" id="L49">    }</span>
+
+    public Patient save(PatientRow patientRow) throws ParseException {
+<span class="fc" id="L52">        Patient patient = new Patient();</span>
+<span class="fc" id="L53">        PersonName personName = new PersonName(patientRow.firstName, patientRow.middleName, patientRow.lastName);</span>
+<span class="fc" id="L54">        personName.setPreferred(true);</span>
+<span class="fc" id="L55">        patient.addName(personName);</span>
+
+<span class="fc" id="L57">        addPersonAttributes(patient, patientRow);</span>
+
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (!StringUtils.isBlank(patientRow.birthdate)) {</span>
+<span class="fc" id="L60">            patient.setBirthdate(getDateFromString(patientRow.birthdate));</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        } else if (!StringUtils.isBlank(patientRow.age)) {</span>
+<span class="fc" id="L62">            patient.setBirthdateFromAge(Integer.parseInt(patientRow.age), new Date());</span>
+        }
+<span class="fc" id="L64">        patient.setGender(patientRow.gender);</span>
+<span class="fc" id="L65">        patient.addIdentifier(new PatientIdentifier(patientRow.registrationNumber, getPatientIdentifierType(), null));</span>
+
+<span class="fc" id="L67">        List&lt;KeyValue&gt; addressParts = patientRow.addressParts;</span>
+<span class="fc" id="L68">        PersonAddress personAddress = csvAddressService.getPersonAddress(addressParts);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (personAddress != null) {</span>
+<span class="fc" id="L70">            patient.addAddress(personAddress);</span>
+        }
+
+<span class="fc" id="L73">        patient.setPersonDateCreated(patientRow.getRegistrationDate());</span>
+
+<span class="fc" id="L75">        patientService.savePatient(patient);</span>
+
+<span class="fc" id="L77">        return patient;</span>
+    }
+
+    private void addPersonAttributes(Patient patient, PatientRow patientRow) throws ParseException {
+<span class="fc" id="L81">        final List&lt;String&gt; mandatoryAttributes = registrationPageService.getMandatoryAttributes();</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">    	for (KeyValue attribute : patientRow.attributes) {</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">            if (validateForMandatoryAttribute(mandatoryAttributes, attribute))</span>
+<span class="fc" id="L84">                continue;</span>
+<span class="fc" id="L85">            PersonAttributeType personAttributeType = findAttributeType(attribute.getKey());</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">    		if (personAttributeType.getFormat().equalsIgnoreCase(&quot;org.openmrs.Concept&quot;)) {</span>
+<span class="fc" id="L87">    		    Concept concept = getConceptByName(attribute.getValue());</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">    		    if (concept != null) {</span>
+<span class="fc" id="L89">    		    	patient.addAttribute(new PersonAttribute(personAttributeType, concept.getId().toString()));</span>
+    		    } else {
+<span class="fc" id="L91">    		    	throw new RuntimeException(&quot;Invalid value for Attribute.&quot; + attribute.getKey());</span>
+    		    }
+<span class="fc bfc" id="L93" title="All 2 branches covered.">    		} else if (personAttributeType.getFormat().startsWith(&quot;java.lang.&quot;)) {</span>
+<span class="fc" id="L94">    		    patient.addAttribute(new PersonAttribute(findAttributeType(attribute.getKey()), attribute.getValue()));</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">    		} else if (personAttributeType.getFormat().startsWith(&quot;org.openmrs.util.AttributableDate&quot;)) {</span>
+
+<span class="fc" id="L97">    		    String dateString = attribute.getValue();</span>
+                //Validating the Date format
+<span class="fc" id="L99">                getDateFromString(dateString);</span>
+<span class="fc" id="L100">                String supportedDateString = getDateStringInSupportedFormat(dateString);</span>
+<span class="fc" id="L101">    		    patient.addAttribute(new PersonAttribute(findAttributeType(attribute.getKey()),supportedDateString));</span>
+    		}
+<span class="fc" id="L103">    	}</span>
+<span class="fc" id="L104">    }</span>
+
+    private boolean validateForMandatoryAttribute(List&lt;String&gt; mandatoryAttributes, KeyValue attribute) {
+<span class="fc" id="L107">        boolean skipCurrentAttribute = false;</span>
+<span class="fc" id="L108">        final boolean mandatoryFieldValidationRequired = isMandatoryFieldValidationRequired();</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if(StringUtils.isBlank(attribute.getValue())) {</span>
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">            if(mandatoryFieldValidationRequired) {</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">                if(mandatoryAttributes == null)</span>
+<span class="fc" id="L112">                    throw new RuntimeException(&quot;Error in reading patient registration config&quot;);</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">                else if(mandatoryAttributes.contains(attribute.getKey()))</span>
+<span class="fc" id="L114">                    throw new RuntimeException(String.format(&quot;Missing value for mandatory attribute \&quot;%s\&quot;&quot;, attribute.getKey()));</span>
+                else
+<span class="fc" id="L116">                    skipCurrentAttribute = true;</span>
+            } else
+<span class="nc" id="L118">                skipCurrentAttribute = true;</span>
+        }
+<span class="fc" id="L120">        return skipCurrentAttribute;</span>
+    }
+
+    private Concept getConceptByName(String name) {
+<span class="fc" id="L124">        List&lt;Concept&gt; concepts = conceptService.getConceptsByName(name);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (concepts != null) {</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">            for (Concept concept : concepts) {</span>
+<span class="fc" id="L127">                Collection&lt;ConceptName&gt; nameCollection = concept.getNames();</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">                for (ConceptName conceptName : nameCollection) {</span>
+<span class="pc bpc" id="L129" title="2 of 8 branches missed.">                    if (conceptName.getName().equalsIgnoreCase(name) &amp;&amp; (conceptName.isPreferred() || conceptName.isFullySpecifiedName() || conceptName.isShort())) {</span>
+<span class="fc" id="L130">                        return concept;</span>
+                    }
+<span class="fc" id="L132">                }</span>
+<span class="fc" id="L133">            }</span>
+        }
+<span class="fc" id="L135">        return null;</span>
+    }
+
+    private PersonAttributeType findAttributeType(String key) {
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        for (PersonAttributeType personAttributeType : personService.getAllPersonAttributeTypes(false)) {</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">            if (key.equalsIgnoreCase(personAttributeType.getName())) {</span>
+<span class="fc" id="L141">                return personAttributeType;</span>
+            }
+<span class="fc" id="L143">        }</span>
+
+<span class="fc" id="L145">        throw new RuntimeException(String.format(&quot;Person Attribute %s not found&quot;, key));</span>
+    }
+
+    private PatientIdentifierType getPatientIdentifierType() {
+<span class="fc" id="L149">        String globalProperty = administrationService.getGlobalProperty(BAHMNI_PRIMARY_IDENTIFIER_TYPE);</span>
+<span class="fc" id="L150">        return patientService.getPatientIdentifierTypeByUuid(globalProperty);</span>
+    }
+
+    private boolean isMandatoryFieldValidationRequired() {
+<span class="fc" id="L154">        String mandatoryFieldValidationGlobalProperty = administrationService.getGlobalProperty(REGISTRATION_PAGE_VALIDATION_MANDATORY_FIELD);</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        return StringUtils.isNotBlank(mandatoryFieldValidationGlobalProperty) ? Boolean.valueOf(mandatoryFieldValidationGlobalProperty) : DEFAULT_MANDATORY_FIELD_VALIDATION;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

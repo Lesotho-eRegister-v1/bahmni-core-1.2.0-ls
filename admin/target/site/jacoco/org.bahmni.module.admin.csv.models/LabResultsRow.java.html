@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>LabResultsRow.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.csv.models</a> &gt; <span class="el_source">LabResultsRow.java</span></div><h1>LabResultsRow.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.csv.models;
+
+import org.bahmni.csv.CSVEntity;
+import org.bahmni.csv.KeyValue;
+import org.bahmni.csv.annotation.CSVHeader;
+import org.bahmni.csv.annotation.CSVRegexHeader;
+import org.bahmni.csv.annotation.CSVRepeatingHeaders;
+
+import java.text.ParseException;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+import static org.bahmni.module.admin.csv.utils.CSVUtils.getDateFromString;
+
+<span class="fc" id="L16">public class LabResultsRow extends CSVEntity {</span>
+    @CSVHeader(name = &quot;Registration Number&quot;)
+    private String patientIdentifier;
+
+    @CSVRegexHeader(pattern = &quot;Patient.*&quot;)
+    private List&lt;KeyValue&gt; patientAttributes;
+
+    @CSVHeader(name = &quot;Date&quot;)
+    private String testDateString;
+
+    @CSVHeader(name = &quot;Visit Type&quot;)
+    private String visitType;
+
+    @CSVRepeatingHeaders(names = {&quot;Test&quot;, &quot;Result&quot;}, type = LabResultRow.class)
+    private List&lt;LabResultRow&gt; testResults;
+
+    public List&lt;LabResultRow&gt; getTestResults() {
+<span class="fc" id="L33">        List&lt;LabResultRow&gt; labResultRows = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        for (LabResultRow testResult : testResults) {</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">            if (!testResult.isEmpty()) {</span>
+<span class="fc" id="L36">                labResultRows.add(testResult);</span>
+            }
+<span class="fc" id="L38">        }</span>
+<span class="fc" id="L39">        return labResultRows;</span>
+    }
+
+    public LabResultsRow setTestResults(List&lt;LabResultRow&gt; testResults) {
+<span class="fc" id="L43">        this.testResults = testResults;</span>
+<span class="fc" id="L44">        return this;</span>
+    }
+
+    public Date getTestDate() throws ParseException {
+<span class="nc" id="L48">        return getDateFromString(this.testDateString);</span>
+    }
+
+    public List&lt;KeyValue&gt; getPatientAttributes() {
+<span class="nc" id="L52">        return patientAttributes;</span>
+    }
+
+    public LabResultsRow setPatientAttributes(List&lt;KeyValue&gt; patientAttributes) {
+<span class="nc" id="L56">        this.patientAttributes = patientAttributes;</span>
+<span class="nc" id="L57">        return this;</span>
+    }
+
+    public String getPatientIdentifier() {
+<span class="nc" id="L61">        return patientIdentifier;</span>
+    }
+
+    public LabResultsRow setPatientIdentifier(String patientIdentifier) {
+<span class="nc" id="L65">        this.patientIdentifier = patientIdentifier;</span>
+<span class="nc" id="L66">        return this;</span>
+    }
+
+    public LabResultsRow setTestDateString(String testDateString) {
+<span class="nc" id="L70">        this.testDateString = testDateString;</span>
+<span class="nc" id="L71">        return this;</span>
+    }
+
+    public String getVisitType() {
+<span class="nc" id="L75">        return visitType;</span>
+    }
+
+    public LabResultsRow setVisitType(String visitType) {
+<span class="nc" id="L79">        this.visitType = visitType;</span>
+<span class="nc" id="L80">        return this;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniEncounterTransactionServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Api</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmniemrapi.encountertransaction.impl</a> &gt; <span class="el_source">BahmniEncounterTransactionServiceImpl.java</span></div><h1>BahmniEncounterTransactionServiceImpl.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmniemrapi.encountertransaction.impl;
+
+
+import org.apache.commons.lang3.StringUtils;
+import org.openmrs.Encounter;
+import org.openmrs.EncounterType;
+import org.openmrs.Patient;
+import org.openmrs.Visit;
+import org.openmrs.VisitType;
+import org.openmrs.api.EncounterService;
+import org.openmrs.api.LocationService;
+import org.openmrs.api.PatientService;
+import org.openmrs.api.ProviderService;
+import org.openmrs.api.VisitService;
+import org.openmrs.api.context.Context;
+import org.openmrs.api.impl.BaseOpenmrsService;
+import org.openmrs.module.bahmniemrapi.BahmniEmrAPIException;
+import org.openmrs.module.bahmniemrapi.encountertransaction.command.EncounterDataPostSaveCommand;
+import org.openmrs.module.bahmniemrapi.encountertransaction.command.EncounterDataPreSaveCommand;
+import org.openmrs.module.bahmniemrapi.encountertransaction.command.impl.BahmniVisitAttributeService;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniEncounterSearchParameters;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniEncounterTransaction;
+import org.openmrs.module.bahmniemrapi.encountertransaction.mapper.BahmniEncounterTransactionMapper;
+import org.openmrs.module.bahmniemrapi.encountertransaction.mapper.EncounterTypeIdentifier;
+import org.openmrs.module.bahmniemrapi.encountertransaction.service.BahmniEncounterTransactionService;
+import org.openmrs.module.bahmniemrapi.encountertransaction.service.RetrospectiveEncounterTransactionService;
+import org.openmrs.module.bahmniemrapi.encountertransaction.service.VisitIdentificationHelper;
+import org.openmrs.module.bahmniemrapi.encountertransaction.service.VisitMatcher;
+import org.bahmni.module.bahmnicommons.api.visitlocation.BahmniVisitLocationService;
+import org.openmrs.module.emrapi.encounter.EmrEncounterService;
+import org.openmrs.module.emrapi.encounter.EncounterParameters;
+import org.openmrs.module.emrapi.encounter.EncounterSearchParametersBuilder;
+import org.openmrs.module.emrapi.encounter.EncounterTransactionMapper;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.openmrs.module.emrapi.encounter.matcher.BaseEncounterMatcher;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+
+@Transactional
+public class BahmniEncounterTransactionServiceImpl extends BaseOpenmrsService implements BahmniEncounterTransactionService {
+
+    private BahmniVisitAttributeService bahmniVisitAttributeService;
+    private EncounterService encounterService;
+    private EmrEncounterService emrEncounterService;
+    private EncounterTransactionMapper encounterTransactionMapper;
+    private EncounterTypeIdentifier encounterTypeIdentifier;
+    private List&lt;EncounterDataPostSaveCommand&gt; encounterDataPostSaveCommands;
+    private BahmniEncounterTransactionMapper bahmniEncounterTransactionMapper;
+    private VisitService visitService;
+    private PatientService patientService;
+    private LocationService locationService;
+    private ProviderService providerService;
+    private BaseEncounterMatcher encounterSessionMatcher;
+    private BahmniVisitLocationService bahmniVisitLocationService;
+<span class="fc" id="L60">    private Map&lt;String, VisitMatcher&gt; visitMatchersMap = new HashMap&lt;&gt;();</span>
+
+    public BahmniEncounterTransactionServiceImpl(EncounterService encounterService,
+                                                 EmrEncounterService emrEncounterService,
+                                                 EncounterTransactionMapper encounterTransactionMapper,
+                                                 EncounterTypeIdentifier encounterTypeIdentifier,
+                                                 List&lt;EncounterDataPostSaveCommand&gt; encounterDataPostSaveCommands,
+                                                 BahmniEncounterTransactionMapper bahmniEncounterTransactionMapper,
+                                                 VisitService visitService,
+                                                 PatientService patientService,
+                                                 LocationService locationService,
+                                                 ProviderService providerService,
+                                                 BaseEncounterMatcher encounterSessionMatcher,
+                                                 BahmniVisitLocationService bahmniVisitLocationService,
+<span class="fc" id="L74">                                                 BahmniVisitAttributeService bahmniVisitAttributeService) {</span>
+
+<span class="fc" id="L76">        this.encounterService = encounterService;</span>
+<span class="fc" id="L77">        this.emrEncounterService = emrEncounterService;</span>
+<span class="fc" id="L78">        this.encounterTransactionMapper = encounterTransactionMapper;</span>
+<span class="fc" id="L79">        this.encounterTypeIdentifier = encounterTypeIdentifier;</span>
+<span class="fc" id="L80">        this.encounterDataPostSaveCommands = encounterDataPostSaveCommands;</span>
+<span class="fc" id="L81">        this.bahmniEncounterTransactionMapper = bahmniEncounterTransactionMapper;</span>
+<span class="fc" id="L82">        this.visitService = visitService;</span>
+<span class="fc" id="L83">        this.patientService = patientService;</span>
+<span class="fc" id="L84">        this.locationService = locationService;</span>
+<span class="fc" id="L85">        this.providerService = providerService;</span>
+<span class="fc" id="L86">        this.encounterSessionMatcher = encounterSessionMatcher;</span>
+<span class="fc" id="L87">        this.bahmniVisitLocationService = bahmniVisitLocationService;</span>
+<span class="fc" id="L88">        this.bahmniVisitAttributeService = bahmniVisitAttributeService;</span>
+<span class="fc" id="L89">    }</span>
+
+    @Override
+    public void onStartup() {
+<span class="nc" id="L93">        super.onStartup();</span>
+<span class="nc" id="L94">        List&lt;VisitMatcher&gt; visitMatchers = Context.getRegisteredComponents(VisitMatcher.class);</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        for (VisitMatcher visitMatcher : visitMatchers) {</span>
+<span class="nc" id="L96">            visitMatchersMap.put(visitMatcher.getClass().getCanonicalName(), visitMatcher);</span>
+<span class="nc" id="L97">        }</span>
+<span class="nc" id="L98">    }</span>
+
+    @Override
+    public BahmniEncounterTransaction save(BahmniEncounterTransaction bahmniEncounterTransaction, Patient patient,
+                                           Date visitStartDate, Date visitEndDate) {
+
+<span class="nc bnc" id="L104" title="All 2 branches missed.">        if (bahmniEncounterTransaction.getEncounterDateTime() == null) {</span>
+<span class="nc" id="L105">            bahmniEncounterTransaction.setEncounterDateTime(new Date());</span>
+        }
+
+<span class="nc" id="L108">        handleDrugOrders(bahmniEncounterTransaction, patient);</span>
+
+<span class="nc" id="L110">        setEncounterTypeUuid(bahmniEncounterTransaction);</span>
+<span class="nc" id="L111">        setVisitType(bahmniEncounterTransaction);</span>
+<span class="nc" id="L112">        setEncounterType(bahmniEncounterTransaction);</span>
+
+<span class="nc" id="L114">        List&lt;EncounterDataPreSaveCommand&gt; encounterDataPreSaveCommands = Context.getRegisteredComponents(EncounterDataPreSaveCommand.class);</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        for (EncounterDataPreSaveCommand saveCommand : encounterDataPreSaveCommands) {</span>
+<span class="nc" id="L116">            saveCommand.update(bahmniEncounterTransaction);</span>
+<span class="nc" id="L117">        }</span>
+<span class="nc" id="L118">        VisitMatcher visitMatcher = getVisitMatcher();</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        if (BahmniEncounterTransaction.isRetrospectiveEntry(bahmniEncounterTransaction.getEncounterDateTime())) {</span>
+<span class="nc" id="L120">            bahmniEncounterTransaction = new RetrospectiveEncounterTransactionService(visitMatcher)</span>
+<span class="nc" id="L121">                    .updatePastEncounters(bahmniEncounterTransaction, patient, visitStartDate, visitEndDate);</span>
+        }
+
+<span class="nc" id="L124">        setVisitTypeUuid(visitMatcher, bahmniEncounterTransaction);</span>
+<span class="nc" id="L125">        setVisitLocationToEncounterTransaction(bahmniEncounterTransaction);</span>
+
+<span class="nc" id="L127">        EncounterTransaction encounterTransaction = emrEncounterService.save(bahmniEncounterTransaction.toEncounterTransaction());</span>
+        //Get the saved encounter transaction from emr-api
+<span class="nc" id="L129">        String encounterUuid = encounterTransaction.getEncounterUuid();</span>
+<span class="nc" id="L130">        Encounter currentEncounter = encounterService.getEncounterByUuid(encounterUuid);</span>
+
+<span class="nc" id="L132">        boolean includeAll = false;</span>
+<span class="nc" id="L133">        EncounterTransaction updatedEncounterTransaction = encounterTransactionMapper.map(currentEncounter, includeAll);</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        for (EncounterDataPostSaveCommand saveCommand : encounterDataPostSaveCommands) {</span>
+<span class="nc" id="L135">            updatedEncounterTransaction = saveCommand.save(bahmniEncounterTransaction, currentEncounter, updatedEncounterTransaction);</span>
+<span class="nc" id="L136">        }</span>
+<span class="nc" id="L137">        bahmniVisitAttributeService.save(currentEncounter);</span>
+<span class="nc" id="L138">        return bahmniEncounterTransactionMapper.map(updatedEncounterTransaction, includeAll);</span>
+    }
+
+    private void setEncounterTypeUuid(BahmniEncounterTransaction bahmniEncounterTransaction) {
+<span class="nc" id="L142">        String encounterUuid = bahmniEncounterTransaction.getEncounterUuid();</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">        if (!StringUtils.isBlank(encounterUuid)) {</span>
+<span class="nc" id="L144">            Encounter encounterByUuid = encounterService.getEncounterByUuid(encounterUuid);</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">            if (encounterByUuid != null) {</span>
+<span class="nc" id="L146">                bahmniEncounterTransaction.setEncounterTypeUuid(encounterByUuid.getEncounterType().getUuid());</span>
+            }
+        }
+<span class="nc" id="L149">    }</span>
+
+    private void setVisitLocationToEncounterTransaction(BahmniEncounterTransaction bahmniEncounterTransaction) {
+<span class="nc" id="L152">        EncounterTransaction encounterTransaction = bahmniEncounterTransaction.toEncounterTransaction();</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">        if (encounterTransaction.getLocationUuid() != null) {</span>
+<span class="nc" id="L154">            String visitLocationUuid = bahmniVisitLocationService.getVisitLocationUuid(encounterTransaction.getLocationUuid());</span>
+<span class="nc" id="L155">            encounterTransaction.setVisitLocationUuid(visitLocationUuid);</span>
+        }
+<span class="nc" id="L157">    }</span>
+
+    private VisitMatcher getVisitMatcher() {
+<span class="nc" id="L160">        String globalProperty = Context.getAdministrationService().getGlobalProperty(&quot;bahmni.visitMatcher&quot;);</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">        if (visitMatchersMap.get(globalProperty) != null) {</span>
+<span class="nc" id="L162">            return visitMatchersMap.get(globalProperty);</span>
+        }
+<span class="nc" id="L164">        return new VisitIdentificationHelper(visitService, bahmniVisitLocationService);</span>
+    }
+
+    private void handleDrugOrders(BahmniEncounterTransaction bahmniEncounterTransaction, Patient patient) {
+<span class="nc" id="L168">        bahmniEncounterTransaction.updateDrugOrderIfScheduledDateNotSet(new Date());</span>
+
+<span class="nc bnc" id="L170" title="All 2 branches missed.">        if (bahmniEncounterTransaction.hasPastDrugOrders()) {</span>
+<span class="nc" id="L171">            BahmniEncounterTransaction pastEncounterTransaction = bahmniEncounterTransaction.cloneForPastDrugOrders();</span>
+<span class="nc" id="L172">            save(pastEncounterTransaction, patient, null, null);</span>
+<span class="nc" id="L173">            bahmniEncounterTransaction.clearDrugOrders();</span>
+        }
+<span class="nc" id="L175">    }</span>
+
+    private void setVisitType(BahmniEncounterTransaction bahmniEncounterTransaction) {
+<span class="nc bnc" id="L178" title="All 2 branches missed.">        if (!StringUtils.isBlank(bahmniEncounterTransaction.getVisitTypeUuid())) {</span>
+<span class="nc" id="L179">            VisitType visitType = visitService.getVisitTypeByUuid(bahmniEncounterTransaction.getVisitTypeUuid());</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">            if (visitType == null) {</span>
+<span class="nc" id="L181">                throw new BahmniEmrAPIException(&quot;Cannot find visit type with UUID &quot; + visitType);</span>
+            }
+<span class="nc" id="L183">            bahmniEncounterTransaction.setVisitType(visitType.getName());</span>
+        }
+<span class="nc" id="L185">    }</span>
+
+    private void setVisitTypeUuid(VisitMatcher visitMatcher, BahmniEncounterTransaction bahmniEncounterTransaction) {
+<span class="nc bnc" id="L188" title="All 2 branches missed.">        if(StringUtils.isBlank(bahmniEncounterTransaction.getVisitType())){</span>
+<span class="nc" id="L189">            return;</span>
+        }
+<span class="nc" id="L191">        VisitType visitType = visitMatcher.getVisitTypeByName(bahmniEncounterTransaction.getVisitType());</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        if (visitType != null) {</span>
+<span class="nc" id="L193">            bahmniEncounterTransaction.setVisitTypeUuid(visitType.getUuid());</span>
+        }
+<span class="nc" id="L195">    }</span>
+
+    @Override
+    public BahmniEncounterTransaction save(BahmniEncounterTransaction bahmniEncounterTransaction) {
+<span class="nc" id="L199">        Patient patientByUuid = patientService.getPatientByUuid(bahmniEncounterTransaction.getPatientUuid());</span>
+<span class="nc" id="L200">        return save(bahmniEncounterTransaction, patientByUuid, null, null);</span>
+    }
+
+    @Override
+    public EncounterTransaction find(BahmniEncounterSearchParameters bahmniEncounterSearchParameters) {
+<span class="fc" id="L205">        EncounterSearchParametersBuilder searchParametersBuilder = new EncounterSearchParametersBuilder(bahmniEncounterSearchParameters,</span>
+                this.patientService, this.encounterService, this.locationService, this.providerService, this.visitService);
+
+<span class="fc" id="L208">        Visit visit = null;</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">        if (!BahmniEncounterTransaction.isRetrospectiveEntry(searchParametersBuilder.getEndDate())) {</span>
+<span class="fc" id="L210">            List&lt;Visit&gt; visits = this.visitService.getActiveVisitsByPatient(searchParametersBuilder.getPatient());</span>
+<span class="fc" id="L211">            visit = bahmniVisitLocationService.getMatchingVisitInLocation(visits, bahmniEncounterSearchParameters.getLocationUuid());</span>
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">            if (visit == null) return null;</span>
+        }
+<span class="fc" id="L214">        EncounterParameters encounterParameters = mapEncounterParameters(searchParametersBuilder, bahmniEncounterSearchParameters);</span>
+<span class="fc" id="L215">        Encounter encounter = encounterSessionMatcher.findEncounter(visit, encounterParameters);</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">        return encounter != null ? encounterTransactionMapper.map(encounter, bahmniEncounterSearchParameters.getIncludeAll()) : null;</span>
+    }
+
+    private EncounterParameters mapEncounterParameters(EncounterSearchParametersBuilder encounterSearchParametersBuilder,
+                                                       BahmniEncounterSearchParameters searchParameters) {
+<span class="fc" id="L221">        EncounterParameters encounterParameters = EncounterParameters.instance();</span>
+<span class="fc" id="L222">        encounterParameters.setPatient(encounterSearchParametersBuilder.getPatient());</span>
+<span class="pc bpc" id="L223" title="1 of 2 branches missed.">        if (encounterSearchParametersBuilder.getEncounterTypes().size() &gt; 0) {</span>
+<span class="fc" id="L224">            encounterParameters.setEncounterType(encounterSearchParametersBuilder.getEncounterTypes().iterator().next());</span>
+        }
+<span class="fc" id="L226">        encounterParameters.setProviders(new HashSet&lt;&gt;(encounterSearchParametersBuilder.getProviders()));</span>
+<span class="fc" id="L227">        HashMap&lt;String, Object&gt; context = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L228">        context.put(&quot;patientProgramUuid&quot;, searchParameters.getPatientProgramUuid());</span>
+<span class="fc" id="L229">        encounterParameters.setContext(context);</span>
+<span class="fc" id="L230">        encounterParameters.setEncounterDateTime(encounterSearchParametersBuilder.getEndDate());</span>
+<span class="fc" id="L231">        encounterParameters.setLocation(encounterSearchParametersBuilder.getLocation());</span>
+<span class="fc" id="L232">        return encounterParameters;</span>
+    }
+
+    @Override
+    public void delete(BahmniEncounterTransaction bahmniEncounterTransaction) {
+<span class="nc" id="L237">        Encounter encounter = encounterService.getEncounterByUuid(bahmniEncounterTransaction.getEncounterUuid());</span>
+<span class="nc" id="L238">        encounterService.voidEncounter(encounter, bahmniEncounterTransaction.getReason());</span>
+<span class="nc" id="L239">        bahmniVisitAttributeService.save(encounter);</span>
+<span class="nc" id="L240">    }</span>
+
+    private void setEncounterType(BahmniEncounterTransaction bahmniEncounterTransaction) {
+<span class="nc bnc" id="L243" title="All 2 branches missed.">        if(StringUtils.isBlank(bahmniEncounterTransaction.getEncounterTypeUuid())) {</span>
+<span class="nc" id="L244">            EncounterType encounterType = encounterTypeIdentifier.getEncounterTypeFor(bahmniEncounterTransaction.getEncounterType(),</span>
+<span class="nc" id="L245">                    bahmniEncounterTransaction.getLocationUuid());</span>
+<span class="nc bnc" id="L246" title="All 2 branches missed.">            if (encounterType == null) {</span>
+<span class="nc" id="L247">                throw new RuntimeException(&quot;Encounter type not found.&quot;);</span>
+            }
+<span class="nc" id="L249">            bahmniEncounterTransaction.setEncounterTypeUuid(encounterType.getUuid());</span>
+        }
+<span class="nc" id="L251">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.6.201602180812</span></div></body></html>

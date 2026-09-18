@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniOrder.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Api</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmniemrapi.order.contract</a> &gt; <span class="el_source">BahmniOrder.java</span></div><h1>BahmniOrder.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmniemrapi.order.contract;
+
+import org.codehaus.jackson.annotate.JsonIgnoreProperties;
+import org.openmrs.Order;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+
+import java.util.Collection;
+import java.util.Date;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+<span class="nc" id="L12">public class BahmniOrder {</span>
+    private String orderUuid;
+    private String orderNumber;
+    private String orderTypeUuid;
+    private String provider;
+    private String providerUuid;
+    private Date orderDate;
+    private EncounterTransaction.Concept concept;
+    private Boolean hasObservations;
+    private Collection&lt;BahmniObservation&gt; bahmniObservations;
+    private String commentToFulfiller;
+
+    private Order.FulfillerStatus fulfillerStatus;
+
+    public String getOrderNumber() {
+<span class="nc" id="L27">        return orderNumber;</span>
+    }
+
+    public void setOrderNumber(String orderNumber) {
+<span class="nc" id="L31">        this.orderNumber = orderNumber;</span>
+<span class="nc" id="L32">    }</span>
+
+    public Boolean getHasObservations() {
+<span class="nc" id="L35">        return hasObservations;</span>
+    }
+
+    public void setHasObservations(Boolean hasObservations) {
+<span class="nc" id="L39">        this.hasObservations = hasObservations;</span>
+<span class="nc" id="L40">    }</span>
+
+    public Collection&lt;BahmniObservation&gt; getBahmniObservations() {
+<span class="nc" id="L43">        return bahmniObservations;</span>
+    }
+
+    public void setBahmniObservations(Collection&lt;BahmniObservation&gt; bahmniObservations) {
+<span class="nc" id="L47">        this.bahmniObservations = bahmniObservations;</span>
+<span class="nc" id="L48">    }</span>
+
+    public String getOrderUuid() {
+<span class="nc" id="L51">        return orderUuid;</span>
+    }
+
+    public void setOrderUuid(String orderUuid) {
+<span class="nc" id="L55">        this.orderUuid = orderUuid;</span>
+<span class="nc" id="L56">    }</span>
+
+    public String getOrderTypeUuid() {
+<span class="nc" id="L59">        return orderTypeUuid;</span>
+    }
+
+    public void setOrderTypeUuid(String orderTypeUuid) {
+<span class="nc" id="L63">        this.orderTypeUuid = orderTypeUuid;</span>
+<span class="nc" id="L64">    }</span>
+
+    public String getProvider() {
+<span class="nc" id="L67">        return provider;</span>
+    }
+
+    public void setProvider(String provider) {
+<span class="nc" id="L71">        this.provider = provider;</span>
+<span class="nc" id="L72">    }</span>
+
+    public String getProviderUuid() {
+<span class="nc" id="L75">        return providerUuid;</span>
+    }
+    public void setProviderUuid(String providerUuid) {
+<span class="nc" id="L78">        this.providerUuid = providerUuid;</span>
+<span class="nc" id="L79">    }</span>
+
+    public Date getOrderDate() {
+<span class="nc" id="L82">        return orderDate;</span>
+    }
+
+    public void setOrderDateTime(Date orderDate) {
+<span class="nc" id="L86">        this.orderDate = orderDate;</span>
+<span class="nc" id="L87">    }</span>
+
+    public EncounterTransaction.Concept getConcept() {
+<span class="nc" id="L90">        return concept;</span>
+    }
+
+    public void setConcept(EncounterTransaction.Concept concept) {
+<span class="nc" id="L94">        this.concept = concept;</span>
+<span class="nc" id="L95">    }</span>
+
+    public Order.FulfillerStatus getFulfillerStatus() {
+<span class="nc" id="L98">        return fulfillerStatus;</span>
+    }
+
+    public void setFulfillerStatus(Order.FulfillerStatus fulfillerStatus) {
+<span class="nc" id="L102">        this.fulfillerStatus = fulfillerStatus;</span>
+<span class="nc" id="L103">    }</span>
+
+    public String getCommentToFulfiller() {
+<span class="nc" id="L106">        return commentToFulfiller;</span>
+    }
+
+    public void setCommentToFulfiller(String commentToFulfiller) {
+<span class="nc" id="L110">        this.commentToFulfiller = commentToFulfiller;</span>
+<span class="nc" id="L111">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.6.201602180812</span></div></body></html>

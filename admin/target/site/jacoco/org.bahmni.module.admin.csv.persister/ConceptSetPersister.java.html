@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ConceptSetPersister.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.csv.persister</a> &gt; <span class="el_source">ConceptSetPersister.java</span></div><h1>ConceptSetPersister.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.csv.persister;
+
+
+import org.apache.commons.lang.StringUtils;
+import org.bahmni.csv.EntityPersister;
+import org.bahmni.csv.KeyValue;
+import org.bahmni.csv.Messages;
+import org.bahmni.module.admin.concepts.mapper.ConceptSetMapper;
+import org.bahmni.module.admin.csv.models.ConceptRows;
+import org.bahmni.module.admin.csv.models.ConceptSetRow;
+import org.bahmni.module.referencedata.labconcepts.contract.ConceptSet;
+import org.bahmni.module.referencedata.labconcepts.service.ReferenceDataConceptService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+<span class="nc" id="L20">public class ConceptSetPersister implements EntityPersister&lt;ConceptSetRow&gt; {</span>
+
+    @Autowired
+    private ReferenceDataConceptService referenceDataConceptService;
+
+
+
+    @Override
+    public Messages validate(ConceptSetRow conceptSetRow) {
+<span class="nc" id="L29">        Messages messages = new Messages();</span>
+<span class="nc bnc" id="L30" title="All 2 branches missed.">        if (StringUtils.isEmpty(conceptSetRow.name)) {</span>
+<span class="nc" id="L31">            messages.add(&quot;Concept Name not specified\n&quot;);</span>
+        }
+<span class="nc bnc" id="L33" title="All 2 branches missed.">        if (StringUtils.isEmpty(conceptSetRow.conceptClass)) {</span>
+<span class="nc" id="L34">            messages.add(&quot;Concept Class not specified\n&quot;);</span>
+        }
+<span class="nc bnc" id="L36" title="All 2 branches missed.">        for (KeyValue conceptKeyValue: conceptSetRow.getChildren()) {</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">            if(conceptKeyValue.getValue().equals(conceptSetRow.getName())){</span>
+<span class="nc" id="L38">                messages.add(&quot;Concept introduces cycle\n&quot;);</span>
+            }
+<span class="nc" id="L40">        }</span>
+
+<span class="nc" id="L42">        return messages;</span>
+
+    }
+
+    private boolean createsCycle(ConceptSetRow newConceptSetRow){
+
+<span class="nc" id="L48">        List&lt;String&gt; descendantNames = getAllDescendantsNames(newConceptSetRow);</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        for (String descendantName: descendantNames) {</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">            if(descendantName.equals(newConceptSetRow.getName())){</span>
+<span class="nc" id="L51">                return true;</span>
+            }
+<span class="nc" id="L53">        }</span>
+<span class="nc" id="L54">        return false;</span>
+    }
+
+    private List&lt;String&gt; getAllDescendantsNames(ConceptSetRow newConceptSetRow) {
+<span class="nc" id="L58">        List&lt;String&gt; descendants = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L60">        List&lt;ConceptRows&gt; conceptRowsCollection = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        for (KeyValue concept: newConceptSetRow.getChildren()) {</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">            if(StringUtils.isNotEmpty(concept.getValue())) {</span>
+<span class="nc" id="L63">                conceptRowsCollection.add(new ConceptSetMapper().mapAll(referenceDataConceptService.getConcept(concept.getValue())));</span>
+            }
+<span class="nc" id="L65">        }</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        for (ConceptRows conceptRows: conceptRowsCollection) {</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">            for (ConceptSetRow conceptSetRow: conceptRows.getConceptSetRows()) {</span>
+<span class="nc" id="L68">                descendants.add(conceptSetRow.getName());</span>
+<span class="nc" id="L69">            }</span>
+<span class="nc" id="L70">        }</span>
+<span class="nc" id="L71">        return descendants;</span>
+    }
+
+
+    @Override
+    public Messages persist(ConceptSetRow conceptSetRow) {
+<span class="nc" id="L77">        Messages messages = new Messages();</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">        if(createsCycle(conceptSetRow)){</span>
+<span class="nc" id="L79">            messages.add(&quot;Concept Set introduces cycle\n&quot;);</span>
+<span class="nc" id="L80">            return messages;</span>
+        }
+
+<span class="nc" id="L83">        ConceptSet concept = new ConceptSetMapper().map(conceptSetRow);</span>
+<span class="nc" id="L84">        referenceDataConceptService.saveConcept(concept);</span>
+<span class="nc" id="L85">        return new Messages();</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

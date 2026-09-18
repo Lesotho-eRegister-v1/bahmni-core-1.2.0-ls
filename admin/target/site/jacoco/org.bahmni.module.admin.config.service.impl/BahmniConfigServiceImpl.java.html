@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniConfigServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.config.service.impl</a> &gt; <span class="el_source">BahmniConfigServiceImpl.java</span></div><h1>BahmniConfigServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.config.service.impl;
+
+import org.bahmni.module.admin.config.dao.BahmniConfigDao;
+import org.bahmni.module.admin.config.model.BahmniConfig;
+import org.bahmni.module.admin.config.service.BahmniConfigService;
+import org.openmrs.api.context.Context;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.Date;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class BahmniConfigServiceImpl implements BahmniConfigService {
+    private BahmniConfigDao bahmniConfigDao;
+
+    @Autowired
+<span class="fc" id="L19">    public BahmniConfigServiceImpl(BahmniConfigDao bahmniConfigDao) {</span>
+<span class="fc" id="L20">        this.bahmniConfigDao = bahmniConfigDao;</span>
+<span class="fc" id="L21">    }</span>
+
+    @Override
+    public BahmniConfig get(String appName, String configName) {
+<span class="nc" id="L25">        return bahmniConfigDao.get(appName, configName);</span>
+    }
+
+    @Override
+    public List&lt;BahmniConfig&gt; getAllFor(String appName) {
+<span class="nc" id="L30">        return bahmniConfigDao.getAllFor(appName);</span>
+    }
+
+    @Override
+    public BahmniConfig save(BahmniConfig bahmniConfig) {
+<span class="fc" id="L35">        createNewConfig(bahmniConfig);</span>
+<span class="fc" id="L36">        return bahmniConfigDao.save(bahmniConfig);</span>
+    }
+
+    @Override
+    public BahmniConfig update(BahmniConfig configUpdate) {
+<span class="fc" id="L41">        BahmniConfig existingConfig = bahmniConfigDao.get(configUpdate.getUuid());</span>
+<span class="fc" id="L42">        updateExistingConfig(configUpdate, existingConfig);</span>
+<span class="fc" id="L43">        BahmniConfig updatedConfig = bahmniConfigDao.update(existingConfig);</span>
+<span class="fc" id="L44">        return bahmniConfigDao.get(updatedConfig.getUuid());</span>
+    }
+
+    @Override
+    public List&lt;String&gt; getAll() {
+<span class="nc" id="L49">        return bahmniConfigDao.getAll();</span>
+    }
+
+    private void createNewConfig(BahmniConfig bahmniConfig) {
+<span class="fc" id="L53">        bahmniConfig.setDateCreated(new Date());</span>
+<span class="fc" id="L54">        bahmniConfig.setCreator(Context.getAuthenticatedUser());</span>
+<span class="fc" id="L55">        bahmniConfig.setUuid(UUID.randomUUID().toString());</span>
+<span class="fc" id="L56">        bahmniConfig.setConfigId(null);</span>
+<span class="fc" id="L57">    }</span>
+
+    private void updateExistingConfig(BahmniConfig updatedConfig, BahmniConfig existingConfig) {
+<span class="fc" id="L60">        existingConfig.setConfig(updatedConfig.getConfig());</span>
+<span class="fc" id="L61">        existingConfig.setChangedBy(Context.getAuthenticatedUser());</span>
+<span class="fc" id="L62">        existingConfig.setDateChanged(new Date());</span>
+<span class="fc" id="L63">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

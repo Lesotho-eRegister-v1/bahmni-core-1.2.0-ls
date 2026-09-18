@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ConceptCommon.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reference Data API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.referencedata.labconcepts.contract</a> &gt; <span class="el_source">ConceptCommon.java</span></div><h1>ConceptCommon.java</h1><pre class="source lang-java linenums">package org.bahmni.module.referencedata.labconcepts.contract;
+
+import org.apache.commons.lang3.StringUtils;
+
+import javax.validation.constraints.NotNull;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ConceptCommon {
+    private String uniqueName;
+    private String displayName;
+    private String description;
+    private String className;
+    private String dataType;
+    private String locale;
+<span class="pc" id="L16">    private List&lt;ConceptReferenceTerm&gt; conceptReferenceTermsList = new ArrayList&lt;&gt;();</span>
+    private String uuid;
+
+<span class="nc" id="L19">    public ConceptCommon(String uuid, String name, String conceptDescription, String conceptClass, String conceptShortname, List&lt;ConceptReferenceTerm&gt; conceptReferenceTermsList, String dataType) {</span>
+<span class="nc" id="L20">        this.uuid = uuid;</span>
+<span class="nc" id="L21">        this.uniqueName = name;</span>
+<span class="nc" id="L22">        this.description = conceptDescription;</span>
+<span class="nc" id="L23">        this.className = conceptClass;</span>
+<span class="nc" id="L24">        this.displayName = conceptShortname;</span>
+<span class="nc" id="L25">        this.dataType = dataType;</span>
+<span class="nc" id="L26">        this.conceptReferenceTermsList = conceptReferenceTermsList;</span>
+<span class="nc" id="L27">    }</span>
+
+<span class="fc" id="L29">    public ConceptCommon() {</span>
+
+<span class="fc" id="L31">    }</span>
+
+    public List&lt;ConceptReferenceTerm&gt; getConceptReferenceTermsList() {
+<span class="nc" id="L34">        return conceptReferenceTermsList;</span>
+    }
+
+    public void setConceptReferenceTermsList(List&lt;ConceptReferenceTerm&gt; conceptReferenceTermsList) {
+<span class="nc" id="L38">        this.conceptReferenceTermsList = conceptReferenceTermsList;</span>
+<span class="nc" id="L39">    }</span>
+
+    @NotNull
+    public String getUniqueName() {
+<span class="fc" id="L43">        return uniqueName;</span>
+    }
+
+    public void setUniqueName(String uniqueName) {
+<span class="fc" id="L47">        this.uniqueName = uniqueName;</span>
+<span class="fc" id="L48">    }</span>
+
+    public String getDisplayName() {
+<span class="nc" id="L51">        return displayName;</span>
+    }
+
+    public void setDisplayName(String displayName) {
+<span class="nc" id="L55">        this.displayName = displayName;</span>
+<span class="nc" id="L56">    }</span>
+
+    public String getDescription() {
+<span class="nc" id="L59">        return description;</span>
+    }
+
+    public void setDescription(String description) {
+<span class="nc" id="L63">        this.description = description;</span>
+<span class="nc" id="L64">    }</span>
+
+    @NotNull
+    public String getClassName() {
+<span class="fc" id="L68">        return className;</span>
+    }
+
+    public void setClassName(String className) {
+<span class="fc" id="L72">        this.className = className;</span>
+<span class="fc" id="L73">    }</span>
+
+    public String getDataType() {
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        return StringUtils.isEmpty(dataType) ? &quot;N/A&quot; : dataType;</span>
+    }
+
+    public void setDataType(String dataType) {
+<span class="fc" id="L80">        this.dataType = dataType;</span>
+<span class="fc" id="L81">    }</span>
+
+    public String getUuid() {
+<span class="fc" id="L84">        return uuid;</span>
+    }
+
+    public void setUuid(String uuid) {
+<span class="fc" id="L88">        this.uuid = uuid;</span>
+<span class="fc" id="L89">    }</span>
+
+    public void setLocale(String locale) {
+<span class="fc" id="L92">        this.locale = locale;</span>
+<span class="fc" id="L93">    }</span>
+
+    public String getLocale() {
+<span class="fc" id="L96">        return locale;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

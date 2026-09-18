@@ -1,0 +1,6 @@
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/obs-relation/src/main/java/org/bahmni/module/obsrelationship/api/ObsRelationService.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/obs-relation/src/main/java/org/bahmni/module/obsrelationship/api/impl/ObsRelationServiceImpl.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/obs-relation/src/main/java/org/bahmni/module/obsrelationship/dao/ObsRelationshipDao.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/obs-relation/src/main/java/org/bahmni/module/obsrelationship/dao/impl/ObsRelationshipDaoImpl.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/obs-relation/src/main/java/org/bahmni/module/obsrelationship/model/ObsRelationship.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/obs-relation/src/main/java/org/bahmni/module/obsrelationship/model/ObsRelationshipType.java

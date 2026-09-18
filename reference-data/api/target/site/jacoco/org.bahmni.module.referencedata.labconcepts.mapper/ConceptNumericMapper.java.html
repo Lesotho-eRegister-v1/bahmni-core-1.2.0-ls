@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ConceptNumericMapper.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reference Data API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.referencedata.labconcepts.mapper</a> &gt; <span class="el_source">ConceptNumericMapper.java</span></div><h1>ConceptNumericMapper.java</h1><pre class="source lang-java linenums">package org.bahmni.module.referencedata.labconcepts.mapper;
+
+import org.apache.commons.lang3.StringUtils;
+import org.openmrs.Concept;
+import org.openmrs.ConceptDatatype;
+import org.openmrs.ConceptNumeric;
+
+<span class="nc" id="L8">public class ConceptNumericMapper {</span>
+
+    public Concept map(Concept concept, org.bahmni.module.referencedata.labconcepts.contract.Concept conceptData, Concept existingConcept) {
+<span class="nc" id="L11">        ConceptNumeric conceptNumeric = null;</span>
+<span class="nc bnc" id="L12" title="All 4 branches missed.">        if (existingConcept == null || !existingConcept.getDatatype().getUuid().equals(ConceptDatatype.NUMERIC_UUID)) {</span>
+<span class="nc" id="L13">            conceptNumeric = new ConceptNumeric(concept);</span>
+<span class="nc bnc" id="L14" title="All 2 branches missed.">        } else if (existingConcept.getDatatype().getUuid().equals(ConceptDatatype.NUMERIC_UUID)) {</span>
+<span class="nc" id="L15">            conceptNumeric = (ConceptNumeric) (concept);</span>
+        }
+<span class="nc bnc" id="L17" title="All 2 branches missed.">        if (conceptNumeric != null) {</span>
+<span class="nc" id="L18">            conceptNumeric.setUnits(conceptData.getUnits());</span>
+<span class="nc" id="L19">            setHiNormal(conceptData, conceptNumeric);</span>
+<span class="nc" id="L20">            setLowNormal(conceptData, conceptNumeric);</span>
+<span class="nc" id="L21">            setAllowDecimal(conceptData, conceptNumeric);</span>
+        }
+<span class="nc" id="L23">        return conceptNumeric;</span>
+    }
+
+    private void setLowNormal(org.bahmni.module.referencedata.labconcepts.contract.Concept conceptData, ConceptNumeric conceptNumeric) {
+<span class="nc" id="L27">        String lowNormal = conceptData.getLowNormal();</span>
+<span class="nc bnc" id="L28" title="All 2 branches missed.">        if (!StringUtils.isBlank(lowNormal)) {</span>
+<span class="nc" id="L29">            conceptNumeric.setLowNormal(Double.valueOf(lowNormal));</span>
+        }
+<span class="nc" id="L31">    }</span>
+
+    private void setHiNormal(org.bahmni.module.referencedata.labconcepts.contract.Concept conceptData, ConceptNumeric conceptNumeric) {
+<span class="nc" id="L34">        String hiNormal = conceptData.getHiNormal();</span>
+<span class="nc bnc" id="L35" title="All 2 branches missed.">        if (!StringUtils.isBlank(hiNormal)) {</span>
+<span class="nc" id="L36">            conceptNumeric.setHiNormal(Double.valueOf(hiNormal));</span>
+        }
+<span class="nc" id="L38">    }</span>
+    private void setAllowDecimal(org.bahmni.module.referencedata.labconcepts.contract.Concept conceptData, ConceptNumeric conceptNumeric) {
+<span class="nc" id="L40">        String allowDecimal = conceptData.getAllowDecimal();</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        if (!StringUtils.isBlank(allowDecimal)) {</span>
+<span class="nc" id="L42">            conceptNumeric.setAllowDecimal(Boolean.valueOf(allowDecimal));</span>
+        }
+<span class="nc" id="L44">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

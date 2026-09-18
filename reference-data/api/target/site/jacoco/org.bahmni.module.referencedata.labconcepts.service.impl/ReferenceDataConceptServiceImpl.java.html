@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ReferenceDataConceptServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reference Data API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.referencedata.labconcepts.service.impl</a> &gt; <span class="el_source">ReferenceDataConceptServiceImpl.java</span></div><h1>ReferenceDataConceptServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.referencedata.labconcepts.service.impl;
+
+import org.bahmni.module.referencedata.labconcepts.contract.Concept;
+import org.bahmni.module.referencedata.labconcepts.contract.ConceptCommon;
+import org.bahmni.module.referencedata.labconcepts.contract.ConceptReferenceTerm;
+import org.bahmni.module.referencedata.labconcepts.contract.ConceptSet;
+import org.bahmni.module.referencedata.labconcepts.contract.Concepts;
+import org.bahmni.module.referencedata.labconcepts.mapper.ConceptMapper;
+import org.bahmni.module.referencedata.labconcepts.mapper.ConceptSetMapper;
+import org.bahmni.module.referencedata.labconcepts.model.ConceptMetaData;
+import org.bahmni.module.referencedata.labconcepts.service.ConceptMetaDataService;
+import org.bahmni.module.referencedata.labconcepts.service.ReferenceDataConceptReferenceTermService;
+import org.bahmni.module.referencedata.labconcepts.service.ReferenceDataConceptService;
+import org.bahmni.module.referencedata.labconcepts.validator.ConceptValidator;
+import org.openmrs.ConceptAnswer;
+import org.openmrs.ConceptMap;
+import org.openmrs.api.ConceptService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+@Service
+public class ReferenceDataConceptServiceImpl implements ReferenceDataConceptService {
+    private final ConceptMetaDataService conceptMetaDataService;
+    private ConceptService conceptService;
+    private ReferenceDataConceptReferenceTermService referenceDataConceptReferenceTermService;
+    private ConceptMapper conceptMapper;
+    private ConceptSetMapper conceptSetMapper;
+    private final ConceptValidator conceptValidator;
+    private List&lt;String&gt; notFound;
+
+    @Autowired
+<span class="nc" id="L36">    public ReferenceDataConceptServiceImpl(ConceptService conceptService, ReferenceDataConceptReferenceTermService referenceDataConceptReferenceTermService, ConceptMetaDataService conceptMetaDataService) {</span>
+<span class="nc" id="L37">        this.conceptMapper = new ConceptMapper();</span>
+<span class="nc" id="L38">        this.conceptSetMapper = new ConceptSetMapper();</span>
+<span class="nc" id="L39">        this.conceptService = conceptService;</span>
+<span class="nc" id="L40">        this.referenceDataConceptReferenceTermService = referenceDataConceptReferenceTermService;</span>
+<span class="nc" id="L41">        this.conceptMetaDataService = conceptMetaDataService;</span>
+<span class="nc" id="L42">        conceptValidator = new ConceptValidator();</span>
+
+<span class="nc" id="L44">    }</span>
+
+    @Override
+    public org.openmrs.Concept saveConcept(Concept conceptData) {
+<span class="nc" id="L48">        ConceptMetaData conceptMetaData = conceptMetaDataService.getConceptMetaData(conceptData);</span>
+<span class="nc" id="L49">        org.openmrs.Concept mappedConcept = getConcept(conceptData, conceptMetaData);</span>
+<span class="nc" id="L50">        return conceptService.saveConcept(mappedConcept);</span>
+    }
+
+
+    @Override
+    public org.openmrs.Concept saveConcept(ConceptSet conceptSet) {
+<span class="nc" id="L56">        ConceptMetaData conceptMetaData = conceptMetaDataService.getConceptMetaData(conceptSet);</span>
+<span class="nc" id="L57">        org.openmrs.Concept mappedConceptSet = getConceptSet(conceptSet, conceptMetaData);</span>
+<span class="nc" id="L58">        return conceptService.saveConcept(mappedConceptSet);</span>
+    }
+
+
+    @Override
+    public Concepts getConcept(String conceptName) {
+<span class="nc" id="L64">        org.openmrs.Concept concept = conceptService.getConceptByName(conceptName);</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (concept == null) {</span>
+<span class="nc" id="L66">            return null;</span>
+        }
+<span class="nc" id="L68">        Concepts concepts = conceptSetMapper.mapAll(concept);</span>
+<span class="nc" id="L69">        return concepts;</span>
+    }
+
+    private org.openmrs.Concept getConceptSet(ConceptSet conceptSet, ConceptMetaData conceptMetaData) {
+<span class="nc" id="L73">        List&lt;org.openmrs.Concept&gt; setMembers = getSetMembers(conceptSet.getChildren());</span>
+<span class="nc" id="L74">        conceptValidator.validate(conceptSet, conceptMetaData.getConceptClass(), conceptMetaData.getConceptDatatype(), notFound);</span>
+<span class="nc" id="L75">        org.openmrs.Concept mappedConceptSet = conceptSetMapper.map(conceptSet, setMembers,conceptMetaData);</span>
+<span class="nc" id="L76">        clearAndAddConceptMappings(conceptSet, mappedConceptSet);</span>
+<span class="nc" id="L77">        return mappedConceptSet;</span>
+    }
+
+    private org.openmrs.Concept getConcept(Concept conceptData, ConceptMetaData conceptMetaData) {
+<span class="nc" id="L81">        List&lt;ConceptAnswer&gt; conceptAnswers = getConceptAnswers(conceptData.getAnswers());</span>
+<span class="nc" id="L82">        conceptValidator.validate(conceptData, conceptMetaData.getConceptClass(), conceptMetaData.getConceptDatatype(), notFound);</span>
+<span class="nc" id="L83">        org.openmrs.Concept mappedConcept = conceptMapper.map(conceptData, conceptMetaData, conceptAnswers);</span>
+<span class="nc" id="L84">        clearAndAddConceptMappings(conceptData, mappedConcept);</span>
+<span class="nc" id="L85">        return mappedConcept;</span>
+    }
+
+    private void clearAndAddConceptMappings(ConceptCommon conceptData, org.openmrs.Concept mappedConcept) {
+<span class="nc" id="L89">        Collection&lt;ConceptMap&gt; conceptMappings = mappedConcept.getConceptMappings();</span>
+<span class="nc" id="L90">        conceptMappings.clear();</span>
+<span class="nc" id="L91">        mappedConcept.setConceptMappings(conceptMappings);</span>
+
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        for(ConceptReferenceTerm conceptReferenceTerm : conceptData.getConceptReferenceTermsList()) {</span>
+<span class="nc" id="L94">            conceptMapper.addConceptMap(mappedConcept, referenceDataConceptReferenceTermService.getConceptMap(conceptReferenceTerm));</span>
+<span class="nc" id="L95">        }</span>
+<span class="nc" id="L96">    }</span>
+
+    private List&lt;ConceptAnswer&gt; getConceptAnswers(List&lt;String&gt; answers) {
+<span class="nc" id="L99">        List&lt;ConceptAnswer&gt; conceptAnswers = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L100">        notFound = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">        if (answers == null) return conceptAnswers;</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        for (String answer : answers) {</span>
+<span class="nc" id="L103">            org.openmrs.Concept answerConcept = conceptService.getConceptByName(answer);</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">            if (answerConcept == null) {</span>
+<span class="nc" id="L105">                notFound.add(answer);</span>
+            }
+<span class="nc" id="L107">            conceptAnswers.add(constructConceptAnswer(answerConcept));</span>
+<span class="nc" id="L108">        }</span>
+<span class="nc" id="L109">        return conceptAnswers;</span>
+    }
+
+    private List&lt;org.openmrs.Concept&gt; getSetMembers(List&lt;String&gt; children) {
+<span class="nc" id="L113">        List&lt;org.openmrs.Concept&gt; setMembers = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L114">        notFound = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        if (children == null) return setMembers;</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        for (String child : children) {</span>
+<span class="nc" id="L117">            org.openmrs.Concept childConcept = conceptService.getConceptByName(child);</span>
+<span class="nc bnc" id="L118" title="All 2 branches missed.">            if (childConcept == null) {</span>
+<span class="nc" id="L119">                notFound.add(child);</span>
+            }
+<span class="nc" id="L121">            setMembers.add(childConcept);</span>
+<span class="nc" id="L122">        }</span>
+<span class="nc" id="L123">        return setMembers;</span>
+    }
+
+    private ConceptAnswer constructConceptAnswer(org.openmrs.Concept answerConcept) {
+<span class="nc" id="L127">        ConceptAnswer conceptAnswer = new ConceptAnswer(answerConcept);</span>
+<span class="nc" id="L128">        return conceptAnswer;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

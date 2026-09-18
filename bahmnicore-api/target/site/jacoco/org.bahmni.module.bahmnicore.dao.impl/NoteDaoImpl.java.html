@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>NoteDaoImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.dao.impl</a> &gt; <span class="el_source">NoteDaoImpl.java</span></div><h1>NoteDaoImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.dao.impl;
+
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.bahmni.module.bahmnicore.dao.NoteDao;
+import org.bahmni.module.bahmnicore.model.Note;
+import org.bahmni.module.bahmnicore.model.NoteType;
+import org.hibernate.query.Query;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+import org.openmrs.api.APIException;
+
+public class NoteDaoImpl implements NoteDao {
+
+<span class="nc" id="L21">    protected final static Log log = LogFactory.getLog(NoteDaoImpl.class);</span>
+
+    private SessionFactory sessionFactory;
+
+<span class="nc" id="L25">    public NoteDaoImpl() {</span>
+<span class="nc" id="L26">    }</span>
+
+    public void setSessionFactory(SessionFactory sessionFactory) {
+<span class="nc" id="L29">        this.sessionFactory = sessionFactory;</span>
+<span class="nc" id="L30">    }</span>
+
+    public Note getNoteById(Integer id) {
+<span class="nc" id="L33">        log.info(&quot;Get note &quot; + id);</span>
+<span class="nc" id="L34">        return (Note) sessionFactory.getCurrentSession().get(Note.class, id);</span>
+    }
+
+    public Note createNote(Note note) {
+<span class="nc" id="L38">        log.debug(&quot;Creating new note&quot;);</span>
+<span class="nc" id="L39">        sessionFactory.getCurrentSession().save(note);</span>
+<span class="nc" id="L40">        return note;</span>
+    }
+
+    public NoteType getNoteType(String name){
+<span class="nc" id="L44">        List&lt;NoteType&gt; noteType = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L45">        Session currentSession = sessionFactory.getCurrentSession();</span>
+<span class="nc" id="L46">        Query query = currentSession.createQuery(&quot;select noteType from NoteType noteType &quot; +</span>
+                &quot;where noteType.name = :name&quot;);
+<span class="nc" id="L48">        query.setParameter(&quot;name&quot;, name);</span>
+<span class="nc" id="L49">        noteType.addAll(query.list());</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        return CollectionUtils.isEmpty(noteType) ? null : noteType.get(0);</span>
+
+    }
+
+    public Note updateNote(Note note) {
+<span class="nc" id="L55">        log.debug(&quot;Updating existing note&quot;);</span>
+<span class="nc" id="L56">        sessionFactory.getCurrentSession().save(note);</span>
+<span class="nc" id="L57">        return note;</span>
+    }
+
+    public void deleteNote(Note note) {
+<span class="nc" id="L61">        log.debug(&quot;Deleting existing note&quot;);</span>
+<span class="nc" id="L62">        sessionFactory.getCurrentSession().delete(note);</span>
+<span class="nc" id="L63">    }</span>
+
+    public Note voidNote(Note note) throws APIException {
+<span class="nc" id="L66">        sessionFactory.getCurrentSession().save(note);</span>
+<span class="nc" id="L67">        return note;</span>
+    }
+
+    @Override
+    public Note getNote(Date noteDate, String noteType) {
+<span class="nc" id="L72">        List&lt;Note&gt; notes = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L73">        StringBuilder query = new StringBuilder(&quot;select note from Note note &quot; +</span>
+                &quot;where note.noteDate = :noteDate &quot; +
+                &quot;and note.noteType.name = :noteType &quot; +
+                &quot;and note.voided = false&quot;);
+
+<span class="nc" id="L78">        Query queryToGetNotes = sessionFactory.getCurrentSession().createQuery(query.toString());</span>
+<span class="nc" id="L79">        queryToGetNotes.setParameter(&quot;noteDate&quot;, noteDate);</span>
+<span class="nc" id="L80">        queryToGetNotes.setParameter(&quot;noteType&quot;, noteType);</span>
+
+<span class="nc" id="L82">        notes.addAll(queryToGetNotes.list());</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        return CollectionUtils.isEmpty(notes) ? null : notes.get(0);</span>
+    }
+
+    @Override
+    public List&lt;Note&gt; getNotes(Date startDate, Date endDate, String noteType) {
+<span class="nc" id="L88">        List&lt;Note&gt; notes = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L89">        Session currentSession = sessionFactory.getCurrentSession();</span>
+<span class="nc" id="L90">        Query query = currentSession.createQuery(</span>
+               &quot;select note from Note note &quot; +
+               &quot;where note.noteDate between :startDate and :endDate &quot; +
+                       &quot;and note.noteType.name = :noteType&quot; +
+                       &quot; and note.voided = false&quot;);
+<span class="nc" id="L95">        query.setParameter(&quot;startDate&quot;, startDate);</span>
+<span class="nc" id="L96">        query.setParameter(&quot;endDate&quot;, endDate);</span>
+<span class="nc" id="L97">        query.setParameter(&quot;noteType&quot;, noteType);</span>
+<span class="nc" id="L98">        notes.addAll(query.list());</span>
+<span class="nc" id="L99">        return notes;</span>
+
+    }
+    @Override
+    public Note getNoteByUuid(String uuid) {
+<span class="nc" id="L104">        return (Note)this.sessionFactory.getCurrentSession().createQuery(&quot;from Note note where note.uuid = :uuid&quot;).setParameter(&quot;uuid&quot;, uuid).uniqueResult();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>EncounterConfigResponse.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.contract.encounter.response</a> &gt; <span class="el_source">EncounterConfigResponse.java</span></div><h1>EncounterConfigResponse.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.contract.encounter.response;
+
+import org.bahmni.module.bahmnicore.contract.encounter.data.ConceptData;
+
+import java.util.HashMap;
+import java.util.Map;
+
+<span class="nc" id="L8">public class EncounterConfigResponse {</span>
+<span class="nc" id="L9">    private Map&lt;String, String&gt; visitTypes = new HashMap&lt;String, String&gt;();</span>
+<span class="nc" id="L10">    private Map&lt;String, String&gt; encounterTypes = new HashMap&lt;String, String&gt;();</span>
+<span class="nc" id="L11">    private Map&lt;String, String&gt; orderTypes = new HashMap&lt;String, String&gt;();</span>
+<span class="nc" id="L12">    private Map&lt;String, ConceptData&gt; conceptData = new HashMap&lt;String, ConceptData&gt;();</span>
+
+    public Map&lt;String, String&gt; getVisitTypes() {
+<span class="nc" id="L15">        return visitTypes;</span>
+    }
+
+    public void setVisitTypes(Map&lt;String, String&gt; visitTypes) {
+<span class="nc" id="L19">        this.visitTypes = visitTypes;</span>
+<span class="nc" id="L20">    }</span>
+
+    public Map&lt;String, String&gt; getEncounterTypes() {
+<span class="nc" id="L23">        return encounterTypes;</span>
+    }
+
+    public void setEncounterTypes(Map&lt;String, String&gt; encounterTypes) {
+<span class="nc" id="L27">        this.encounterTypes = encounterTypes;</span>
+<span class="nc" id="L28">    }</span>
+
+    public void addVisitType(String name, String guid) {
+<span class="nc" id="L31">        visitTypes.put(name, guid);</span>
+<span class="nc" id="L32">    }</span>
+
+    public void addEncounterType(String name, String guid) {
+<span class="nc" id="L35">        encounterTypes.put(name, guid);</span>
+<span class="nc" id="L36">    }</span>
+
+    public void addConcept(String name, ConceptData conceptData) {
+<span class="nc" id="L39">        this.conceptData.put(name, conceptData);</span>
+<span class="nc" id="L40">    }</span>
+
+    public Map&lt;String, ConceptData&gt; getConceptData() {
+<span class="nc" id="L43">        return conceptData;</span>
+    }
+
+    public void setConceptData(Map&lt;String, ConceptData&gt; conceptData) {
+<span class="nc" id="L47">        this.conceptData = conceptData;</span>
+<span class="nc" id="L48">    }</span>
+
+    public void addOrderType(String name, String uuid) {
+<span class="nc" id="L51">        orderTypes.put(name, uuid);</span>
+<span class="nc" id="L52">    }</span>
+
+    public Map&lt;String, String&gt; getOrderTypes() {
+<span class="nc" id="L55">        return orderTypes;</span>
+    }
+
+    public void setOrderTypes(Map&lt;String, String&gt; orderTypes) {
+<span class="nc" id="L59">        this.orderTypes = orderTypes;</span>
+<span class="nc" id="L60">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

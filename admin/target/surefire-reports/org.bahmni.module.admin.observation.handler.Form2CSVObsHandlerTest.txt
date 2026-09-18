@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: org.bahmni.module.admin.observation.handler.Form2CSVObsHandlerTest
+-------------------------------------------------------------------------------
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.237 sec

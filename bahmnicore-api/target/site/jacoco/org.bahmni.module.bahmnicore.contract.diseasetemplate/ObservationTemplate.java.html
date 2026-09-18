@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ObservationTemplate.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.contract.diseasetemplate</a> &gt; <span class="el_source">ObservationTemplate.java</span></div><h1>ObservationTemplate.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.contract.diseasetemplate;
+
+import org.codehaus.jackson.map.annotate.JsonSerialize;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.openmrs.module.emrapi.utils.CustomJsonDateSerializer;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.TreeSet;
+
+<span class="fc" id="L13">public class ObservationTemplate {</span>
+    
+    private EncounterTransaction.Concept concept;
+    
+    private Date visitStartDate;
+
+    private Collection&lt;BahmniObservation&gt; bahmniObservations;
+
+    public EncounterTransaction.Concept getConcept() {
+<span class="fc" id="L22">        return concept;</span>
+    }
+
+    public void setConcept(EncounterTransaction.Concept concept) {
+<span class="fc" id="L26">        this.concept = concept;</span>
+<span class="fc" id="L27">    }</span>
+
+    public Collection&lt;BahmniObservation&gt; getBahmniObservations() {
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">        return bahmniObservations == null ? new TreeSet&lt;BahmniObservation&gt;() : new TreeSet&lt;&gt;(bahmniObservations);</span>
+    }
+
+    public void setBahmniObservations(Collection&lt;BahmniObservation&gt; bahmniObservations) {
+<span class="nc" id="L34">        this.bahmniObservations = bahmniObservations;</span>
+<span class="nc" id="L35">    }</span>
+
+    public void removeBahmniObservation(BahmniObservation bahmniObservation) {
+<span class="nc" id="L38">        this.bahmniObservations.remove(bahmniObservation);</span>
+<span class="nc" id="L39">    }</span>
+
+    public void removeBahmniObservations(Collection&lt;BahmniObservation&gt; bahmniObservations) {
+<span class="nc" id="L42">        this.bahmniObservations.removeAll(bahmniObservations);</span>
+<span class="nc" id="L43">    }</span>
+
+    @JsonSerialize(using = CustomJsonDateSerializer.class)
+    public Date getVisitStartDate() {
+<span class="fc" id="L47">        return visitStartDate;</span>
+    }
+
+    public void setVisitStartDate(Date visitStartDate) {
+<span class="fc" id="L51">        this.visitStartDate = visitStartDate;</span>
+<span class="fc" id="L52">    }</span>
+
+    public void addBahmniObservation(BahmniObservation bahmniObservation){
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if(bahmniObservations == null){</span>
+<span class="fc" id="L56">            bahmniObservations = new ArrayList&lt;&gt;();</span>
+        }
+<span class="fc" id="L58">        bahmniObservations.add(bahmniObservation);</span>
+<span class="fc" id="L59">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

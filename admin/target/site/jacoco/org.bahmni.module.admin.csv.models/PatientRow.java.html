@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>PatientRow.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.csv.models</a> &gt; <span class="el_source">PatientRow.java</span></div><h1>PatientRow.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.csv.models;
+
+import org.bahmni.csv.CSVEntity;
+import org.bahmni.csv.KeyValue;
+import org.bahmni.csv.annotation.CSVHeader;
+import org.bahmni.csv.annotation.CSVRegexHeader;
+
+import java.text.ParseException;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+import static org.bahmni.module.admin.csv.utils.CSVUtils.getDateFromString;
+
+<span class="fc" id="L15">public class PatientRow extends CSVEntity {</span>
+    @CSVHeader(name = &quot;First Name&quot;)
+    public String firstName;
+    @CSVHeader(name = &quot;Middle Name&quot;)
+    public String middleName;
+    @CSVHeader(name = &quot;Last Name&quot;)
+    public String lastName;
+    @CSVHeader(name = &quot;Registration Number&quot;)
+    public String registrationNumber;
+    @CSVHeader(name = &quot;Gender&quot;)
+    public String gender;
+    @CSVHeader(name = &quot;Age&quot;, optional = true)
+    public String age;
+    @CSVHeader(name = &quot;Birth Date&quot;, optional = true)
+    public String birthdate;
+    @CSVHeader(name = &quot;Registration Date&quot;, optional = true)
+    public String registrationDate;
+
+    @CSVRegexHeader(pattern = &quot;Address.*&quot;)
+    public List&lt;KeyValue&gt; addressParts;
+
+<span class="fc" id="L36">    @CSVRegexHeader(pattern = &quot;Attribute.*&quot;)</span>
+    public List&lt;KeyValue&gt; attributes = new ArrayList&lt;&gt;();
+
+    public Date getRegistrationDate() throws ParseException {
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (registrationDate == null)</span>
+<span class="fc" id="L41">            return null;</span>
+<span class="nc" id="L42">        return getDateFromString(registrationDate);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

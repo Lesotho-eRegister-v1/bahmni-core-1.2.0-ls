@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniDiagnosisRequest.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Api</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmniemrapi.diagnosis.contract</a> &gt; <span class="el_source">BahmniDiagnosisRequest.java</span></div><h1>BahmniDiagnosisRequest.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmniemrapi.diagnosis.contract;
+
+import org.codehaus.jackson.annotate.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+<span class="fc" id="L6">public class BahmniDiagnosisRequest extends BahmniDiagnosis {</span>
+    private String previousObs;
+    private String encounterUuid;
+    private String creatorName;
+
+    public String getPreviousObs() {
+<span class="fc" id="L12">        return previousObs;</span>
+    }
+
+    public void setPreviousObs(String previousObs) {
+<span class="fc" id="L16">        this.previousObs = previousObs;</span>
+<span class="fc" id="L17">    }</span>
+
+    public void setEncounterUuid(String encounterUuid) {
+<span class="fc" id="L20">        this.encounterUuid = encounterUuid;</span>
+<span class="fc" id="L21">    }</span>
+
+    public String getEncounterUuid() {
+<span class="nc" id="L24">        return encounterUuid;</span>
+    }
+
+    public String getCreatorName() {
+<span class="nc" id="L28">        return this.creatorName;</span>
+    }
+
+    public void setCreatorName(String creatorName) {
+<span class="fc" id="L32">        this.creatorName = creatorName;</span>
+<span class="fc" id="L33">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.6.201602180812</span></div></body></html>

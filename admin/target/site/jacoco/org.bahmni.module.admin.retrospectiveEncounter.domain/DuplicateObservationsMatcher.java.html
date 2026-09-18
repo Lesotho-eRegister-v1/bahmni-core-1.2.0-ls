@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>DuplicateObservationsMatcher.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.retrospectiveEncounter.domain</a> &gt; <span class="el_source">DuplicateObservationsMatcher.java</span></div><h1>DuplicateObservationsMatcher.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.retrospectiveEncounter.domain;
+
+import org.openmrs.Encounter;
+import org.openmrs.Obs;
+import org.openmrs.Visit;
+import org.openmrs.api.context.Context;
+import org.openmrs.module.bahmniemrapi.diagnosis.contract.BahmniDiagnosisRequest;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.emrapi.EmrApiConstants;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+
+public class DuplicateObservationsMatcher {
+    private Visit matchingVisit;
+    private BahmniVisit visit;
+    private List&lt;Obs&gt; visitObservations;
+    private String requestedEncounterType;
+
+<span class="nc" id="L24">    public DuplicateObservationsMatcher(Visit matchingVisit, String requestedEncounterType) {</span>
+<span class="nc" id="L25">        this.visit = new BahmniVisit(matchingVisit);</span>
+<span class="nc" id="L26">        this.matchingVisit = matchingVisit;</span>
+<span class="nc" id="L27">        this.requestedEncounterType = requestedEncounterType;</span>
+<span class="nc" id="L28">    }</span>
+
+    public List&lt;EncounterTransaction.Observation&gt; getUniqueObservations(List&lt;EncounterTransaction.Observation&gt; observations) {
+<span class="nc" id="L31">        List&lt;Obs&gt; allObs = getObservationsForVisit();</span>
+
+<span class="nc" id="L33">        List&lt;EncounterTransaction.Observation&gt; uniqueObservations = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">        for (EncounterTransaction.Observation anObservation : observations) {</span>
+<span class="nc" id="L35">            String anObservationValue = (String) anObservation.getValue();</span>
+<span class="nc" id="L36">            String observationConceptName = anObservation.getConcept().getName();</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">            if (isUnique(allObs, anObservationValue, observationConceptName)) {</span>
+<span class="nc" id="L38">                uniqueObservations.add(anObservation);</span>
+            }
+<span class="nc" id="L40">        }</span>
+<span class="nc" id="L41">        return uniqueObservations;</span>
+    }
+
+    public Collection&lt;BahmniObservation&gt; getNewlyAddedBahmniObservations(Collection&lt;BahmniObservation&gt; observations, Date encounterDateTime) {
+<span class="nc" id="L45">        List&lt;Encounter&gt; matchedEncounters = getAllEncountersByDate(encounterDateTime);</span>
+<span class="nc" id="L46">        return filterObsIfItIsExists(observations, matchedEncounters);</span>
+    }
+
+    private Collection&lt;BahmniObservation&gt; filterObsIfItIsExists(Collection&lt;BahmniObservation&gt; observations, List&lt;Encounter&gt; matchedEncounters) {
+<span class="nc" id="L50">        List&lt;BahmniObservation&gt; existingObs = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        for (Encounter matchedEncounter : matchedEncounters) {</span>
+<span class="nc bnc" id="L52" title="All 2 branches missed.">            for (BahmniObservation observation : observations) {</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">                if (isObsExisits(observation, matchedEncounter.getAllObs())) {</span>
+<span class="nc" id="L54">                    existingObs.add(observation);</span>
+                }
+<span class="nc" id="L56">            }</span>
+<span class="nc" id="L57">        }</span>
+<span class="nc" id="L58">        observations.removeAll(existingObs);</span>
+<span class="nc" id="L59">        return observations;</span>
+    }
+
+    private boolean isObsExisits(BahmniObservation observation, Set&lt;Obs&gt; existingObs) {
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        for (Obs obs : existingObs) {</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">            if (doesConceptNameMatch(obs, observation.getConcept().getName())) {</span>
+<span class="nc" id="L65">                return true;</span>
+            }
+<span class="nc" id="L67">        }</span>
+<span class="nc" id="L68">        return false;</span>
+    }
+
+    private List&lt;Encounter&gt; getAllEncountersByDate(Date encounterDateTime) {
+<span class="nc" id="L72">        Set&lt;Encounter&gt; encounters = matchingVisit.getEncounters();</span>
+<span class="nc" id="L73">        List&lt;Encounter&gt; matchingEncounters = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        for (Encounter encounter : encounters) {</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">            if (encounterDateTime.equals(encounter.getEncounterDatetime()))</span>
+<span class="nc" id="L76">                matchingEncounters.add(encounter);</span>
+<span class="nc" id="L77">        }</span>
+<span class="nc" id="L78">        return matchingEncounters;</span>
+    }
+
+
+    public List&lt;BahmniDiagnosisRequest&gt; getUniqueDiagnoses(List&lt;BahmniDiagnosisRequest&gt; bahmniDiagnoses) {
+<span class="nc" id="L83">        List&lt;Obs&gt; allObs = getObservationsForVisit();</span>
+
+<span class="nc" id="L85">        List&lt;BahmniDiagnosisRequest&gt; uniqueDiagnoses = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        for (BahmniDiagnosisRequest diagnosisRequest : bahmniDiagnoses) {</span>
+<span class="nc bnc" id="L87" title="All 4 branches missed.">            if (diagnosisRequest.getCodedAnswer() != null &amp;&amp; isUnique(allObs, diagnosisRequest.getCodedAnswer().getUuid(), EmrApiConstants.CONCEPT_CODE_CODED_DIAGNOSIS)) {</span>
+<span class="nc" id="L88">                uniqueDiagnoses.add(diagnosisRequest);</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            } else if (diagnosisRequest.getCodedAnswer() == null) {</span>
+<span class="nc" id="L90">                uniqueDiagnoses.add(diagnosisRequest);</span>
+            }
+<span class="nc" id="L92">        }</span>
+<span class="nc" id="L93">        return uniqueDiagnoses;</span>
+    }
+
+    private List&lt;Obs&gt; getObservationsForVisit() {
+<span class="nc bnc" id="L97" title="All 2 branches missed.">        if (visitObservations == null)</span>
+<span class="nc" id="L98">            visitObservations = visit.obsFor(requestedEncounterType);</span>
+
+<span class="nc" id="L100">        return visitObservations;</span>
+    }
+
+    private boolean isUnique(List&lt;Obs&gt; allObs, String anObservationValue, String observationConceptName) {
+<span class="nc bnc" id="L104" title="All 2 branches missed.">        for (Obs anObs : allObs) {</span>
+<span class="nc bnc" id="L105" title="All 4 branches missed.">            if (doesConceptNameMatch(anObs, observationConceptName) &amp;&amp; doesObsValueMatch(anObs, anObservationValue)) {</span>
+<span class="nc" id="L106">                return false;</span>
+            }
+<span class="nc" id="L108">        }</span>
+<span class="nc" id="L109">        return true;</span>
+    }
+
+    private boolean doesConceptNameMatch(Obs obs, String conceptName) {
+<span class="nc" id="L113">        return conceptName.equalsIgnoreCase(obs.getConcept().getName().getName());</span>
+    }
+
+    private boolean doesObsValueMatch(Obs obs, String anObservationValue) {
+<span class="nc bnc" id="L117" title="All 4 branches missed.">        if (obs.getConcept().getDatatype().isCoded() &amp;&amp; obs.getValueCoded() != null) {</span>
+<span class="nc" id="L118">            return anObservationValue.equalsIgnoreCase(obs.getValueCoded().getUuid());</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        } else if (obs.getConcept().isNumeric()) {</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">            return Double.parseDouble(anObservationValue) == obs.getValueNumeric();</span>
+        }
+<span class="nc" id="L122">        return anObservationValue.equalsIgnoreCase(obs.getValueAsString(Context.getLocale()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

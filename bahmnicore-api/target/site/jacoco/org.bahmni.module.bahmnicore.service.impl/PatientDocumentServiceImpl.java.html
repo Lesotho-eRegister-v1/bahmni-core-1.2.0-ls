@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>PatientDocumentServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.service.impl</a> &gt; <span class="el_source">PatientDocumentServiceImpl.java</span></div><h1>PatientDocumentServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.service.impl;
+
+import liquibase.util.file.FilenameUtils;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.bahmni.module.bahmnicore.BahmniCoreException;
+import org.bahmni.module.bahmnicore.bahmniexceptions.FileTypeNotSupportedException;
+import org.bahmni.module.bahmnicore.bahmniexceptions.VideoFormatNotSupportedException;
+import org.bahmni.module.bahmnicore.model.VideoFormats;
+import org.bahmni.module.bahmnicore.properties.BahmniCoreProperties;
+import org.bahmni.module.bahmnicore.service.PatientDocumentService;
+import org.bahmni.module.bahmnicore.service.ThumbnailGenerator;
+import org.imgscalr.Scalr;
+import org.openmrs.module.webservices.rest.web.RestUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import javax.imageio.ImageIO;
+import javax.xml.bind.DatatypeConverter;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@Lazy
+<span class="fc" id="L39">public class PatientDocumentServiceImpl implements PatientDocumentService {</span>
+    private static final String PDF = &quot;pdf&quot;;
+    private static final String INVALID_FILE_SPECIFIED = &quot;Invalid file specified&quot;;
+    private static final String FILE_NAME_PARAM_REQUIRED = &quot;[Required String parameter 'filename' is empty]&quot;;
+<span class="fc" id="L43">    private Log log = LogFactory.getLog(PatientDocumentServiceImpl.class);</span>
+    private static final String patientImagesFormat = &quot;jpeg&quot;;
+<span class="fc" id="L45">    private final Integer NO_OF_PATIENT_FILE_IN_A_DIRECTORY = 100;</span>
+<span class="fc" id="L46">    private final String VIDEO_FILE_TYPE = &quot;video&quot;;</span>
+<span class="fc" id="L47">    private final String IMAGE_FILE_TYPE = &quot;image&quot;;</span>
+    private static final String LAB_RESULT_ENCOUNTER_TYPE = &quot;LAB_RESULT&quot;;
+
+    protected void setThumbnailGenerators(List&lt;ThumbnailGenerator&gt; thumbnailGenerators) {
+<span class="fc" id="L51">        this.thumbnailGenerators = thumbnailGenerators;</span>
+<span class="fc" id="L52">    }</span>
+
+    @Autowired
+    List&lt;ThumbnailGenerator&gt; thumbnailGenerators;
+
+
+
+    @Override
+    public void saveImage(String patientIdentifier, String image) {
+        try {
+<span class="nc bnc" id="L62" title="All 4 branches missed.">            if (image == null || image.isEmpty()) return;</span>
+
+<span class="nc" id="L64">            File outputFile = new File(String.format(&quot;%s/%s.%s&quot;, BahmniCoreProperties.getProperty(&quot;bahmnicore.images.directory&quot;), patientIdentifier, patientImagesFormat));</span>
+<span class="nc" id="L65">            saveDocumentInFile(image, patientImagesFormat, outputFile, &quot;image&quot;);</span>
+<span class="nc" id="L66">        } catch (IOException e) {</span>
+<span class="nc" id="L67">            throw new BahmniCoreException(&quot;[%s] : Could not save patient image&quot;, e);</span>
+<span class="nc" id="L68">        }</span>
+<span class="nc" id="L69">    }</span>
+
+    @Override
+    public String saveDocument(Integer patientId, String encounterTypeName, String content, String format, String fileType, String fileName) {
+        String basePath;
+        try {
+<span class="pc bpc" id="L75" title="2 of 4 branches missed.">            if (content == null || content.isEmpty()) return null;</span>
+<span class="fc" id="L76">            basePath = getBasePathByEncounterType(encounterTypeName);</span>
+
+<span class="fc" id="L78">            String relativeFilePath = createFilePath(basePath, patientId, encounterTypeName, format, fileName);</span>
+
+<span class="fc" id="L80">            File outputFile = new File(String.format(&quot;%s/%s&quot;, basePath, relativeFilePath));</span>
+<span class="fc" id="L81">            saveDocumentInFile(content, format, outputFile, fileType);</span>
+
+<span class="fc" id="L83">            return relativeFilePath;</span>
+
+<span class="nc" id="L85">        } catch (IOException e) {</span>
+<span class="nc" id="L86">            throw new BahmniCoreException(&quot;[%s] : Could not save patient Document &quot;, e);</span>
+        }
+    }
+
+    private String getBasePathByEncounterType(String encounterTypeName) {
+        String basePath;
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        if(encounterTypeName.equalsIgnoreCase(LAB_RESULT_ENCOUNTER_TYPE)){</span>
+<span class="nc" id="L93">            basePath = BahmniCoreProperties.getProperty(&quot;bahmnicore.documents.lablitebaseDirectory&quot;);</span>
+        } else{
+<span class="fc" id="L95">            basePath = getBasePath();</span>
+        }
+<span class="fc" id="L97">        return basePath;</span>
+    }
+
+    private String getBasePath() {
+<span class="fc" id="L101">        return BahmniCoreProperties.getProperty(&quot;bahmnicore.documents.baseDirectory&quot;);</span>
+    }
+
+    private String createFileName(Integer patientId, String encounterTypeName, Object format, String originalFileName) {
+<span class="fc" id="L105">        String uuid = UUID.randomUUID().toString();</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (StringUtils.isNotBlank(originalFileName)) {</span>
+<span class="fc" id="L107">            originalFileName = &quot;__&quot; + originalFileName;</span>
+        }
+<span class="fc" id="L109">        return String.format(&quot;%s-%s-%s%s.%s&quot;, patientId, encounterTypeName, uuid, originalFileName, format);</span>
+    }
+
+    protected String createFilePath(String basePath, Integer patientId, String encounterTypeName, String format, String originalFileName) {
+<span class="fc" id="L113">        String fileName = createFileName(patientId, encounterTypeName, format, originalFileName);</span>
+<span class="fc" id="L114">        String documentDirectory = findDirectoryForDocumentsByPatientId(patientId);</span>
+<span class="fc" id="L115">        String absoluteFilePath = String.format(&quot;%s/%s&quot;, basePath, documentDirectory);</span>
+<span class="fc" id="L116">        File absoluteFileDirectory = new File(absoluteFilePath);</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        if (!absoluteFileDirectory.exists()) {</span>
+<span class="fc" id="L118">            absoluteFileDirectory.mkdirs();</span>
+        }
+<span class="fc" id="L120">        return String.format(&quot;%s/%s&quot;, documentDirectory, fileName);</span>
+    }
+
+    private String findDirectoryForDocumentsByPatientId(Integer patientId) {
+<span class="fc" id="L124">        Integer directory = (patientId / NO_OF_PATIENT_FILE_IN_A_DIRECTORY + 1) * NO_OF_PATIENT_FILE_IN_A_DIRECTORY;</span>
+<span class="fc" id="L125">        return directory.toString();</span>
+    }
+
+    private void saveDocumentInFile(String content, String format, File outputFile, String fileType) throws IOException {
+<span class="fc" id="L129">        log.info(String.format(&quot;Creating patient document of format %s at %s&quot;, format, outputFile));</span>
+<span class="fc" id="L130">        byte[] decodedBytes = DatatypeConverter.parseBase64Binary(content);</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (VIDEO_FILE_TYPE.equals(fileType)) {</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">            if (!isVideoFormatSupported(format)) {</span>
+<span class="fc" id="L133">                throw new VideoFormatNotSupportedException(String.format(&quot;The video format '%s' is not supported. Supported formats are %s&quot;, format, Arrays.toString(VideoFormats.values())));</span>
+            }
+
+<span class="fc" id="L136">            FileUtils.writeByteArrayToFile(outputFile, decodedBytes);</span>
+<span class="fc" id="L137">            createAndSaveThumbnailForVideo(outputFile, format);</span>
+
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        } else if (PDF.equals(format)) {</span>
+<span class="fc" id="L140">            FileUtils.writeByteArrayToFile(outputFile, decodedBytes);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        } else if (IMAGE_FILE_TYPE.equals(fileType)){</span>
+            try {
+<span class="fc" id="L143">                BufferedImage bufferedImage = ImageIO.read(new ByteArrayInputStream(decodedBytes));</span>
+<span class="fc" id="L144">                boolean results = ImageIO.write(bufferedImage, format, outputFile);</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">                if(!results) {</span>
+<span class="fc" id="L146">                    throw new FileTypeNotSupportedException(String.format(&quot;The image format '%s' is not supported. Supported formats are %s&quot;, format, Arrays.toString(new String[]{&quot;png&quot;, &quot;jpeg&quot;, &quot;gif&quot;})));</span>
+                }
+<span class="fc" id="L148">                saveThumbnail(bufferedImage, outputFile, null, 100);</span>
+<span class="fc" id="L149">                bufferedImage.flush();</span>
+<span class="fc" id="L150">                log.info(String.format(&quot;Successfully created patient image at %s&quot;, outputFile));</span>
+<span class="fc" id="L151">            } catch (Exception exception) {</span>
+<span class="fc" id="L152">                throw new FileTypeNotSupportedException(String.format(&quot;The image format '%s' is not supported. Supported formats are %s&quot;, format, Arrays.toString(new String[]{&quot;png&quot;, &quot;jpeg&quot;, &quot;gif&quot;})));</span>
+<span class="fc" id="L153">            }</span>
+        } else {
+<span class="fc" id="L155">            throw new FileTypeNotSupportedException(String.format(&quot;The file type is not supported. Supported types are %s/%s/%s&quot;, IMAGE_FILE_TYPE, VIDEO_FILE_TYPE, PDF));</span>
+        }
+<span class="fc" id="L157">    }</span>
+
+    private boolean isVideoFormatSupported(String format) {
+<span class="fc" id="L160">        return VideoFormats.isFormatSupported(format);</span>
+    }
+
+
+    private void createAndSaveThumbnailForVideo(File outputVideoFile, String format) throws IOException {
+<span class="fc" id="L165">        ThumbnailGenerator thumbnailGenerator = getSupportedThumbnailGenerator(format);</span>
+<span class="fc" id="L166">        BufferedImage bufferedImage = null;</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">        if(thumbnailGenerator != null) {</span>
+<span class="fc" id="L168">            bufferedImage = thumbnailGenerator.generateThumbnail(outputVideoFile);</span>
+<span class="fc" id="L169">            saveThumbnail(bufferedImage, outputVideoFile, &quot;jpg&quot;, 300);</span>
+        }
+<span class="fc" id="L171">    }</span>
+
+    private ThumbnailGenerator getSupportedThumbnailGenerator(String format) throws IOException {
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        for(ThumbnailGenerator thumbnailGenerator: thumbnailGenerators) {</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">            if (thumbnailGenerator.isFormatSupported(format)) {</span>
+<span class="fc" id="L176">             return thumbnailGenerator;</span>
+            }
+<span class="fc" id="L178">        }</span>
+<span class="fc" id="L179">        return null;</span>
+    }
+
+    private void saveThumbnail(BufferedImage image, File outputFile, String imageFileType, int imageSize) throws IOException {
+<span class="fc" id="L183">        String nameWithoutExtension = FilenameUtils.removeExtension(outputFile.getAbsolutePath());</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        if(imageFileType == null){</span>
+<span class="fc" id="L185">        imageFileType = FilenameUtils.getExtension(outputFile.getAbsolutePath());</span>
+        }
+<span class="fc" id="L187">        File thumbnailFile = new File(String.format(&quot;%s_thumbnail.%s&quot;, nameWithoutExtension, imageFileType));</span>
+<span class="fc" id="L188">        BufferedImage reSizedImage = Scalr.resize(image, imageSize);</span>
+<span class="fc" id="L189">        ImageIO.write(reSizedImage, imageFileType, thumbnailFile);</span>
+<span class="fc" id="L190">        image.flush();</span>
+<span class="fc" id="L191">        reSizedImage.flush();</span>
+<span class="fc" id="L192">    }</span>
+
+    @Override
+    public ResponseEntity&lt;Object&gt; retriveImage(String patientUuid) {
+<span class="fc" id="L196">        File file = getPatientImageFile(patientUuid);</span>
+<span class="fc" id="L197">        return readImage(file);</span>
+    }
+
+    @Override
+    public void delete(String fileName) {
+<span class="nc" id="L202">        validateFileToBeDeleted(fileName);</span>
+<span class="nc" id="L203">        File file = new File(getBasePath() + &quot;/&quot; + fileName);</span>
+<span class="nc" id="L204">        deleteThumbnailFile(file);</span>
+<span class="nc" id="L205">        deleteFile(file);</span>
+<span class="nc" id="L206">    }</span>
+
+    private void validateFileToBeDeleted(String fileName) {
+<span class="nc" id="L209">        log.debug(String.format(&quot;Patient document file to be deleted: %s&quot;,  fileName));</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">        if (StringUtils.isBlank(fileName)) {</span>
+<span class="nc" id="L211">            log.error(FILE_NAME_PARAM_REQUIRED);</span>
+<span class="nc" id="L212">            throw new RuntimeException(FILE_NAME_PARAM_REQUIRED);</span>
+        }
+<span class="nc" id="L214">        String docLocation = getBasePath();</span>
+<span class="nc" id="L215">        log.debug(String.format(&quot;Document path: %s&quot;, docLocation));</span>
+<span class="nc" id="L216">        Path docLocationPath = Paths.get(docLocation);</span>
+<span class="nc" id="L217">        Path filePath = Paths.get(docLocation, fileName).normalize();</span>
+<span class="nc bnc" id="L218" title="All 4 branches missed.">        if (!filePath.startsWith(docLocationPath) || !filePath.toFile().exists()) {</span>
+<span class="nc" id="L219">            String invalidFileError = String.format(INVALID_FILE_SPECIFIED.concat(&quot;: %s&quot;), fileName);</span>
+<span class="nc" id="L220">            log.error(invalidFileError);</span>
+<span class="nc" id="L221">            throw new RuntimeException(invalidFileError);</span>
+        }
+<span class="nc" id="L223">    }</span>
+
+    private void deleteThumbnailFile(File file) {
+<span class="nc" id="L226">        String absolutePath = file.getAbsolutePath();</span>
+<span class="nc" id="L227">        String nameWithoutExtension = FilenameUtils.removeExtension(absolutePath);</span>
+<span class="nc" id="L228">        String extension = FilenameUtils.getExtension(absolutePath);</span>
+<span class="nc" id="L229">        FileUtils.deleteQuietly(new File(String.format(&quot;%s_thumbnail.%s&quot;, nameWithoutExtension, extension)));</span>
+<span class="nc" id="L230">    }</span>
+
+    private void deleteFile(File file) {
+<span class="nc" id="L233">        boolean deleted = FileUtils.deleteQuietly(file);</span>
+<span class="nc bnc" id="L234" title="All 2 branches missed.">        if (deleted)</span>
+<span class="nc" id="L235">            log.info(String.format(&quot;%s file is deleted successfully&quot;, file.getAbsolutePath()));</span>
+        else
+<span class="nc" id="L237">            log.warn(String.format(&quot;Unable to delete %s&quot;, file.getAbsolutePath()));</span>
+<span class="nc" id="L238">    }</span>
+
+    private File getPatientImageFile(String patientUuid) {
+<span class="fc" id="L241">        File file = new File(String.format(&quot;%s/%s.%s&quot;, BahmniCoreProperties.getProperty(&quot;bahmnicore.images.directory&quot;), patientUuid, patientImagesFormat));</span>
+<span class="pc bpc" id="L242" title="3 of 4 branches missed.">        if (file.exists() &amp;&amp; file.isFile()) {</span>
+<span class="nc" id="L243">            return file;</span>
+        }
+<span class="fc" id="L245">        return new File(BahmniCoreProperties.getProperty(&quot;bahmnicore.images.directory.defaultImage&quot;));</span>
+    }
+
+    private ResponseEntity&lt;Object&gt; readImage(File file) {
+<span class="fc" id="L249">        byte[] fileByteArray = new byte[(int) file.length()];</span>
+        try {
+<span class="nc" id="L251">            FileInputStream fileInputStream = new FileInputStream(file);</span>
+<span class="nc" id="L252">            fileInputStream.read(fileByteArray);</span>
+<span class="nc" id="L253">            return new ResponseEntity&lt;Object&gt;(fileByteArray, HttpStatus.OK);</span>
+<span class="fc" id="L254">        } catch (FileNotFoundException e) {</span>
+<span class="fc" id="L255">            return new ResponseEntity&lt;Object&gt;(RestUtil.wrapErrorResponse(e, e.getMessage()), HttpStatus.NOT_FOUND);</span>
+<span class="nc" id="L256">        } catch (IOException e) {</span>
+<span class="nc" id="L257">            return new ResponseEntity&lt;Object&gt;(RestUtil.wrapErrorResponse(e, e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

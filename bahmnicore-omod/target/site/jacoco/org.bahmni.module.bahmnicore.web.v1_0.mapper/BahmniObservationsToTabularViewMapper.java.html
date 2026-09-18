@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniObservationsToTabularViewMapper.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.mapper</a> &gt; <span class="el_source">BahmniObservationsToTabularViewMapper.java</span></div><h1>BahmniObservationsToTabularViewMapper.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.mapper;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.collections.Predicate;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.bahmniemrapi.pivottable.contract.PivotRow;
+import org.openmrs.module.bahmniemrapi.pivottable.contract.PivotTable;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Component
+<span class="fc" id="L18">public class BahmniObservationsToTabularViewMapper {</span>
+    public PivotTable constructTable(Set&lt;EncounterTransaction.Concept&gt; conceptNames, Collection&lt;BahmniObservation&gt; bahmniObservations, String groupByConcept) {
+<span class="fc" id="L20">        PivotTable pivotTable = new PivotTable();</span>
+<span class="fc bfc" id="L21" title="All 2 branches covered.">        if (bahmniObservations == null) {</span>
+<span class="fc" id="L22">            return pivotTable;</span>
+        }
+
+<span class="fc" id="L25">        List&lt;PivotRow&gt; rows = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        for (BahmniObservation bahmniObservation : bahmniObservations) {</span>
+<span class="fc" id="L28">            PivotRow pivotRow = constructRow(bahmniObservation, conceptNames);</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">            if (isNonNullRow(groupByConcept, pivotRow)) {</span>
+<span class="fc" id="L30">                rows.add(pivotRow);</span>
+            }
+<span class="fc" id="L32">        }</span>
+
+<span class="fc" id="L34">        pivotTable.setRows(rows);</span>
+<span class="fc" id="L35">        pivotTable.setHeaders(conceptNames);</span>
+<span class="fc" id="L36">        return pivotTable;</span>
+    }
+
+    boolean isNonNullRow(String groupByConcept, PivotRow pivotRow) {
+<span class="fc" id="L40">        Map&lt;String, ArrayList&lt;BahmniObservation&gt;&gt; pivotRowColumns = pivotRow.getColumns();</span>
+<span class="fc" id="L41">        boolean nonNullRow = false;</span>
+
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        for (String key : pivotRowColumns.keySet()) {</span>
+<span class="pc bpc" id="L44" title="1 of 4 branches missed.">            if (!key.equals(groupByConcept) &amp;&amp; pivotRowColumns.get(key) != null) {</span>
+<span class="fc" id="L45">                ArrayList&lt;BahmniObservation&gt; obs = pivotRowColumns.get(key);</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">                for (BahmniObservation ob : obs) {</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                    if (ob.getValue() != null)</span>
+<span class="fc" id="L48">                        nonNullRow = true;</span>
+<span class="fc" id="L49">                }</span>
+            }
+<span class="fc" id="L51">        }</span>
+<span class="fc" id="L52">        return nonNullRow;</span>
+    }
+
+    private PivotRow constructRow(BahmniObservation bahmniObservation, Set&lt;EncounterTransaction.Concept&gt; conceptNames) {
+<span class="fc" id="L56">        PivotRow row = new PivotRow();</span>
+<span class="fc" id="L57">        constructColumns(conceptNames, row, bahmniObservation);</span>
+<span class="fc" id="L58">        return row;</span>
+    }
+
+    private void constructColumns(Set&lt;EncounterTransaction.Concept&gt; conceptNames, PivotRow row, BahmniObservation observation) {
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (observation.getConcept().isSet()) {</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">            if (observation.getConcept().getConceptClass().equals(&quot;Concept Details&quot;)) {</span>
+<span class="nc" id="L64">                addColumn(conceptNames, row, observation);</span>
+            }
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            for (BahmniObservation bahmniObservation : observation.getGroupMembers()) {</span>
+<span class="fc" id="L67">                constructColumns(conceptNames, row, bahmniObservation);</span>
+<span class="fc" id="L68">            }</span>
+        } else {
+<span class="fc" id="L70">            addColumn(conceptNames, row, observation);</span>
+        }
+<span class="fc" id="L72">    }</span>
+
+    void addColumn(Set&lt;EncounterTransaction.Concept&gt; conceptNames, PivotRow row, final BahmniObservation observation) {
+<span class="fc" id="L75">        Object foundElement = CollectionUtils.find(conceptNames, new Predicate() {</span>
+            @Override
+            public boolean evaluate(Object o) {
+<span class="fc" id="L78">                EncounterTransaction.Concept concept = (EncounterTransaction.Concept) o;</span>
+<span class="fc" id="L79">                return concept.getUuid().equals(observation.getConcept().getUuid());</span>
+            }
+        });
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (foundElement != null) {</span>
+<span class="fc" id="L83">            row.addColumn(observation.getConcept().getName(), observation);</span>
+        }
+<span class="fc" id="L85">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

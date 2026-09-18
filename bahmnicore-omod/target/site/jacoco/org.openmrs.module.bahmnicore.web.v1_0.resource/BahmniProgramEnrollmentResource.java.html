@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniProgramEnrollmentResource.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmnicore.web.v1_0.resource</a> &gt; <span class="el_source">BahmniProgramEnrollmentResource.java</span></div><h1>BahmniProgramEnrollmentResource.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmnicore.web.v1_0.resource;
+
+
+import org.openmrs.PatientProgramAttribute;
+import org.bahmni.module.bahmnicore.service.BahmniProgramWorkflowService;
+import org.openmrs.Patient;
+import org.openmrs.PatientProgram;
+import org.openmrs.PatientState;
+import org.openmrs.Program;
+import org.openmrs.api.PatientService;
+import org.openmrs.api.context.Context;
+import org.openmrs.module.webservices.rest.SimpleObject;
+import org.openmrs.module.webservices.rest.web.ConversionUtil;
+import org.openmrs.module.webservices.rest.web.RequestContext;
+import org.openmrs.module.webservices.rest.web.RestConstants;
+import org.openmrs.module.webservices.rest.web.annotation.PropertyGetter;
+import org.openmrs.module.webservices.rest.web.annotation.PropertySetter;
+import org.openmrs.module.webservices.rest.web.annotation.Resource;
+import org.openmrs.module.webservices.rest.web.api.RestService;
+import org.openmrs.module.webservices.rest.web.representation.DefaultRepresentation;
+import org.openmrs.module.webservices.rest.web.representation.FullRepresentation;
+import org.openmrs.module.webservices.rest.web.representation.Representation;
+import org.openmrs.module.webservices.rest.web.resource.api.PageableResult;
+import org.openmrs.module.webservices.rest.web.resource.impl.AlreadyPaged;
+import org.openmrs.module.webservices.rest.web.resource.impl.DelegatingResourceDescription;
+import org.openmrs.module.webservices.rest.web.resource.impl.DelegatingSubResource;
+import org.openmrs.module.webservices.rest.web.resource.impl.EmptySearchResult;
+import org.openmrs.module.webservices.rest.web.resource.impl.NeedsPaging;
+import org.openmrs.module.webservices.rest.web.response.ResponseException;
+import org.openmrs.module.webservices.rest.web.v1_0.resource.openmrs1_10.ProgramEnrollmentResource1_10;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+
+@Resource(name = RestConstants.VERSION_1 + &quot;/bahmniprogramenrollment&quot;, supportedClass = PatientProgram.class, supportedOpenmrsVersions = {&quot;1.12.* - 2.*&quot;}, order = 0)
+<span class="nc" id="L40">public class BahmniProgramEnrollmentResource extends ProgramEnrollmentResource1_10 {</span>
+
+    @PropertySetter(&quot;attributes&quot;)
+    public static void setAttributes(PatientProgram instance, List&lt;PatientProgramAttribute&gt; attrs) {
+<span class="nc bnc" id="L44" title="All 2 branches missed.">        for (PatientProgramAttribute attr : attrs) {</span>
+<span class="nc" id="L45">            instance.addAttribute(attr);</span>
+<span class="nc" id="L46">        }</span>
+<span class="nc" id="L47">    }</span>
+
+    @PropertyGetter(&quot;attributes&quot;)
+    public static Collection&lt;PatientProgramAttribute&gt; getAttributes(PatientProgram instance) {
+<span class="nc" id="L51">        return instance.getActiveAttributes();</span>
+    }
+
+    @PropertyGetter(&quot;states&quot;)
+    public static List&lt;SimpleObject&gt; getStates(PatientProgram instance) throws Exception {
+<span class="nc" id="L56">        List&lt;SimpleObject&gt; states = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        for(PatientState state: instance.getStates()){</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">            if (!state.isVoided()) {</span>
+<span class="nc" id="L59">                states.add(getPatientState(state));</span>
+            }
+<span class="nc" id="L61">        }</span>
+<span class="nc" id="L62">        return states;</span>
+    }
+
+    private static SimpleObject getPatientState(PatientState patientState) throws Exception {
+<span class="nc" id="L66">        DelegatingSubResource patientStateResource = (DelegatingSubResource)Context.getService(RestService.class).getResourceBySupportedClass(PatientState.class);</span>
+
+<span class="nc" id="L68">        SimpleObject state = new SimpleObject();</span>
+<span class="nc" id="L69">        state.put(&quot;auditInfo&quot;, patientStateResource.getAuditInfo(patientState));</span>
+<span class="nc" id="L70">        state.put(&quot;uuid&quot;, patientState.getUuid());</span>
+<span class="nc" id="L71">        state.put(&quot;startDate&quot;, ConversionUtil.convertToRepresentation(patientState.getStartDate(), Representation.DEFAULT));</span>
+<span class="nc" id="L72">        state.put(&quot;endDate&quot;, ConversionUtil.convertToRepresentation(patientState.getEndDate(), Representation.DEFAULT));</span>
+<span class="nc" id="L73">        state.put(&quot;voided&quot;, patientState.getVoided());</span>
+<span class="nc" id="L74">        state.put(&quot;state&quot;, ConversionUtil.convertToRepresentation(patientState.getState(), Representation.REF));</span>
+<span class="nc" id="L75">        return state;</span>
+    }
+
+    @Override
+    public PatientProgram newDelegate() {
+<span class="nc" id="L80">        return new PatientProgram();</span>
+    }
+
+    @Override
+    public DelegatingResourceDescription getRepresentationDescription(Representation rep) {
+<span class="nc" id="L85">        DelegatingResourceDescription parentRep = super.getRepresentationDescription(rep);</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        if (rep instanceof DefaultRepresentation) {</span>
+<span class="nc" id="L87">            parentRep.addProperty(&quot;attributes&quot;, Representation.REF);</span>
+<span class="nc" id="L88">            return parentRep;</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        } else if (rep instanceof FullRepresentation) {</span>
+<span class="nc" id="L90">            parentRep.addProperty(&quot;states&quot;);</span>
+<span class="nc" id="L91">            parentRep.addProperty(&quot;attributes&quot;, Representation.DEFAULT);</span>
+<span class="nc" id="L92">            return parentRep;</span>
+        } else {
+<span class="nc" id="L94">            return null;</span>
+        }
+    }
+
+    @Override
+    public DelegatingResourceDescription getCreatableProperties() {
+<span class="nc" id="L100">        DelegatingResourceDescription delegatingResourceDescription = super.getCreatableProperties();</span>
+<span class="nc" id="L101">        delegatingResourceDescription.addProperty(&quot;attributes&quot;);</span>
+<span class="nc" id="L102">        return delegatingResourceDescription;</span>
+    }
+
+    @Override
+    public DelegatingResourceDescription getUpdatableProperties() {
+<span class="nc" id="L107">        DelegatingResourceDescription delegatingResourceDescription = super.getUpdatableProperties();</span>
+<span class="nc" id="L108">        delegatingResourceDescription.addProperty(&quot;attributes&quot;);</span>
+<span class="nc" id="L109">        delegatingResourceDescription.addProperty(&quot;voidReason&quot;);</span>
+<span class="nc" id="L110">        return delegatingResourceDescription;</span>
+    }
+
+    public PatientProgram getByUniqueId(String uniqueId) {
+<span class="nc" id="L114">        return Context.getService(BahmniProgramWorkflowService.class).getPatientProgramByUuid(uniqueId);</span>
+    }
+
+    protected void delete(PatientProgram delegate, String reason, RequestContext context) throws ResponseException {
+<span class="nc bnc" id="L118" title="All 2 branches missed.">        if (!delegate.isVoided().booleanValue()) {</span>
+<span class="nc" id="L119">            Context.getService(BahmniProgramWorkflowService.class).voidPatientProgram(delegate, reason);</span>
+        }
+<span class="nc" id="L121">    }</span>
+
+    public void purge(PatientProgram delegate, RequestContext context) throws ResponseException {
+<span class="nc" id="L124">        Context.getService(BahmniProgramWorkflowService.class).purgePatientProgram(delegate);</span>
+<span class="nc" id="L125">    }</span>
+
+    @Override
+    public List&lt;String&gt; getPropertiesToExposeAsSubResources() {
+<span class="nc" id="L129">        return Arrays.asList(&quot;attributes&quot;);</span>
+    }
+
+    public PatientProgram save(PatientProgram delegate) {
+<span class="nc" id="L133">        return Context.getService(BahmniProgramWorkflowService.class).savePatientProgram(delegate);</span>
+    }
+
+    protected PageableResult doSearch(RequestContext context) {
+<span class="nc" id="L137">        String patientUuid = context.getRequest().getParameter(&quot;patient&quot;);</span>
+<span class="nc" id="L138">        String patientProgramUuid = context.getRequest().getParameter(&quot;patientProgramUuid&quot;);</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">        if (patientProgramUuid != null) {</span>
+<span class="nc" id="L140">            return searchByProgramUuid(context, patientProgramUuid);</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">        } else if (patientUuid != null) {</span>
+<span class="nc" id="L142">            return searchByPatientUuid(context, patientUuid);</span>
+        } else {
+<span class="nc" id="L144">            return super.doSearch(context);</span>
+        }
+    }
+
+    private PageableResult searchByPatientUuid(RequestContext context, String patientUuid) {
+<span class="nc" id="L149">        PatientService patientService = Context.getPatientService();</span>
+<span class="nc" id="L150">        Patient patient = patientService.getPatientByUuid(patientUuid);</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">        if (patient == null) {</span>
+<span class="nc" id="L152">            return new EmptySearchResult();</span>
+        } else {
+<span class="nc" id="L154">            List patientPrograms = Context.getService(BahmniProgramWorkflowService.class).getPatientPrograms(patient, (Program) null, (Date) null, (Date) null, (Date) null, (Date) null, context.getIncludeAll());</span>
+<span class="nc" id="L155">            return new NeedsPaging(patientPrograms, context);</span>
+        }
+    }
+
+    private PageableResult searchByProgramUuid(RequestContext context, String patientProgramUuid) {
+<span class="nc" id="L160">        PatientProgram byUniqueId = getByUniqueId(patientProgramUuid);</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">        if (byUniqueId == null) {</span>
+<span class="nc" id="L162">            return new EmptySearchResult();</span>
+        } else {
+<span class="nc" id="L164">            return new AlreadyPaged&lt;&gt;(context, Collections.singletonList(byUniqueId), false);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

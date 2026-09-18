@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniAddressHierarchyController.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.controller</a> &gt; <span class="el_source">BahmniAddressHierarchyController.java</span></div><h1>BahmniAddressHierarchyController.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.controller;
+
+import org.bahmni.module.bahmnicore.model.BahmniAddressHierarchyEntry;
+import org.bahmni.module.bahmnicore.service.BahmniAddressHierarchyService;
+import org.openmrs.module.webservices.rest.web.RestConstants;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import java.util.Arrays;
+import java.util.List;
+
+@Controller
+@RequestMapping(value = &quot;/rest/&quot; + RestConstants.VERSION_1)
+public class BahmniAddressHierarchyController {
+
+    private BahmniAddressHierarchyService bahmniAddressHierarchyService;
+
+    @Autowired
+<span class="fc" id="L24">    public BahmniAddressHierarchyController(BahmniAddressHierarchyService bahmniAddressHierarchyService) {</span>
+<span class="fc" id="L25">        this.bahmniAddressHierarchyService = bahmniAddressHierarchyService;</span>
+<span class="fc" id="L26">    }</span>
+
+    @RequestMapping(method = RequestMethod.GET, value = &quot;/addressHierarchy/{uuid}&quot;)
+    @ResponseBody
+    public BahmniAddressHierarchyEntry get(@PathVariable(&quot;uuid&quot;) String uuid) {
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        if (uuid == null) {</span>
+<span class="fc" id="L32">            return null;</span>
+        }
+<span class="fc" id="L34">        BahmniAddressHierarchyEntry bahmniAddressHierarchyEntry = null;</span>
+<span class="fc" id="L35">        List&lt;BahmniAddressHierarchyEntry&gt;  addressHierarchyEntries = bahmniAddressHierarchyService.getAddressHierarchyEntriesByUuid(Arrays.asList(uuid));</span>
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if(!addressHierarchyEntries.isEmpty()){</span>
+<span class="fc" id="L37">            bahmniAddressHierarchyEntry = addressHierarchyEntries.get(0);</span>
+        }
+<span class="fc" id="L39">        return bahmniAddressHierarchyEntry;</span>
+    }
+
+    @RequestMapping(method = RequestMethod.GET, value = &quot;/addressHierarchy&quot;)
+    @ResponseBody
+    public List&lt;BahmniAddressHierarchyEntry&gt; getAddressHierarchyEntriesByUuid(@RequestParam(value = &quot;uuids&quot;, required = true) List&lt;String&gt; uuids) {
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        if (uuids.isEmpty()) {</span>
+<span class="nc" id="L46">            return null;</span>
+        }
+<span class="nc" id="L48">        return bahmniAddressHierarchyService.getAddressHierarchyEntriesByUuid(uuids);</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>RelationshipPersister.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.csv.persister</a> &gt; <span class="el_source">RelationshipPersister.java</span></div><h1>RelationshipPersister.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.csv.persister;
+
+import org.apache.commons.lang.StringUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.bahmni.csv.EntityPersister;
+import org.bahmni.csv.Messages;
+import org.bahmni.module.admin.csv.models.RelationshipRow;
+import org.bahmni.module.admin.csv.service.CSVRelationshipService;
+import org.bahmni.module.admin.csv.utils.CSVUtils;
+import org.bahmni.module.bahmnicommons.api.service.BahmniPatientService;
+import org.openmrs.api.AdministrationService;
+import org.openmrs.api.PersonService;
+import org.openmrs.api.ProviderService;
+import org.openmrs.api.context.Context;
+import org.openmrs.api.context.UserContext;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+
+import java.text.ParseException;
+
+@Component
+<span class="fc" id="L24">public class RelationshipPersister implements EntityPersister&lt;RelationshipRow&gt; {</span>
+
+    @Autowired
+    private BahmniPatientService patientService;
+
+    @Autowired
+    private ProviderService providerService;
+
+    @Autowired
+    private PersonService personService;
+
+    @Autowired
+    @Qualifier(&quot;adminService&quot;)
+    private AdministrationService administrationService;
+
+<span class="fc" id="L39">    private static final Logger log = LogManager.getLogger(RelationshipPersister.class);</span>
+    private UserContext userContext;
+
+    public void init(UserContext userContext) {
+<span class="nc" id="L43">        this.userContext = userContext;</span>
+<span class="nc" id="L44">    }</span>
+
+    @Override
+    public Messages validate(RelationshipRow relationshipRow) {
+<span class="fc" id="L48">        return new Messages();</span>
+    }
+
+    void validateRow(RelationshipRow relationshipRow){
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (StringUtils.isEmpty(relationshipRow.getPatientIdentifier())) {</span>
+<span class="fc" id="L53">            throw new RuntimeException(&quot;Patient unique identifier not specified.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L56" title="1 of 4 branches missed.">        if (StringUtils.isEmpty(relationshipRow.getPatientRelationIdentifier()) &amp;&amp; StringUtils.isEmpty(relationshipRow.getProviderName())) {</span>
+<span class="fc" id="L57">            throw new RuntimeException(&quot;Both Provider Name and Relation Identifier cannot be null.&quot;);</span>
+        }
+
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (StringUtils.isEmpty(relationshipRow.getRelationshipType())) {</span>
+<span class="fc" id="L61">            throw new RuntimeException(&quot;Relationship type is not specified.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L64" title="2 of 4 branches missed.">        if ((!StringUtils.isEmpty(relationshipRow.getStartDate()) &amp;&amp; !StringUtils.isEmpty(relationshipRow.getEndDate()))) {</span>
+            try {
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">                if (CSVUtils.getDateFromString(relationshipRow.getStartDate()).after(CSVUtils.getDateFromString(relationshipRow.getEndDate()))){</span>
+<span class="fc" id="L67">                    throw new RuntimeException(&quot;Start date should be before end date.&quot;);</span>
+                }
+<span class="nc" id="L69">            } catch (ParseException e) {</span>
+<span class="nc" id="L70">                throw new RuntimeException(&quot;Could not parse provided dates. Please provide date in format yyyy-mm-dd&quot;);</span>
+<span class="nc" id="L71">            }</span>
+        }
+<span class="nc" id="L73">    }</span>
+
+    @Override
+    public Messages persist(RelationshipRow relationshipRow) {
+        try {
+<span class="nc" id="L78">            Context.openSession();</span>
+<span class="nc" id="L79">            Context.setUserContext(userContext);</span>
+<span class="nc" id="L80">            validateRow(relationshipRow);</span>
+<span class="nc" id="L81">            new CSVRelationshipService(patientService, personService, providerService, administrationService).save(relationshipRow);</span>
+
+<span class="nc" id="L83">            return new Messages();</span>
+<span class="nc" id="L84">        } catch (Throwable e) {</span>
+<span class="nc" id="L85">            log.error(e.getMessage(), e);</span>
+<span class="nc" id="L86">            Context.clearSession();</span>
+<span class="nc" id="L87">            return new Messages(e);</span>
+        } finally {
+<span class="nc" id="L89">            Context.flushSession();</span>
+<span class="nc" id="L90">            Context.closeSession();</span>
+<span class="nc" id="L91">        }</span>
+
+    }
+
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

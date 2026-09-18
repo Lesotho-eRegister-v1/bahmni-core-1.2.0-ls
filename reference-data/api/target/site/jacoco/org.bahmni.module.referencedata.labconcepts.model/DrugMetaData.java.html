@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>DrugMetaData.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reference Data API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.referencedata.labconcepts.model</a> &gt; <span class="el_source">DrugMetaData.java</span></div><h1>DrugMetaData.java</h1><pre class="source lang-java linenums">package org.bahmni.module.referencedata.labconcepts.model;
+
+import org.openmrs.Concept;
+import org.openmrs.ConceptClass;
+import org.openmrs.Drug;
+
+public class DrugMetaData {
+    private Concept drugConcept;
+    private Concept dosageForm;
+    private ConceptClass drugConceptClass;
+    private Drug existingDrug;
+<span class="nc" id="L12">    public DrugMetaData() {</span>
+<span class="nc" id="L13">    }</span>
+
+<span class="fc" id="L15">    public DrugMetaData(Drug existingDrug, Concept drugConcept, Concept dosageFormConcept, ConceptClass drugConceptClass) {</span>
+<span class="fc" id="L16">        this.existingDrug = existingDrug;</span>
+<span class="fc" id="L17">        this.drugConcept = drugConcept;</span>
+<span class="fc" id="L18">        this.dosageForm = dosageFormConcept;</span>
+<span class="fc" id="L19">        this.drugConceptClass = drugConceptClass;</span>
+<span class="fc" id="L20">    }</span>
+
+    public Concept getDrugConcept() {
+<span class="fc" id="L23">        return drugConcept;</span>
+    }
+
+    public void setDrugConcept(Concept drugConcept) {
+<span class="nc" id="L27">        this.drugConcept = drugConcept;</span>
+<span class="nc" id="L28">    }</span>
+
+    public Concept getDosageForm() {
+<span class="fc" id="L31">        return dosageForm;</span>
+    }
+
+    public void setDosageForm(Concept dosageForm) {
+<span class="nc" id="L35">        this.dosageForm = dosageForm;</span>
+<span class="nc" id="L36">    }</span>
+
+    public ConceptClass getDrugConceptClass() {
+<span class="nc" id="L39">        return drugConceptClass;</span>
+    }
+
+    public void setDrugConceptClass(ConceptClass drugConceptClass) {
+<span class="nc" id="L43">        this.drugConceptClass = drugConceptClass;</span>
+<span class="nc" id="L44">    }</span>
+
+    public Drug getExistingDrug() {
+<span class="fc" id="L47">        return existingDrug;</span>
+    }
+
+    public void setExistingDrug(Drug existingDrug) {
+<span class="nc" id="L51">        this.existingDrug = existingDrug;</span>
+<span class="nc" id="L52">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

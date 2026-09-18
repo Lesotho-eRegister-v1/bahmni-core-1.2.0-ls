@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniPatient.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.model</a> &gt; <span class="el_source">BahmniPatient.java</span></div><h1>BahmniPatient.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.model;
+
+import org.apache.commons.lang.StringUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.openmrs.module.webservices.rest.SimpleObject;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+
+public class BahmniPatient {
+	private Date birthdate;
+	private Age age;
+	private String centerName;
+	private String identifier;
+<span class="fc" id="L20">	private List&lt;BahmniPersonAttribute&gt; attributes = new ArrayList&lt;BahmniPersonAttribute&gt;();</span>
+<span class="fc" id="L21">	private List&lt;BahmniAddress&gt; addresses = new ArrayList&lt;BahmniAddress&gt;();</span>
+<span class="fc" id="L22">	private List&lt;BahmniName&gt; names = new ArrayList&lt;BahmniName&gt;();</span>
+	private String gender;
+    private String image;
+    private String uuid;
+    private String balance;
+    private Date personDateCreated;
+<span class="fc" id="L28">    private static Logger logger = LogManager.getLogger(BahmniPatient.class);</span>
+
+<span class="fc" id="L30">    public BahmniPatient() {</span>
+<span class="fc" id="L31">    }</span>
+
+<span class="fc" id="L33">    public BahmniPatient(SimpleObject post) throws ParseException {</span>
+<span class="fc" id="L34">		SimpleObjectExtractor extractor = new SimpleObjectExtractor(post);</span>
+<span class="fc" id="L35">        balance = extractor.extract(&quot;balance&quot;);</span>
+<span class="fc" id="L36">		age = Age.fromHash(extractor.&lt;LinkedHashMap&gt;extract(&quot;age&quot;));</span>
+<span class="fc" id="L37">		identifier = extractor.extract(&quot;identifier&quot;);</span>
+<span class="fc" id="L38">		image = extractor.extract(&quot;image&quot;);</span>
+<span class="fc" id="L39">		gender = extractor.extract(&quot;gender&quot;);</span>
+<span class="fc" id="L40">		centerName = extractor.extract(&quot;centerID&quot;);</span>
+
+<span class="fc" id="L42">        extractRegistrationDate(extractor);</span>
+<span class="fc" id="L43">        extractBirthdate(extractor);</span>
+
+<span class="fc" id="L45">        List&lt;LinkedHashMap&gt; nameList = extractor.extract(&quot;names&quot;);</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">		for (LinkedHashMap name : nameList) {</span>
+<span class="fc" id="L47">			names.add(new BahmniName(name));</span>
+<span class="fc" id="L48">		}</span>
+		
+<span class="fc" id="L50">		List&lt;LinkedHashMap&gt; addressList = extractor.extract(&quot;addresses&quot;);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">		for (LinkedHashMap address : addressList) {</span>
+<span class="fc" id="L52">			addresses.add(new BahmniAddress(address));</span>
+<span class="fc" id="L53">		}</span>
+		
+<span class="fc" id="L55">		List&lt;LinkedHashMap&gt; attributeList = extractor.extract(&quot;attributes&quot;);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">		for (LinkedHashMap attribute : attributeList) {</span>
+<span class="fc" id="L57">			attributes.add(new BahmniPersonAttribute(attribute));</span>
+<span class="fc" id="L58">		}</span>
+<span class="fc" id="L59">	}</span>
+
+    private void extractBirthdate(SimpleObjectExtractor extractor) {
+        try {
+<span class="fc" id="L63">            birthdate = new SimpleDateFormat(&quot;dd-MM-yyyy&quot;).parse(extractor.&lt;String&gt; extract(&quot;birthdate&quot;));</span>
+        }
+<span class="nc" id="L65">        catch (Exception e) {</span>
+<span class="nc" id="L66">            logger.warn(e);</span>
+<span class="fc" id="L67">        }</span>
+<span class="fc" id="L68">    }</span>
+
+    private void extractRegistrationDate(SimpleObjectExtractor extractor) {
+        try {
+<span class="fc" id="L72">            personDateCreated = new SimpleDateFormat(&quot;dd-MM-yyyy&quot;).parse(extractor.&lt;String&gt;extract(&quot;dateOfRegistration&quot;));</span>
+        }
+<span class="nc" id="L74">        catch (Exception e) {</span>
+<span class="nc" id="L75">            logger.warn(e);</span>
+<span class="fc" id="L76">        }</span>
+<span class="fc" id="L77">    }</span>
+
+    public Date getBirthdate() {
+<span class="fc" id="L80">		return birthdate;</span>
+	}
+	
+	public Age getAge() {
+<span class="fc" id="L84">		return age;</span>
+	}
+	
+	public List&lt;BahmniAddress&gt; getAddresses() {
+<span class="fc" id="L88">		return addresses;</span>
+	}
+	
+	public List&lt;BahmniName&gt; getNames() {
+<span class="fc" id="L92">		return names;</span>
+	}
+	
+	public String getIdentifier() {
+<span class="fc" id="L96">		return identifier;</span>
+	}
+	
+	public String getCenterName() {
+<span class="fc" id="L100">		return centerName;</span>
+	}
+	
+	public List&lt;BahmniPersonAttribute&gt; getAttributes() {
+<span class="fc" id="L104">		return attributes;</span>
+	}
+	
+	public String getGender() {
+<span class="fc" id="L108">		return gender;</span>
+	}
+
+    public String getImage() {
+<span class="nc" id="L112">        return image;</span>
+    }
+
+    public String getUuid() {
+<span class="nc" id="L116">        return uuid;</span>
+    }
+
+    public void setUuid(String uuid) {
+<span class="nc" id="L120">        this.uuid = uuid;</span>
+<span class="nc" id="L121">    }</span>
+
+    public double getBalance() {
+<span class="pc bpc" id="L124" title="2 of 4 branches missed.">        return (balance == null || StringUtils.isEmpty(balance)) ? Double.NaN : Double.parseDouble(balance);</span>
+    }
+
+    public String getFullName() {
+<span class="nc" id="L128">        return names.get(0).getFullName();</span>
+    }
+
+    public String getPatientName() {
+<span class="nc" id="L132">        BahmniName patientName = getNames().get(0);</span>
+<span class="nc" id="L133">        return patientName.getGivenName() + &quot; &quot; + patientName.getFamilyName();</span>
+    }
+
+    public boolean hasBalance() {
+<span class="nc bnc" id="L137" title="All 4 branches missed.">        return !Double.isNaN(getBalance()) &amp;&amp; getBalance() &gt; 0;</span>
+    }
+
+    public void setBalance(String balance) {
+<span class="nc" id="L141">        this.balance = balance;</span>
+<span class="nc" id="L142">    }</span>
+
+    public Date getPersonDateCreated() {
+<span class="fc" id="L145">        return personDateCreated;</span>
+    }
+
+    public void setPersonDateCreated(Date personDateCreated) {
+<span class="nc" id="L149">        this.personDateCreated = personDateCreated;</span>
+<span class="nc" id="L150">    }</span>
+
+    public void setGender(String gender) {
+<span class="nc" id="L153">        this.gender = gender;</span>
+<span class="nc" id="L154">    }</span>
+
+    public void addName(BahmniName bahmniName) {
+<span class="fc" id="L157">        names.add(bahmniName);</span>
+<span class="fc" id="L158">    }</span>
+
+    public void addAttribute(BahmniPersonAttribute bahmniPersonAttribute) {
+<span class="fc" id="L161">        attributes.add(bahmniPersonAttribute);</span>
+<span class="fc" id="L162">    }</span>
+
+    public void addAddress(BahmniAddress bahmniAddress) {
+<span class="fc" id="L165">        addresses.add(bahmniAddress);</span>
+<span class="fc" id="L166">    }</span>
+
+    public void setIdentifier(String identifier) {
+<span class="fc" id="L169">        this.identifier = identifier;</span>
+<span class="fc" id="L170">    }</span>
+
+    public void setCenter(String center) {
+<span class="nc" id="L173">        this.centerName = center;</span>
+<span class="nc" id="L174">    }</span>
+
+    public void setAge(Age age) {
+<span class="fc" id="L177">        this.age = age;</span>
+<span class="fc" id="L178">    }</span>
+
+    public void setBirthDate(Date birthDate) {
+<span class="fc" id="L181">        this.birthdate = birthDate;</span>
+<span class="fc" id="L182">    }</span>
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

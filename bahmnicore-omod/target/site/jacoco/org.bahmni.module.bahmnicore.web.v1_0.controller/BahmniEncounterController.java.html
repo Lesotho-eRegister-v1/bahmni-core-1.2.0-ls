@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniEncounterController.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.controller</a> &gt; <span class="el_source">BahmniEncounterController.java</span></div><h1>BahmniEncounterController.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.controller;
+
+import org.apache.log4j.LogManager;
+import org.apache.log4j.Logger;
+import org.bahmni.module.bahmnicore.web.v1_0.VisitClosedException;
+import org.joda.time.DateTime;
+import org.openmrs.Encounter;
+import org.openmrs.Location;
+import org.openmrs.Visit;
+import org.openmrs.api.EncounterService;
+import org.openmrs.api.LocationService;
+import org.openmrs.api.OrderEntryException;
+import org.openmrs.api.PatientService;
+import org.openmrs.api.ProviderService;
+import org.openmrs.module.appointments.model.Appointment;
+import org.openmrs.module.appointments.model.AppointmentKind;
+import org.openmrs.module.appointments.model.AppointmentServiceDefinition;
+import org.openmrs.module.appointments.model.AppointmentServiceType;
+import org.openmrs.module.appointments.service.AppointmentServiceDefinitionService;
+import org.openmrs.module.appointments.service.AppointmentsService;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniEncounterSearchParameters;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniEncounterTransaction;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.bahmniemrapi.encountertransaction.mapper.BahmniEncounterTransactionMapper;
+import org.openmrs.module.bahmniemrapi.encountertransaction.service.BahmniEncounterTransactionService;
+import org.openmrs.module.emrapi.encounter.EmrEncounterService;
+import org.openmrs.module.emrapi.encounter.EncounterTransactionMapper;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.openmrs.module.webservices.rest.web.RestConstants;
+import org.openmrs.module.webservices.rest.web.v1_0.controller.BaseRestController;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.text.DateFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.bahmni.module.bahmnicore.util.MiscUtils.getFollowUpDateObservation;
+import static org.bahmni.module.bahmnicore.util.MiscUtils.setUuidsForObservations;
+
+@Controller
+@RequestMapping(value = &quot;/rest/&quot; + RestConstants.VERSION_1 + &quot;/bahmnicore/bahmniencounter&quot;)
+public class BahmniEncounterController extends BaseRestController {
+    private EncounterService encounterService;
+    private EmrEncounterService emrEncounterService;
+    private EncounterTransactionMapper encounterTransactionMapper;
+    private BahmniEncounterTransactionService bahmniEncounterTransactionService;
+    private BahmniEncounterTransactionMapper bahmniEncounterTransactionMapper;
+<span class="fc" id="L60">    private static Logger logger = LogManager.getLogger(BahmniEncounterController.class);</span>
+
+    private static final String DATE_PATTERN = &quot;yyyy-MM-dd&quot;;
+
+    @Autowired(required = false)
+    LocationService locationService;
+
+    @Autowired(required = false)
+    ProviderService providerService;
+
+    @Autowired(required = false)
+    PatientService patientService;
+
+    // Optional so the controller still loads where the appointments module is absent (e.g. integration tests)
+    @Autowired(required = false)
+    AppointmentServiceDefinitionService appointmentServiceDefinitionService;
+
+    @Autowired(required = false)
+    AppointmentsService appointmentsService;
+
+<span class="nc" id="L80">    public BahmniEncounterController() {</span>
+<span class="nc" id="L81">    }</span>
+
+    @Autowired
+    public BahmniEncounterController(EncounterService encounterService,
+                                     EmrEncounterService emrEncounterService, EncounterTransactionMapper encounterTransactionMapper,
+                                     BahmniEncounterTransactionService bahmniEncounterTransactionService,
+<span class="fc" id="L87">                                     BahmniEncounterTransactionMapper bahmniEncounterTransactionMapper) {</span>
+<span class="fc" id="L88">        this.encounterService = encounterService;</span>
+<span class="fc" id="L89">        this.emrEncounterService = emrEncounterService;</span>
+<span class="fc" id="L90">        this.encounterTransactionMapper = encounterTransactionMapper;</span>
+<span class="fc" id="L91">        this.bahmniEncounterTransactionService = bahmniEncounterTransactionService;</span>
+<span class="fc" id="L92">        this.bahmniEncounterTransactionMapper = bahmniEncounterTransactionMapper;</span>
+<span class="fc" id="L93">    }</span>
+
+    @RequestMapping(method = RequestMethod.GET, value = &quot;/{uuid}&quot;)
+    @ResponseBody
+    public BahmniEncounterTransaction get(@PathVariable(&quot;uuid&quot;) String uuid, @RequestParam(value = &quot;includeAll&quot;, required = false) Boolean includeAll) {
+<span class="nc" id="L98">        EncounterTransaction encounterTransaction = emrEncounterService.getEncounterTransaction(uuid, includeAll);</span>
+<span class="nc" id="L99">        return bahmniEncounterTransactionMapper.map(encounterTransaction, includeAll);</span>
+    }
+
+    @RequestMapping(method = RequestMethod.POST, value = &quot;/find&quot;)
+    @ResponseBody
+    public BahmniEncounterTransaction find(@RequestBody BahmniEncounterSearchParameters encounterSearchParameters) {
+<span class="fc" id="L105">        EncounterTransaction encounterTransaction = bahmniEncounterTransactionService.find(encounterSearchParameters);</span>
+
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (encounterTransaction != null) {</span>
+<span class="fc" id="L108">            return bahmniEncounterTransactionMapper.map(encounterTransaction, encounterSearchParameters.getIncludeAll());</span>
+        } else {
+<span class="fc" id="L110">            return bahmniEncounterTransactionMapper.map(new EncounterTransaction(), false);</span>
+        }
+    }
+
+    @RequestMapping(method = RequestMethod.DELETE, value = &quot;/{uuid}&quot;)
+    @ResponseBody
+    public void delete(@PathVariable(&quot;uuid&quot;) String uuid, @RequestParam(value = &quot;reason&quot;, defaultValue = &quot;web service call&quot;) String reason){
+<span class="fc" id="L117">        String errorMessage = &quot;Visit for this patient is closed. You cannot do an 'Undo Discharge' for the patient.&quot;;</span>
+<span class="fc" id="L118">        Visit visit = encounterService.getEncounterByUuid(uuid).getVisit();</span>
+<span class="fc" id="L119">        Date stopDate = visit.getStopDatetime();</span>
+<span class="pc bpc" id="L120" title="2 of 4 branches missed.">        if(stopDate != null &amp;&amp; stopDate.before(new Date())){</span>
+<span class="fc" id="L121">            throw new VisitClosedException(errorMessage);</span>
+        }
+        else{
+<span class="nc" id="L124">            BahmniEncounterTransaction bahmniEncounterTransaction = get(uuid,false);</span>
+<span class="nc" id="L125">            bahmniEncounterTransaction.setReason(reason);</span>
+<span class="nc" id="L126">            bahmniEncounterTransactionService.delete(bahmniEncounterTransaction);</span>
+        }
+<span class="nc" id="L128">    }</span>
+
+    @RequestMapping(method = RequestMethod.POST)
+    @ResponseBody
+    @Transactional
+    public BahmniEncounterTransaction update(@RequestBody BahmniEncounterTransaction bahmniEncounterTransaction) {
+<span class="nc" id="L134">        setUuidsForObservations(bahmniEncounterTransaction.getObservations());</span>
+
+<span class="nc" id="L136">        BahmniObservation artFollowUpObservation = getFollowUpDateObservation(</span>
+<span class="nc" id="L137">                bahmniEncounterTransaction.getObservations());</span>
+
+<span class="nc bnc" id="L139" title="All 6 branches missed.">        if (artFollowUpObservation != null &amp;&amp; appointmentsService != null &amp;&amp; appointmentServiceDefinitionService != null) {</span>
+<span class="nc" id="L140">            createAppointmentForARTPatient(artFollowUpObservation, bahmniEncounterTransaction);</span>
+        }
+<span class="nc" id="L142">        return bahmniEncounterTransactionService.save(bahmniEncounterTransaction);</span>
+    }
+
+    public BahmniEncounterTransaction get(String encounterUuid) {
+<span class="nc" id="L146">        Encounter encounter = encounterService.getEncounterByUuid(encounterUuid);</span>
+<span class="nc" id="L147">        boolean includeAll = false;</span>
+<span class="nc" id="L148">        EncounterTransaction encounterTransaction = encounterTransactionMapper.map(encounter, includeAll);</span>
+<span class="nc" id="L149">        return bahmniEncounterTransactionMapper.map(encounterTransaction, includeAll);</span>
+    }
+    @ExceptionHandler(OrderEntryException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity&lt;Object&gt; handleOrderEntryException(OrderEntryException ex) {
+<span class="fc" id="L154">        Map&lt;String, String&gt; errorBody = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L155">        errorBody.put(&quot;message&quot;, &quot;[&quot; + ex.getMessage() + &quot;]&quot;);</span>
+<span class="fc" id="L156">        Map&lt;String, Object&gt; responseBody = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L157">        responseBody.put(&quot;error&quot;, errorBody);</span>
+<span class="fc" id="L158">        logger.warn(&quot;OrderEntryException: &quot; + ex.getMessage());</span>
+<span class="fc" id="L159">        return new ResponseEntity&lt;Object&gt;(responseBody, HttpStatus.BAD_REQUEST);</span>
+    }
+
+    private AppointmentServiceType getServiceTypeByUuid(Set&lt;AppointmentServiceType&gt; serviceTypes, String serviceTypeUuid) {
+<span class="nc" id="L163">        return serviceTypes.stream()</span>
+<span class="nc" id="L164">                .filter(avb -&gt; avb.getUuid().equals(serviceTypeUuid)).findAny().get();</span>
+    }
+
+    private void createAppointmentForARTPatient(BahmniObservation bahmniObs, BahmniEncounterTransaction bahmniEncounterTransaction) {
+<span class="nc" id="L168">        DateFormat dateFormat = new SimpleDateFormat(DATE_PATTERN);</span>
+        Date startDate;
+        Date endDate;
+
+<span class="nc bnc" id="L172" title="All 2 branches missed.">        if (bahmniObs != null) {</span>
+            // The current encounter has a follow up date
+            try {
+<span class="nc" id="L175">                startDate = dateFormat.parse(bahmniObs.getValueAsString());</span>
+<span class="nc" id="L176">                endDate = dateFormat.parse(bahmniObs.getValueAsString());</span>
+
+<span class="nc" id="L178">                Appointment appointment = new Appointment();</span>
+
+                // Get the current location
+<span class="nc" id="L181">                Location location = locationService.getLocationByUuid(bahmniEncounterTransaction.getLocationUuid());</span>
+
+                // For a particular patient
+<span class="nc" id="L184">                appointment.setPatient(patientService.getPatientByUuid(bahmniEncounterTransaction.getPatientUuid()));</span>
+
+                AppointmentServiceDefinition appointmentService;
+
+                AppointmentServiceType appointmentServiceType;
+
+<span class="nc bnc" id="L190" title="All 2 branches missed.">                if (location.getName().toUpperCase().contains(&quot;ART&quot;)) {</span>
+                    // ART Clinic
+<span class="nc" id="L192">                    appointmentService = appointmentServiceDefinitionService</span>
+<span class="nc" id="L193">                            .getAppointmentServiceByUuid(&quot;0c8dfd62-776a-4ddd-bcee-f2570c0721fa&quot;);</span>
+
+<span class="nc" id="L195">                    appointmentServiceType = getServiceTypeByUuid(appointmentService.getServiceTypes(true)</span>
+                            , &quot;257dcd02-e539-46fb-b61c-b23e413935c2&quot;);
+
+<span class="nc bnc" id="L198" title="All 2 branches missed.">                } else if (location.getName().toUpperCase().contains(&quot;MCH&quot;)) {</span>
+                    // MCH Clinic
+<span class="nc" id="L200">                    appointmentService = appointmentServiceDefinitionService</span>
+<span class="nc" id="L201">                            .getAppointmentServiceByUuid(&quot;e3d08a87-3e42-42cd-bf71-5e685b34e4a4&quot;);</span>
+
+<span class="nc" id="L203">                    appointmentServiceType = getServiceTypeByUuid(appointmentService.getServiceTypes(true)</span>
+                            , &quot;e142a2be-c4f3-4ac7-8a9a-2f49e139530c&quot;);
+
+<span class="nc bnc" id="L206" title="All 2 branches missed.">                } else if (location.getName().toUpperCase().contains(&quot;ADOLESCENT&quot;)) {</span>
+                    // ADOLESCENT Clinic
+<span class="nc" id="L208">                    appointmentService = appointmentServiceDefinitionService</span>
+<span class="nc" id="L209">                            .getAppointmentServiceByUuid(&quot;0e971f65-1ad2-4a5f-aee0-9126b4342ee3&quot;);</span>
+
+<span class="nc" id="L211">                    appointmentServiceType = getServiceTypeByUuid(appointmentService.getServiceTypes(true)</span>
+                            , &quot;3a92aaa1-5d62-412b-8787-5144ff414ba4&quot;);
+                } else {
+                    // ART Clinic
+<span class="nc" id="L215">                    appointmentService = appointmentServiceDefinitionService</span>
+<span class="nc" id="L216">                            .getAppointmentServiceByUuid(&quot;0c8dfd62-776a-4ddd-bcee-f2570c0721fa&quot;);</span>
+
+<span class="nc" id="L218">                    appointmentServiceType = getServiceTypeByUuid(appointmentService.getServiceTypes(true)</span>
+                            , &quot;257dcd02-e539-46fb-b61c-b23e413935c2&quot;);
+                }
+
+                // Set the appointment service type
+<span class="nc" id="L223">                appointment.setServiceType(appointmentServiceType);</span>
+
+                // Set the appointment Location
+<span class="nc" id="L226">                appointment.setLocation(location);</span>
+
+<span class="nc bnc" id="L228" title="All 2 branches missed.">                if (bahmniEncounterTransaction.getEncounterUuid() == null) {</span>
+                    // New encounter, first time an HIV Intake or Follow up is saved
+<span class="nc" id="L230">                    appointment.setService(appointmentService);</span>
+
+<span class="nc bnc" id="L232" title="All 2 branches missed.">                    if (!bahmniEncounterTransaction.getProviders().isEmpty()) {</span>
+<span class="nc" id="L233">                        appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction</span>
+<span class="nc" id="L234">                                .getProviders().iterator().next().getUuid()));</span>
+                    }
+
+<span class="nc" id="L237">                    appointment.setStartDateTime(startDate);</span>
+<span class="nc" id="L238">                    appointment.setEndDateTime(endDate);</span>
+<span class="nc" id="L239">                    appointment.setAppointmentKind(AppointmentKind.valueOf(&quot;Scheduled&quot;));</span>
+<span class="nc" id="L240">                    appointment.setComments(&quot;&quot;);</span>
+
+<span class="nc" id="L242">                    appointmentsService.validateAndSave(appointment);</span>
+
+<span class="nc bnc" id="L244" title="All 2 branches missed.">                } else if (bahmniEncounterTransaction.getEncounterUuid() != null) {</span>
+<span class="nc" id="L245">                    if (new DateTime(bahmniEncounterTransaction.getEncounterDateTime()).toDateMidnight()</span>
+<span class="nc bnc" id="L246" title="All 2 branches missed.">                            .equals(new DateTime(new Date()).toDateMidnight())) {</span>
+
+                        // Search for the appointment using the parameters, patient, service type and location
+<span class="nc" id="L249">                        List&lt;Appointment&gt; foundAppointments = appointmentsService.search(appointment);</span>
+
+<span class="nc bnc" id="L251" title="All 2 branches missed.">                        if (foundAppointments.iterator().hasNext()) {</span>
+                            // Can only have one and only one future appointment for the patient
+                            // Sort the list in descending order first
+<span class="nc" id="L254">                            List&lt;Appointment&gt; sortedAppointments = foundAppointments.stream()</span>
+<span class="nc" id="L255">                                    .sorted(Comparator.comparing(Appointment::getStartDateTime).reversed())</span>
+<span class="nc" id="L256">                                    .collect(Collectors.toList());</span>
+
+<span class="nc" id="L258">                            Appointment searchedAppointment = sortedAppointments.iterator().next();</span>
+
+                            // Check to see if the Follow Up date is in the future compared to today's date, only update
+                            // an appointment in the future
+<span class="nc" id="L262">                            if (new DateTime(searchedAppointment.getEndDateTime()).toDateMidnight()</span>
+<span class="nc bnc" id="L263" title="All 2 branches missed.">                                    .isAfter(new DateTime(new Date()).toDateMidnight())) {</span>
+                                // Update/Edit appointment with the new Follow up date if set in the future for the patient
+                                // , in same location, for same service
+<span class="nc" id="L266">                                searchedAppointment.setStartDateTime(startDate);</span>
+<span class="nc" id="L267">                                searchedAppointment.setEndDateTime(endDate);</span>
+<span class="nc" id="L268">                                appointmentsService.validateAndSave(searchedAppointment);</span>
+                            } else {
+                                // Create a new future appointment for patient, for service in location
+<span class="nc" id="L271">                                appointment.setService(appointmentService);</span>
+
+<span class="nc bnc" id="L273" title="All 2 branches missed.">                                if (!bahmniEncounterTransaction.getProviders().isEmpty()) {</span>
+<span class="nc" id="L274">                                    appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction</span>
+<span class="nc" id="L275">                                            .getProviders().iterator().next().getUuid()));</span>
+                                }
+
+<span class="nc" id="L278">                                appointment.setStartDateTime(startDate);</span>
+<span class="nc" id="L279">                                appointment.setEndDateTime(endDate);</span>
+<span class="nc" id="L280">                                appointment.setAppointmentKind(AppointmentKind.valueOf(&quot;Scheduled&quot;));</span>
+<span class="nc" id="L281">                                appointment.setComments(&quot;&quot;);</span>
+
+<span class="nc" id="L283">                                appointmentsService.validateAndSave(appointment);</span>
+                            }
+<span class="nc" id="L285">                        } else {</span>
+                            // New encounter, first time an HIV Intake or Follow up is saved
+<span class="nc" id="L287">                            appointment.setService(appointmentService);</span>
+
+<span class="nc bnc" id="L289" title="All 2 branches missed.">                            if (!bahmniEncounterTransaction.getProviders().isEmpty()) {</span>
+<span class="nc" id="L290">                                appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction</span>
+<span class="nc" id="L291">                                        .getProviders().iterator().next().getUuid()));</span>
+                            }
+
+<span class="nc" id="L294">                            appointment.setStartDateTime(startDate);</span>
+<span class="nc" id="L295">                            appointment.setEndDateTime(endDate);</span>
+<span class="nc" id="L296">                            appointment.setAppointmentKind(AppointmentKind.valueOf(&quot;Scheduled&quot;));</span>
+<span class="nc" id="L297">                            appointment.setComments(&quot;&quot;);</span>
+
+<span class="nc" id="L299">                            appointmentsService.validateAndSave(appointment);</span>
+                        }
+<span class="nc" id="L301">                    }</span>
+<span class="nc" id="L302">                } else if (new DateTime(bahmniEncounterTransaction.getEncounterDateTime()).toDateMidnight()</span>
+<span class="nc bnc" id="L303" title="All 2 branches missed.">                        .isBefore(new DateTime(new Date()).toDateMidnight())) {</span>
+                    // Happened before today and has a follow up date, therefore an EDIT of a retrospective visit
+
+                    // Get all appointments in the future compared to the retrospective encounter date
+<span class="nc" id="L307">                    List&lt;Appointment&gt; foundAppointments = appointmentsService.getAllAppointmentsInDateRange(</span>
+<span class="nc" id="L308">                            bahmniEncounterTransaction.getEncounterDateTime(), new Date());</span>
+
+<span class="nc bnc" id="L310" title="All 2 branches missed.">                    if (foundAppointments.iterator().hasNext()) {</span>
+                        // Can only have one and only one future appointment for the patient
+                        // Sort the list in ascending order, smallest date in future compared to retrospective
+                        // encounter date first
+<span class="nc" id="L314">                        List&lt;Appointment&gt; sortedAppointments = foundAppointments.stream()</span>
+<span class="nc" id="L315">                                .sorted(Comparator.comparing(Appointment::getStartDateTime))</span>
+<span class="nc" id="L316">                                .collect(Collectors.toList());</span>
+
+<span class="nc" id="L318">                        Appointment searchedAppointment = sortedAppointments.iterator().next();</span>
+
+                        // Check to see if the Follow Up date is in the future compared to the retrospective
+                        // encounter date, only update the first appointment in the future relative to encounter date
+<span class="nc" id="L322">                        if (new DateTime(searchedAppointment.getEndDateTime()).toDateMidnight()</span>
+<span class="nc bnc" id="L323" title="All 2 branches missed.">                                .isAfter(new DateTime(bahmniEncounterTransaction.getEncounterDateTime())</span>
+<span class="nc" id="L324">                                        .toDateMidnight().plusDays(10))) {</span>
+                            // Update/Edit appointment with the new Follow up date if set in the future for the patient
+                            // , in same location, for same service
+<span class="nc" id="L327">                            searchedAppointment.setStartDateTime(startDate);</span>
+<span class="nc" id="L328">                            searchedAppointment.setEndDateTime(endDate);</span>
+<span class="nc" id="L329">                            appointmentsService.validateAndSave(searchedAppointment);</span>
+                        }
+                    }
+                }
+<span class="nc" id="L333">            } catch (ParseException e) {</span>
+<span class="nc" id="L334">                logger.warn(&quot;Unable to parse follow up date for appointment creation: &quot; + e.getMessage());</span>
+<span class="nc" id="L335">            }</span>
+        }
+<span class="nc" id="L337">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

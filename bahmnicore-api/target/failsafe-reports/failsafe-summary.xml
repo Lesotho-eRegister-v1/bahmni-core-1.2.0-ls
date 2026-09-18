@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<failsafe-summary result="255" timeout="false">
+  <completed>139</completed>
+  <errors>4</errors>
+  <failures>9</failures>
+  <skipped>5</skipped>
+  <failureMessage/>
+</failsafe-summary>

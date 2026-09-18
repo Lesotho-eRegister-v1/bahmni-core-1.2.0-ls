@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>DoseInstructionMapper.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmnicore-ui</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicoreui.mapper</a> &gt; <span class="el_source">DoseInstructionMapper.java</span></div><h1>DoseInstructionMapper.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicoreui.mapper;
+
+import org.codehaus.jackson.JsonFactory;
+import org.codehaus.jackson.map.ObjectMapper;
+import org.codehaus.jackson.type.TypeReference;
+import org.openmrs.DrugOrder;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+<span class="nc" id="L13">public class DoseInstructionMapper {</span>
+
+    public static String getFrequency(DrugOrder drugOrder) throws IOException {
+<span class="fc bfc" id="L16" title="All 2 branches covered.">        if (drugOrder.getFrequency() == null) {</span>
+<span class="fc" id="L17">            String dosingInstructions = drugOrder.getDosingInstructions();</span>
+<span class="fc" id="L18">            Map&lt;String, Object&gt; instructions = hashMapForJson(dosingInstructions);</span>
+<span class="fc" id="L19">            return concat(&quot;-&quot;, getEmptyIfNull(instructions.get(&quot;morningDose&quot;)),</span>
+<span class="fc" id="L20">                    getEmptyIfNull(instructions.get(&quot;afternoonDose&quot;)),</span>
+<span class="fc" id="L21">                    getEmptyIfNull(instructions.get(&quot;eveningDose&quot;)));</span>
+        }
+<span class="fc" id="L23">        return drugOrder.getFrequency().getName();</span>
+    }
+
+    private static String getEmptyIfNull(Object text) {
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        return text == null ? &quot;&quot; : text.toString();</span>
+    }
+
+    public static Map&lt;String, Object&gt; hashMapForJson(String dosingInstructions) throws IOException {
+<span class="pc bpc" id="L31" title="1 of 4 branches missed.">        if (dosingInstructions == null || dosingInstructions.isEmpty()) {</span>
+<span class="fc" id="L32">            return Collections.EMPTY_MAP;</span>
+        }
+<span class="fc" id="L34">        ObjectMapper objectMapper = new ObjectMapper(new JsonFactory());</span>
+<span class="fc" id="L35">        TypeReference&lt;HashMap&lt;String, Object&gt;&gt; typeRef</span>
+<span class="fc" id="L36">                = new TypeReference&lt;HashMap&lt;String, Object&gt;&gt;() {</span>
+        };
+<span class="fc" id="L38">        return objectMapper.readValue(dosingInstructions, typeRef);</span>
+    }
+
+    public static String concat(String separator, String... values) {
+<span class="fc" id="L42">        StringBuilder stringBuilder = new StringBuilder();</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        for (String value : values) {</span>
+<span class="fc bfc" id="L44" title="All 4 branches covered.">            if (value != null &amp;&amp; !value.isEmpty()) {</span>
+<span class="fc" id="L45">                stringBuilder.append(separator).append(value);</span>
+            }
+        }
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        return stringBuilder.length() &gt; 1 ? stringBuilder.substring(1) : &quot;&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

@@ -1,0 +1,495 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>OrderDaoImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.dao.impl</a> &gt; <span class="el_source">OrderDaoImpl.java</span></div><h1>OrderDaoImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.dao.impl;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.bahmni.module.bahmnicore.contract.orderTemplate.OrderTemplateJson;
+import org.bahmni.module.bahmnicore.dao.ApplicationDataDirectory;
+import org.bahmni.module.bahmnicore.dao.OrderDao;
+import org.codehaus.jackson.map.ObjectMapper;
+import org.hibernate.Criteria;
+import org.hibernate.Query;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+import org.hibernate.criterion.Criterion;
+import org.hibernate.criterion.Disjunction;
+import org.hibernate.criterion.Projections;
+import org.hibernate.criterion.Restrictions;
+import org.openmrs.CareSetting;
+import org.openmrs.Concept;
+import org.openmrs.DrugOrder;
+import org.openmrs.Encounter;
+import org.openmrs.Obs;
+import org.openmrs.Order;
+import org.openmrs.OrderType;
+import org.openmrs.Patient;
+import org.openmrs.Visit;
+import org.openmrs.module.emrapi.CareSettingType;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Component
+public class OrderDaoImpl implements OrderDao {
+    private static final String ORDER_TEMPLATES_DIRECTORY = &quot;ordertemplates&quot;;
+<span class="nc" id="L46">    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();</span>
+<span class="nc" id="L47">    private static final Logger log = LogManager.getLogger(OrderDaoImpl.class);</span>
+
+    private SessionFactory sessionFactory;
+    private ApplicationDataDirectory applicationDataDirectory;
+<span class="nc" id="L51">    private String TEMPLATES_JSON_FILE = &quot;templates.json&quot;;</span>
+<span class="nc" id="L52">    private String FILE_SEPARATOR = &quot;/&quot;;</span>
+
+
+    @Autowired
+<span class="nc" id="L56">    public OrderDaoImpl(SessionFactory sessionFactory) {</span>
+<span class="nc" id="L57">        this.sessionFactory = sessionFactory;</span>
+<span class="nc" id="L58">        this.applicationDataDirectory = new ApplicationDataDirectoryImpl();</span>
+<span class="nc" id="L59">    }</span>
+
+    @Override
+    public List&lt;Order&gt; getCompletedOrdersFrom(List&lt;Order&gt; allOrders) {
+<span class="nc" id="L63">        Criteria criteria = getCurrentSession().createCriteria(Obs.class);</span>
+<span class="nc" id="L64">        criteria.setProjection(Projections.groupProperty(&quot;order&quot;));</span>
+
+<span class="nc" id="L66">        criteria.add(Restrictions.in(&quot;order&quot;, allOrders));</span>
+<span class="nc" id="L67">        return criteria.list();</span>
+    }
+
+    @Override
+    public List&lt;DrugOrder&gt; getPrescribedDrugOrders(Patient patient, Boolean includeActiveVisit, Integer numberOfVisits, Date startDate, Date endDate, Boolean getEffectiveOrdersOnly) {
+<span class="nc" id="L72">        Session currentSession = getCurrentSession();</span>
+<span class="nc" id="L73">        List&lt;Integer&gt; visitWithDrugOrderIds = getVisitIds(getVisitsWithAllOrders(patient, &quot;DrugOrder&quot;, includeActiveVisit, numberOfVisits));</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        if (visitWithDrugOrderIds.isEmpty()) {</span>
+<span class="nc" id="L75">            return new ArrayList&lt;&gt;();</span>
+        }
+<span class="nc" id="L77">        StringBuilder queryString = new StringBuilder(&quot;select d1 &quot; +</span>
+                &quot;from DrugOrder d1, Encounter e, Visit v &quot; +
+                &quot;where d1.encounter = e and e.visit = v and v.visitId in (:visitIds) &quot; +
+                &quot;and d1.voided = false and d1.action != :discontinued &quot; +
+                &quot;and not exists &quot; +
+                &quot;(select d2 from DrugOrder d2 where d2.voided = false and d2.action = :revised and d2.encounter = d1.encounter and d2.previousOrder = d1)&quot;);
+
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        if (getEffectiveOrdersOnly) {</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            if (startDate != null) {</span>
+<span class="nc" id="L86">                queryString.append(&quot; and (d1.scheduledDate &gt;= :startDate or d1.autoExpireDate &gt;= :startDate or d1.autoExpireDate = null)&quot;);</span>
+            }
+<span class="nc bnc" id="L88" title="All 4 branches missed.">            if (endDate != null || getEffectiveOrdersOnly) {</span>
+<span class="nc" id="L89">                queryString.append(&quot; and d1.scheduledDate &lt;= :endDate &quot;);</span>
+            }
+<span class="nc" id="L91">            queryString.append(&quot; order by d1.scheduledDate desc&quot;);</span>
+
+        } else {
+<span class="nc bnc" id="L94" title="All 2 branches missed.">            if (startDate != null) {</span>
+<span class="nc" id="L95">                queryString.append(&quot; and (d1.dateActivated &gt;= :startDate or d1.autoExpireDate &gt;= :startDate or d1.autoExpireDate = null)&quot;);</span>
+            }
+<span class="nc bnc" id="L97" title="All 4 branches missed.">            if (endDate != null  || getEffectiveOrdersOnly) {</span>
+<span class="nc" id="L98">                queryString.append(&quot; and d1.dateActivated &lt;= :endDate &quot;);</span>
+            }
+<span class="nc" id="L100">            queryString.append(&quot; order by d1.dateActivated desc&quot;);</span>
+        }
+<span class="nc" id="L102">        Query query = currentSession.createQuery(queryString.toString());</span>
+<span class="nc" id="L103">        query.setParameterList(&quot;visitIds&quot;, visitWithDrugOrderIds);</span>
+<span class="nc" id="L104">        query.setParameter(&quot;discontinued&quot;, Order.Action.DISCONTINUE);</span>
+<span class="nc" id="L105">        query.setParameter(&quot;revised&quot;, Order.Action.REVISE);</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        if (startDate != null) query.setParameter(&quot;startDate&quot;, startDate);</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        if (endDate != null)</span>
+<span class="nc" id="L108">            query.setParameter(&quot;endDate&quot;, endDate);</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        else if (getEffectiveOrdersOnly)</span>
+<span class="nc" id="L110">            query.setParameter(&quot;endDate&quot;, new Date());</span>
+<span class="nc" id="L111">        return query.list();</span>
+    }
+
+    @Override
+    public List&lt;DrugOrder&gt; getPrescribedDrugOrders(List&lt;String&gt; visitUuids) {
+<span class="nc bnc" id="L116" title="All 4 branches missed.">        if (visitUuids != null &amp;&amp; visitUuids.size() != 0) {</span>
+<span class="nc" id="L117">            Session currentSession = getCurrentSession();</span>
+<span class="nc" id="L118">            Query query = currentSession.createQuery(&quot;select d1 from DrugOrder d1, Encounter e, Visit v where d1.encounter = e and e.visit = v and v.uuid in (:visitUuids) &quot; +</span>
+                    &quot;and d1.voided = false and d1.action != :discontinued and &quot; +
+                    &quot;not exists (select d2 from DrugOrder d2 where d2.voided = false and d2.action = :revised and d2.encounter = d1.encounter and d2.previousOrder = d1)&quot; +
+                    &quot;order by d1.dateActivated desc&quot;);
+<span class="nc" id="L122">            query.setParameterList(&quot;visitUuids&quot;, visitUuids);</span>
+<span class="nc" id="L123">            query.setParameter(&quot;discontinued&quot;, Order.Action.DISCONTINUE);</span>
+<span class="nc" id="L124">            query.setParameter(&quot;revised&quot;, Order.Action.REVISE);</span>
+<span class="nc" id="L125">            return (List&lt;DrugOrder&gt;) query.list();</span>
+        }
+<span class="nc" id="L127">        return new ArrayList&lt;&gt;();</span>
+    }
+
+    @Override
+    public List&lt;DrugOrder&gt; getPrescribedDrugOrdersForConcepts(Patient patient, Boolean includeActiveVisit, List&lt;Visit&gt; visits, List&lt;Concept&gt; concepts, Date startDate, Date endDate) {
+<span class="nc" id="L132">        Session currentSession = getCurrentSession();</span>
+<span class="nc" id="L133">        List&lt;Integer&gt; visitWithDrugOrderIds = getVisitIds(visits);</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        if (!visitWithDrugOrderIds.isEmpty()) {</span>
+<span class="nc" id="L135">            StringBuilder queryBuilder = new StringBuilder(&quot;select d1 from DrugOrder d1, Encounter e, Visit v where d1.encounter = e and e.visit = v and v.visitId in (:visitIds) and d1.drug.concept in (:concepts)&quot; +</span>
+                    &quot;and d1.voided = false and d1.action != :discontinued and &quot; +
+                    &quot;not exists (select d2 from DrugOrder d2 where d2.voided = false and d2.action = :revised and d2.encounter = d1.encounter and d2.previousOrder = d1)&quot;);
+<span class="nc bnc" id="L138" title="All 2 branches missed.">            if (startDate != null) {</span>
+<span class="nc" id="L139">                queryBuilder.append(&quot; and d1.dateActivated &gt;= :startDate&quot;);</span>
+            }
+<span class="nc bnc" id="L141" title="All 2 branches missed.">            if (endDate != null) {</span>
+<span class="nc" id="L142">                queryBuilder.append(&quot; and d1.dateActivated &lt;= :endDate &quot;);</span>
+            }
+<span class="nc" id="L144">            queryBuilder.append(&quot; order by d1.dateActivated desc&quot;);</span>
+<span class="nc" id="L145">            Query query = currentSession.createQuery(queryBuilder.toString());</span>
+
+<span class="nc" id="L147">            query.setParameterList(&quot;visitIds&quot;, visitWithDrugOrderIds);</span>
+<span class="nc" id="L148">            query.setParameterList(&quot;concepts&quot;, concepts);</span>
+<span class="nc" id="L149">            query.setParameter(&quot;discontinued&quot;, Order.Action.DISCONTINUE);</span>
+<span class="nc" id="L150">            query.setParameter(&quot;revised&quot;, Order.Action.REVISE);</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">            if (startDate != null) {</span>
+<span class="nc" id="L152">                query.setParameter(&quot;startDate&quot;, startDate);</span>
+            }
+<span class="nc bnc" id="L154" title="All 2 branches missed.">            if (endDate != null) {</span>
+<span class="nc" id="L155">                query.setParameter(&quot;endDate&quot;, endDate);</span>
+            }
+<span class="nc" id="L157">            return (List&lt;DrugOrder&gt;) query.list();</span>
+        }
+<span class="nc" id="L159">        return new ArrayList&lt;&gt;();</span>
+    }
+
+    @Override
+    public Collection&lt;EncounterTransaction.DrugOrder&gt; getDrugOrderForRegimen(String regimenName) {
+<span class="nc" id="L164">        File file = getTemplates();</span>
+<span class="nc" id="L165">        OrderTemplateJson orderTemplates = null;</span>
+        try {
+<span class="nc" id="L167">            orderTemplates = OBJECT_MAPPER.readValue(file, OrderTemplateJson.class);</span>
+<span class="nc" id="L168">            setDefaultFields(orderTemplates);</span>
+<span class="nc" id="L169">        } catch (IOException e) {</span>
+<span class="nc" id="L170">            log.error(&quot;Could not deserialize file &quot; + file.getAbsolutePath());</span>
+<span class="nc" id="L171">            throw new RuntimeException(e);</span>
+<span class="nc" id="L172">        }</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        for (OrderTemplateJson.OrderTemplate orderTemplate : orderTemplates.getOrderTemplates()) {</span>
+<span class="nc bnc" id="L174" title="All 2 branches missed.">            if (orderTemplate.getName().equals(regimenName)) {</span>
+<span class="nc" id="L175">                return orderTemplate.getDrugOrders();</span>
+            }
+<span class="nc" id="L177">        }</span>
+<span class="nc" id="L178">        return new ArrayList&lt;&gt;();</span>
+    }
+
+    private void setDefaultFields(OrderTemplateJson orderTemplateJson) {
+<span class="nc bnc" id="L182" title="All 2 branches missed.">        for (OrderTemplateJson.OrderTemplate orderTemplate : orderTemplateJson.getOrderTemplates()) {</span>
+<span class="nc bnc" id="L183" title="All 2 branches missed.">            for (EncounterTransaction.DrugOrder drugOrder : orderTemplate.getDrugOrders()) {</span>
+<span class="nc" id="L184">                drugOrder.setCareSetting(CareSettingType.OUTPATIENT);</span>
+<span class="nc" id="L185">                drugOrder.setOrderType(&quot;Drug Order&quot;);</span>
+<span class="nc" id="L186">                drugOrder.setDosingInstructionType(&quot;org.openmrs.module.bahmniemrapi.drugorder.dosinginstructions.FlexibleDosingInstructions&quot;);</span>
+<span class="nc" id="L187">                drugOrder.getDosingInstructions().setAsNeeded(false);</span>
+<span class="nc" id="L188">            }</span>
+<span class="nc" id="L189">        }</span>
+<span class="nc" id="L190">    }</span>
+
+    private File getTemplates() {
+<span class="nc" id="L193">        return applicationDataDirectory.getFile(ORDER_TEMPLATES_DIRECTORY + FILE_SEPARATOR + TEMPLATES_JSON_FILE);</span>
+    }
+
+    public List&lt;Visit&gt; getVisitsWithActiveOrders(Patient patient, String orderType, Boolean includeActiveVisit, Integer numberOfVisits) {
+<span class="nc" id="L197">        Session currentSession = getCurrentSession();</span>
+<span class="nc bnc" id="L198" title="All 4 branches missed.">        String includevisit = includeActiveVisit == null || !includeActiveVisit ? &quot;and v.stopDatetime is not null and v.stopDatetime &lt; :now&quot; : &quot;&quot;;</span>
+<span class="nc" id="L199">        Query queryVisitsWithDrugOrders = currentSession.createQuery(&quot;select v from &quot; + orderType + &quot; o, Encounter e, Visit v where o.encounter = e.encounterId and e.visit = v.visitId and v.patient = (:patientId) &quot; +</span>
+                &quot;and o.voided = false and o.dateStopped = null and o.action != :discontinued &quot; + includevisit + &quot; group by v.visitId order by v.startDatetime desc&quot;);
+<span class="nc" id="L201">        queryVisitsWithDrugOrders.setParameter(&quot;patientId&quot;, patient);</span>
+<span class="nc" id="L202">        queryVisitsWithDrugOrders.setParameter(&quot;discontinued&quot;, Order.Action.DISCONTINUE);</span>
+<span class="nc bnc" id="L203" title="All 4 branches missed.">        if (includeActiveVisit == null || !includeActiveVisit) {</span>
+<span class="nc" id="L204">            queryVisitsWithDrugOrders.setParameter(&quot;now&quot;, new Date());</span>
+        }
+<span class="nc bnc" id="L206" title="All 2 branches missed.">        if (numberOfVisits != null) {</span>
+<span class="nc" id="L207">            queryVisitsWithDrugOrders.setMaxResults(numberOfVisits);</span>
+        }
+<span class="nc" id="L209">        return (List&lt;Visit&gt;) queryVisitsWithDrugOrders.list();</span>
+    }
+
+    public List&lt;Visit&gt; getVisitsWithAllOrders(Patient patient, String orderType, Boolean includeActiveVisit, Integer numberOfVisits) {
+<span class="nc" id="L213">        Session currentSession = getCurrentSession();</span>
+<span class="nc bnc" id="L214" title="All 4 branches missed.">        String includevisit = includeActiveVisit == null || !includeActiveVisit ? &quot;and v.stopDatetime is not null and v.stopDatetime &lt; :now&quot; : &quot;&quot;;</span>
+<span class="nc" id="L215">        Query queryVisitsWithDrugOrders = currentSession.createQuery(&quot;select v from &quot; + orderType + &quot; o, Encounter e, Visit v where o.encounter = e.encounterId and e.visit = v.visitId and v.patient = (:patientId) &quot; +</span>
+                &quot;and o.voided = false &quot; + includevisit + &quot; group by v.visitId order by v.startDatetime desc&quot;);
+<span class="nc" id="L217">        queryVisitsWithDrugOrders.setParameter(&quot;patientId&quot;, patient);</span>
+<span class="nc bnc" id="L218" title="All 4 branches missed.">        if (includeActiveVisit == null || !includeActiveVisit) {</span>
+<span class="nc" id="L219">            queryVisitsWithDrugOrders.setParameter(&quot;now&quot;, new Date());</span>
+        }
+<span class="nc bnc" id="L221" title="All 2 branches missed.">        if (numberOfVisits != null) {</span>
+<span class="nc" id="L222">            queryVisitsWithDrugOrders.setMaxResults(numberOfVisits);</span>
+        }
+<span class="nc" id="L224">        return (List&lt;Visit&gt;) queryVisitsWithDrugOrders.list();</span>
+    }
+
+    void setApplicationDataDirectory(ApplicationDataDirectory applicationDataDirectory) {
+<span class="nc" id="L228">        this.applicationDataDirectory = applicationDataDirectory;</span>
+<span class="nc" id="L229">    }</span>
+
+    @Override
+    public List&lt;Visit&gt; getVisitsForUUids(String[] visitUuids) {
+<span class="nc" id="L233">        return getCurrentSession()</span>
+<span class="nc" id="L234">            .createQuery(&quot;from Visit v where v.uuid in (:visitUuids)&quot;)</span>
+<span class="nc" id="L235">            .setParameterList(&quot;visitUuids&quot;, visitUuids)</span>
+<span class="nc" id="L236">            .list();</span>
+    }
+
+    private Session getCurrentSession() {
+<span class="nc" id="L240">        return sessionFactory.getCurrentSession();</span>
+    }
+
+    private List&lt;Integer&gt; getVisitIds(List&lt;Visit&gt; visits) {
+<span class="nc" id="L244">        List&lt;Integer&gt; visitIds = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L245" title="All 2 branches missed.">        for (Visit visit : visits) {</span>
+<span class="nc" id="L246">            visitIds.add(visit.getId());</span>
+<span class="nc" id="L247">        }</span>
+<span class="nc" id="L248">        return visitIds;</span>
+    }
+
+    @Override
+    public List&lt;Order&gt; getAllOrders(Patient patient, List&lt;OrderType&gt; orderTypes, Integer offset, Integer limit) {
+<span class="nc" id="L253">        Criteria criteria = sessionFactory.getCurrentSession().createCriteria(Order.class);</span>
+<span class="nc" id="L254">        criteria.add(Restrictions.eq(&quot;patient&quot;, patient));</span>
+
+<span class="nc bnc" id="L256" title="All 4 branches missed.">        if (orderTypes != null &amp;&amp; orderTypes.size() &gt; 0) {</span>
+<span class="nc" id="L257">            criteria.add(Restrictions.in(&quot;orderType&quot;, orderTypes));</span>
+        }
+
+<span class="nc" id="L260">        criteria.add(Restrictions.eq(&quot;voided&quot;, false));</span>
+<span class="nc" id="L261">        criteria.add(Restrictions.isNull(&quot;dateStopped&quot;));</span>
+<span class="nc" id="L262">        criteria.add(Restrictions.ne(&quot;action&quot;, Order.Action.DISCONTINUE));</span>
+<span class="nc" id="L263">        criteria.addOrder(org.hibernate.criterion.Order.desc(&quot;dateCreated&quot;));</span>
+<span class="nc bnc" id="L264" title="All 2 branches missed.">        if (offset != null) {</span>
+<span class="nc" id="L265">            criteria.setFirstResult(offset);</span>
+        }
+
+<span class="nc bnc" id="L268" title="All 4 branches missed.">        if (limit != null &amp;&amp; limit &gt; 0) {</span>
+<span class="nc" id="L269">            criteria.setMaxResults(limit);</span>
+        }
+
+<span class="nc" id="L272">        return criteria.list();</span>
+    }
+
+    @Override
+    public List&lt;Order&gt; getAllOrdersForVisits(OrderType orderType, List&lt;Visit&gt; visits) {
+<span class="nc bnc" id="L277" title="All 4 branches missed.">        if (visits == null || visits.isEmpty()) {</span>
+<span class="nc" id="L278">            return new ArrayList&lt;&gt;();</span>
+        }
+<span class="nc" id="L280">        Session currentSession = getCurrentSession();</span>
+<span class="nc" id="L281">        Query queryVisitsWithDrugOrders = currentSession.createQuery(&quot; select o from Order o where o.encounter.encounterId in\n&quot; +</span>
+            &quot;(select e.encounterId from Encounter e where e.visit in (:visits) group by e.visit.visitId )\n&quot; +
+            &quot;and o.dateStopped = null and o.voided = false and o.orderType = (:orderTypeId) &quot; +
+            &quot;and o.action != :discontinued order by o.dateActivated desc&quot;);
+<span class="nc" id="L285">        queryVisitsWithDrugOrders.setParameter(&quot;discontinued&quot;, Order.Action.DISCONTINUE);</span>
+<span class="nc" id="L286">        queryVisitsWithDrugOrders.setParameter(&quot;orderTypeId&quot;, orderType);</span>
+<span class="nc" id="L287">        queryVisitsWithDrugOrders.setParameterList(&quot;visits&quot;, visits);</span>
+<span class="nc" id="L288">        return (List&lt;Order&gt;) queryVisitsWithDrugOrders.list();</span>
+    }
+
+    @Override
+    public Order getOrderByUuid(String uuid) {
+<span class="nc" id="L293">        String queryString = &quot;select o from Order o where o.uuid = (:uuid)&quot;;</span>
+<span class="nc" id="L294">        Query queryToGetVisitId = sessionFactory.getCurrentSession().createQuery(queryString);</span>
+<span class="nc" id="L295">        queryToGetVisitId.setString(&quot;uuid&quot;, uuid);</span>
+<span class="nc" id="L296">        queryToGetVisitId.setMaxResults(1);</span>
+<span class="nc" id="L297">        return (Order) queryToGetVisitId.uniqueResult();</span>
+    }
+
+    @Override
+    public List&lt;Order&gt; getOrdersForVisitUuid(String visitUuid, String orderTypeUuid) {
+<span class="nc" id="L302">        Session currentSession = getCurrentSession();</span>
+<span class="nc" id="L303">        Query queryVisitsWithDrugOrders = currentSession.createQuery(&quot; select o from Order o where o.encounter.encounterId in\n&quot; +</span>
+            &quot;(select e.encounterId from Encounter e where e.visit.uuid =:visitUuid)\n&quot; +
+            &quot;and o.voided = false and o.dateStopped = null and o.orderType.uuid = (:orderTypeUuid) and  o.action != :discontinued order by o.dateActivated desc&quot;);
+<span class="nc" id="L306">        queryVisitsWithDrugOrders.setParameter(&quot;orderTypeUuid&quot;, orderTypeUuid);</span>
+<span class="nc" id="L307">        queryVisitsWithDrugOrders.setParameter(&quot;discontinued&quot;, Order.Action.DISCONTINUE);</span>
+<span class="nc" id="L308">        queryVisitsWithDrugOrders.setParameter(&quot;visitUuid&quot;, visitUuid);</span>
+<span class="nc" id="L309">        return (List&lt;Order&gt;) queryVisitsWithDrugOrders.list();</span>
+    }
+
+    @Override
+    public List&lt;Order&gt; getAllOrders(Patient patientByUuid, OrderType orderType, Set&lt;Concept&gt; conceptsForOrders, Set&lt;Concept&gt; orderConceptsToBeExcluded, Collection&lt;Encounter&gt; encounters) {
+<span class="nc" id="L314">        Criteria criteria = sessionFactory.getCurrentSession().createCriteria(Order.class);</span>
+<span class="nc" id="L315">        criteria.add(Restrictions.eq(&quot;patient&quot;, patientByUuid));</span>
+<span class="nc bnc" id="L316" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(conceptsForOrders)) {</span>
+<span class="nc" id="L317">            criteria.add(Restrictions.in(&quot;concept&quot;, conceptsForOrders));</span>
+        }
+<span class="nc bnc" id="L319" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(orderConceptsToBeExcluded)) {</span>
+<span class="nc" id="L320">            criteria.add(Restrictions.not(Restrictions.in(&quot;concept&quot;, orderConceptsToBeExcluded)));</span>
+        }
+<span class="nc bnc" id="L322" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(encounters)) {</span>
+<span class="nc" id="L323">            criteria.add(Restrictions.in(&quot;encounter&quot;, encounters));</span>
+        }
+<span class="nc" id="L325">        criteria.add(Restrictions.eq(&quot;orderType&quot;, orderType));</span>
+<span class="nc" id="L326">        criteria.add(Restrictions.eq(&quot;voided&quot;, false));</span>
+<span class="nc" id="L327">        criteria.add(Restrictions.ne(&quot;action&quot;, Order.Action.DISCONTINUE));</span>
+<span class="nc" id="L328">        criteria.addOrder(org.hibernate.criterion.Order.asc(&quot;orderId&quot;));</span>
+
+<span class="nc" id="L330">        return criteria.list();</span>
+
+    }
+
+    public List&lt;Order&gt; getOrdersByPatientProgram(String patientProgramUuid, OrderType drugOrderType, Set&lt;Concept&gt; conceptsForDrugs){
+<span class="nc" id="L335">        StringBuilder queryString = new StringBuilder(&quot;select order\n&quot; +</span>
+                &quot;from Episode as episode\n&quot; +
+                &quot;    join episode.encounters as encounter\n&quot; +
+                &quot;        join encounter.orders as order\n&quot; +
+                &quot;    join episode.patientPrograms as patientProgram\n&quot; +
+                &quot;where patientProgram.uuid = :patientProgramUuid and order.voided = false and order.orderType= :drugOrderType and order.action != :orderAction&quot;);
+<span class="nc bnc" id="L341" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(conceptsForDrugs)) {</span>
+<span class="nc" id="L342">            queryString.append(&quot; and order.concept in :conceptsForDrugs &quot;);</span>
+        }
+<span class="nc" id="L344">        Query query = sessionFactory.getCurrentSession().createQuery(queryString.toString())</span>
+<span class="nc" id="L345">                .setParameter(&quot;patientProgramUuid&quot;, patientProgramUuid)</span>
+<span class="nc" id="L346">                .setParameter(&quot;drugOrderType&quot;, drugOrderType)</span>
+<span class="nc" id="L347">                .setParameter(&quot;orderAction&quot;, Order.Action.DISCONTINUE);</span>
+<span class="nc bnc" id="L348" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(conceptsForDrugs)) {</span>
+<span class="nc" id="L349">            query.setParameterList(&quot;conceptsForDrugs&quot;, conceptsForDrugs);</span>
+        }
+<span class="nc" id="L351">        return query.list();</span>
+    }
+
+    @Override
+    public List&lt;Order&gt; getAllOrders(Patient patientByUuid, OrderType drugOrderTypeUuid, Integer offset, Integer limit, List&lt;String&gt; locationUuids) {
+<span class="nc bnc" id="L356" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(locationUuids)) {</span>
+<span class="nc" id="L357">            Criteria criteria = sessionFactory.getCurrentSession().createCriteria(Encounter.class, &quot;encounter&quot;);</span>
+<span class="nc" id="L358">            criteria.createAlias(&quot;encounter.location&quot;, &quot;location&quot;);</span>
+<span class="nc" id="L359">            criteria.add(Restrictions.in(&quot;location.uuid&quot;, locationUuids));</span>
+<span class="nc" id="L360">            criteria.add(Restrictions.eq(&quot;encounter.patient&quot;, patientByUuid));</span>
+<span class="nc" id="L361">            List&lt;Encounter&gt; encounters = criteria.list();</span>
+<span class="nc bnc" id="L362" title="All 2 branches missed.">            if (CollectionUtils.isEmpty(encounters)) {</span>
+<span class="nc" id="L363">                return new ArrayList&lt;&gt;();</span>
+            }
+
+<span class="nc" id="L366">            return getAllOrders(patientByUuid, drugOrderTypeUuid, null, null, encounters);</span>
+        }
+<span class="nc" id="L368">        return getAllOrders(patientByUuid, Arrays.asList(drugOrderTypeUuid), offset, limit);</span>
+    }
+
+    @Override
+    public Map&lt;String, DrugOrder&gt; getDiscontinuedDrugOrders(List&lt;DrugOrder&gt; drugOrders) {
+
+<span class="nc bnc" id="L374" title="All 4 branches missed.">        if (drugOrders == null || drugOrders.size() == 0)</span>
+<span class="nc" id="L375">            return new HashMap&lt;&gt;();</span>
+
+<span class="nc" id="L377">        Session currentSession = getCurrentSession();</span>
+
+<span class="nc" id="L379">        Query query = currentSession.createQuery(&quot;select d1 from DrugOrder d1 where d1.action = :discontinued and  d1.previousOrder in :drugOrderList&quot;);</span>
+<span class="nc" id="L380">        query.setParameter(&quot;discontinued&quot;, Order.Action.DISCONTINUE);</span>
+<span class="nc" id="L381">        query.setParameterList(&quot;drugOrderList&quot;, drugOrders);</span>
+<span class="nc" id="L382">        List&lt;DrugOrder&gt; discontinuedDrugOrders = query.list();</span>
+
+<span class="nc" id="L384">        Map&lt;String, DrugOrder&gt; discontinuedDrugOrderMap = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L385" title="All 2 branches missed.">        for (DrugOrder discontinuedDrugOrder : discontinuedDrugOrders) {</span>
+<span class="nc" id="L386">            discontinuedDrugOrderMap.put(discontinuedDrugOrder.getPreviousOrder().getOrderNumber(), discontinuedDrugOrder);</span>
+<span class="nc" id="L387">        }</span>
+
+<span class="nc" id="L389">        return discontinuedDrugOrderMap;</span>
+    }
+
+    @Override
+    public List&lt;Order&gt; getActiveOrders(Patient patient, OrderType orderType, CareSetting careSetting, Date asOfDate,
+                                       Set&lt;Concept&gt; conceptsToFilter, Set&lt;Concept&gt; conceptsToExclude, Date startDate, Date endDate, Collection&lt;Encounter&gt; encounters) {
+<span class="nc bnc" id="L395" title="All 2 branches missed.">        if (patient == null) {</span>
+<span class="nc" id="L396">            throw new IllegalArgumentException(&quot;Patient is required when fetching active orders&quot;);</span>
+        }
+<span class="nc bnc" id="L398" title="All 2 branches missed.">        if (asOfDate == null) {</span>
+<span class="nc" id="L399">            asOfDate = new Date();</span>
+        }
+<span class="nc" id="L401">        Criteria criteria = sessionFactory.getCurrentSession().createCriteria(Order.class);</span>
+<span class="nc" id="L402">        criteria.add(Restrictions.eq(&quot;patient&quot;, patient));</span>
+<span class="nc bnc" id="L403" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(encounters)) {</span>
+<span class="nc" id="L404">            criteria.add(Restrictions.in(&quot;encounter&quot;, encounters));</span>
+        }
+<span class="nc bnc" id="L406" title="All 2 branches missed.">        if (careSetting != null) {</span>
+<span class="nc" id="L407">            criteria.add(Restrictions.eq(&quot;careSetting&quot;, careSetting));</span>
+        }
+
+<span class="nc bnc" id="L410" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(conceptsToFilter)) {</span>
+<span class="nc" id="L411">            criteria.add(Restrictions.in(&quot;concept&quot;, conceptsToFilter));</span>
+        }
+<span class="nc bnc" id="L413" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(conceptsToExclude)) {</span>
+<span class="nc" id="L414">            criteria.add(Restrictions.not(Restrictions.in(&quot;concept&quot;, conceptsToExclude)));</span>
+        }
+<span class="nc" id="L416">        criteria.add(Restrictions.eq(&quot;orderType&quot;, orderType));</span>
+<span class="nc" id="L417">        criteria.add(Restrictions.le(&quot;dateActivated&quot;, asOfDate));</span>
+<span class="nc" id="L418">        criteria.add(Restrictions.eq(&quot;voided&quot;, false));</span>
+<span class="nc" id="L419">        criteria.add(Restrictions.ne(&quot;action&quot;, Order.Action.DISCONTINUE));</span>
+<span class="nc bnc" id="L420" title="All 2 branches missed.">        if (startDate != null) {</span>
+<span class="nc" id="L421">            criteria.add(Restrictions.or(Restrictions.ge(&quot;scheduledDate&quot;, startDate), Restrictions.ge(&quot;autoExpireDate&quot;, startDate)));</span>
+<span class="nc bnc" id="L422" title="All 2 branches missed.">            if (endDate == null) {</span>
+<span class="nc" id="L423">                endDate = new Date();</span>
+            }
+<span class="nc" id="L425">            criteria.add(Restrictions.le(&quot;scheduledDate&quot;, endDate));</span>
+        }
+
+<span class="nc" id="L428">        Disjunction dateStoppedAndAutoExpDateDisjunction = Restrictions.disjunction();</span>
+<span class="nc" id="L429">        Criterion stopAndAutoExpDateAreBothNull = Restrictions.and(Restrictions.isNull(&quot;dateStopped&quot;), Restrictions</span>
+<span class="nc" id="L430">                .isNull(&quot;autoExpireDate&quot;));</span>
+<span class="nc" id="L431">        dateStoppedAndAutoExpDateDisjunction.add(stopAndAutoExpDateAreBothNull);</span>
+<span class="nc" id="L432">        Criterion autoExpireDateEqualToOrAfterAsOfDate = Restrictions.and(Restrictions.isNull(&quot;dateStopped&quot;), Restrictions.ge(&quot;autoExpireDate&quot;, asOfDate));</span>
+
+<span class="nc" id="L434">        dateStoppedAndAutoExpDateDisjunction.add(autoExpireDateEqualToOrAfterAsOfDate);</span>
+
+<span class="nc" id="L436">        dateStoppedAndAutoExpDateDisjunction.add(Restrictions.ge(&quot;dateStopped&quot;, asOfDate));</span>
+
+<span class="nc" id="L438">        criteria.add(dateStoppedAndAutoExpDateDisjunction);</span>
+
+<span class="nc" id="L440">        return criteria.list();</span>
+    }
+
+    @Override
+    public List&lt;Order&gt; getInactiveOrders(Patient patient, OrderType orderType, CareSetting careSetting, Date asOfDate,
+                                         Set&lt;Concept&gt; concepts, Set&lt;Concept&gt; conceptsToExclude, Collection&lt;Encounter&gt; encounters) {
+<span class="nc bnc" id="L446" title="All 2 branches missed.">        if (patient == null) {</span>
+<span class="nc" id="L447">            throw new IllegalArgumentException(&quot;Patient is required when fetching active orders&quot;);</span>
+        }
+<span class="nc bnc" id="L449" title="All 2 branches missed.">        if (asOfDate == null) {</span>
+<span class="nc" id="L450">            asOfDate = new Date();</span>
+        }
+<span class="nc" id="L452">        Criteria criteria = sessionFactory.getCurrentSession().createCriteria(Order.class);</span>
+<span class="nc" id="L453">        criteria.add(Restrictions.eq(&quot;patient&quot;, patient));</span>
+<span class="nc bnc" id="L454" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(encounters)) {</span>
+<span class="nc" id="L455">            criteria.add(Restrictions.in(&quot;encounter&quot;, encounters));</span>
+        }
+
+<span class="nc bnc" id="L458" title="All 2 branches missed.">        if (careSetting != null) {</span>
+<span class="nc" id="L459">            criteria.add(Restrictions.eq(&quot;careSetting&quot;, careSetting));</span>
+        }
+
+<span class="nc bnc" id="L462" title="All 4 branches missed.">        if (concepts != null || CollectionUtils.isNotEmpty(concepts)) {</span>
+<span class="nc" id="L463">            criteria.add(Restrictions.in(&quot;concept&quot;, concepts));</span>
+        }
+<span class="nc bnc" id="L465" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(conceptsToExclude)) {</span>
+<span class="nc" id="L466">            criteria.add(Restrictions.not(Restrictions.in(&quot;concept&quot;, conceptsToExclude)));</span>
+        }
+<span class="nc" id="L468">        criteria.add(Restrictions.eq(&quot;orderType&quot;, orderType));</span>
+<span class="nc" id="L469">        criteria.add(Restrictions.eq(&quot;voided&quot;, false));</span>
+<span class="nc" id="L470">        criteria.add(Restrictions.ne(&quot;action&quot;, Order.Action.DISCONTINUE));</span>
+
+<span class="nc" id="L472">        Disjunction dateStoppedAndAutoExpDateDisjunction = Restrictions.disjunction();</span>
+<span class="nc" id="L473">        Criterion isStopped = Restrictions.and(Restrictions.isNotNull(&quot;dateStopped&quot;),</span>
+<span class="nc" id="L474">                Restrictions.le(&quot;dateStopped&quot;, asOfDate));</span>
+<span class="nc" id="L475">        dateStoppedAndAutoExpDateDisjunction.add(isStopped);</span>
+
+<span class="nc" id="L477">        Criterion isAutoExpired = Restrictions.and(Restrictions.isNull(&quot;dateStopped&quot;), Restrictions</span>
+<span class="nc" id="L478">                .le(&quot;autoExpireDate&quot;, asOfDate));</span>
+<span class="nc" id="L479">        dateStoppedAndAutoExpDateDisjunction.add(isAutoExpired);</span>
+
+
+<span class="nc" id="L482">        criteria.add(dateStoppedAndAutoExpDateDisjunction);</span>
+
+<span class="nc" id="L484">        return criteria.list();</span>
+    }
+
+    @Override
+    public Order getChildOrder(Order order) {
+<span class="nc" id="L489">        Session currentSession = getCurrentSession();</span>
+<span class="nc" id="L490">        Query query = currentSession.createQuery(&quot;select o from Order o where o.previousOrder = :order and o.voided = false&quot;);</span>
+<span class="nc" id="L491">        query.setParameter(&quot;order&quot;, order);</span>
+<span class="nc" id="L492">        return (Order) query.uniqueResult();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

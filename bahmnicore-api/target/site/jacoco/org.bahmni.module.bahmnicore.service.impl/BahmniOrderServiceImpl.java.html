@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniOrderServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.service.impl</a> &gt; <span class="el_source">BahmniOrderServiceImpl.java</span></div><h1>BahmniOrderServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.service.impl;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.bahmni.module.bahmnicore.service.BahmniObsService;
+import org.bahmni.module.bahmnicore.service.BahmniOrderService;
+import org.bahmni.module.bahmnicore.service.OrderService;
+import org.openmrs.Concept;
+import org.openmrs.Order;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.bahmniemrapi.order.contract.BahmniOrder;
+import org.openmrs.module.emrapi.encounter.ConceptMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+
+@Service
+public class BahmniOrderServiceImpl implements BahmniOrderService {
+
+    private ConceptMapper conceptMapper;
+    private OrderService orderService;
+    private BahmniObsService bahmniObsService;
+
+    @Autowired
+<span class="fc" id="L28">    public BahmniOrderServiceImpl(OrderService orderService, BahmniObsService bahmniObsService, ConceptMapper conceptMapper) {</span>
+<span class="fc" id="L29">        this.orderService = orderService;</span>
+<span class="fc" id="L30">        this.bahmniObsService = bahmniObsService;</span>
+<span class="fc" id="L31">        this.conceptMapper = conceptMapper;</span>
+
+<span class="fc" id="L33">    }</span>
+
+    @Override
+    public List&lt;BahmniOrder&gt; ordersForOrderType(String patientUuid, List&lt;Concept&gt; concepts, Integer numberOfVisits, List&lt;String&gt; obsIgnoreList, String orderTypeUuid, Boolean includeObs, List&lt;String&gt; locationUuids) {
+<span class="fc" id="L37">        List&lt;BahmniOrder&gt; bahmniOrders = new ArrayList&lt;&gt;();</span>
+        List&lt;Order&gt; orders;
+<span class="pc bpc" id="L39" title="1 of 4 branches missed.">        if(numberOfVisits == null || numberOfVisits ==0){</span>
+<span class="fc" id="L40">            orders = orderService.getAllOrders(patientUuid, orderTypeUuid, null, null, locationUuids);</span>
+        }else {
+<span class="fc" id="L42">            orders = orderService.getAllOrdersForVisits(patientUuid, orderTypeUuid, numberOfVisits);</span>
+        }
+
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        for (Order order : orders) {</span>
+<span class="fc" id="L46">            Collection&lt;BahmniObservation&gt; obs = bahmniObsService.observationsFor(patientUuid, concepts, null, obsIgnoreList, false, order, null, null);</span>
+<span class="fc" id="L47">            BahmniOrder bahmniOrder = createBahmniOrder(order, obs, includeObs);</span>
+
+<span class="fc" id="L49">            bahmniOrders.add(bahmniOrder);</span>
+<span class="fc" id="L50">        }</span>
+<span class="fc" id="L51">        return bahmniOrders;</span>
+    }
+
+    @Override
+    public List&lt;BahmniOrder&gt; ordersForOrderUuid(String patientUuid, List&lt;Concept&gt; concepts, List&lt;String&gt; obsIgnoreList, String orderUuid) {
+<span class="fc" id="L56">        List&lt;BahmniOrder&gt; bahmniOrders = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L57">        Order order = orderService.getOrderByUuid(orderUuid);</span>
+<span class="fc" id="L58">        Collection&lt;BahmniObservation&gt; obs = bahmniObsService.observationsFor(patientUuid, concepts, null, obsIgnoreList, false, order, null, null);</span>
+<span class="fc" id="L59">        BahmniOrder bahmniOrder = createBahmniOrder(order, obs, true);</span>
+<span class="fc" id="L60">        bahmniOrders.add(bahmniOrder);</span>
+<span class="fc" id="L61">        return bahmniOrders;</span>
+    }
+
+    @Override
+    public List&lt;BahmniOrder&gt; ordersForVisit(String visitUuid, String orderTypeUuid, List&lt;String&gt; conceptNames, List&lt;Concept&gt; obsIgnoreList) {
+<span class="fc" id="L66">        List&lt;Order&gt; orders = orderService.getAllOrdersForVisitUuid(visitUuid, orderTypeUuid);</span>
+<span class="fc" id="L67">        List&lt;BahmniOrder&gt; bahmniOrders = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        for (Order order : orders) {</span>
+<span class="fc" id="L69">            Collection&lt;BahmniObservation&gt; observations = bahmniObsService.getObservationForVisit(visitUuid, conceptNames, obsIgnoreList, false, order);</span>
+<span class="fc" id="L70">            BahmniOrder bahmniOrder = createBahmniOrder(order, observations, true);</span>
+<span class="fc" id="L71">            bahmniOrders.add(bahmniOrder);</span>
+<span class="fc" id="L72">        }</span>
+<span class="fc" id="L73">        return bahmniOrders;</span>
+    }
+
+    @Override
+    public Order getChildOrder(Order order) {
+<span class="fc" id="L78">        return orderService.getChildOrder(order);</span>
+    }
+
+    private BahmniOrder createBahmniOrder(Order order, Collection&lt;BahmniObservation&gt; bahmniObservations, boolean includeObs){
+<span class="fc" id="L82">        BahmniOrder bahmniOrder = new BahmniOrder();</span>
+
+<span class="fc" id="L84">        bahmniOrder.setOrderDateTime(order.getDateActivated());</span>
+<span class="fc" id="L85">        bahmniOrder.setOrderNumber(order.getOrderNumber());</span>
+<span class="fc" id="L86">        bahmniOrder.setOrderTypeUuid(order.getOrderType().getUuid());</span>
+<span class="fc" id="L87">        bahmniOrder.setOrderUuid(order.getUuid());</span>
+<span class="fc" id="L88">        bahmniOrder.setProvider(order.getOrderer().getName());</span>
+<span class="fc" id="L89">        bahmniOrder.setProviderUuid(order.getOrderer().getUuid());</span>
+<span class="fc" id="L90">        bahmniOrder.setConcept(conceptMapper.map(order.getConcept()));</span>
+<span class="fc" id="L91">        bahmniOrder.setHasObservations(CollectionUtils.isNotEmpty(bahmniObservations));</span>
+<span class="fc" id="L92">        bahmniOrder.setCommentToFulfiller(order.getCommentToFulfiller());</span>
+
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        if(order.getFulfillerStatus() != null)</span>
+<span class="fc" id="L95">            bahmniOrder.setFulfillerStatus(order.getFulfillerStatus());</span>
+
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if(includeObs) {</span>
+<span class="fc" id="L98">            bahmniOrder.setBahmniObservations(bahmniObservations);</span>
+        }
+<span class="fc" id="L100">        return bahmniOrder;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

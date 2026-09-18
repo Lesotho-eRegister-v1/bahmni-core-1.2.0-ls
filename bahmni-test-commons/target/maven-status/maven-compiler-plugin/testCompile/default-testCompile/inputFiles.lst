@@ -1,0 +1,14 @@
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/ConceptBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/ConceptNumericBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/DiagnosisBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/DrugBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/DrugOrderBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/EncounterBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/ObsBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/PersonBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/TestOrderBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/builder/VisitBuilder.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/properties/PropertiesReader.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/properties/PropertiesReaderImpl.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/properties/SystemPropertiesReader.java
+/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-test-commons/src/test/java/org/bahmni/test/web/controller/BaseWebControllerTest.java

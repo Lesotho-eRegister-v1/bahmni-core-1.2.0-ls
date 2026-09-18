@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ReferenceDataConceptReferenceTermServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reference Data API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.referencedata.labconcepts.service.impl</a> &gt; <span class="el_source">ReferenceDataConceptReferenceTermServiceImpl.java</span></div><h1>ReferenceDataConceptReferenceTermServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.referencedata.labconcepts.service.impl;
+
+import org.apache.commons.lang3.StringUtils;
+import org.bahmni.module.referencedata.labconcepts.service.ReferenceDataConceptReferenceTermService;
+import org.openmrs.ConceptMap;
+import org.openmrs.ConceptMapType;
+import org.openmrs.ConceptReferenceTerm;
+import org.openmrs.ConceptSource;
+import org.openmrs.api.APIException;
+import org.openmrs.api.ConceptService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+@Service
+<span class="nc" id="L15">public class ReferenceDataConceptReferenceTermServiceImpl implements ReferenceDataConceptReferenceTermService {</span>
+
+    @Autowired
+    private ConceptService conceptService;
+
+    @Override
+    public ConceptReferenceTerm getConceptReferenceTerm(String referenceTermCode, String referenceTermSource) {
+<span class="nc" id="L22">        ConceptSource conceptReferenceSource = conceptService.getConceptSourceByName(referenceTermSource);</span>
+<span class="nc" id="L23">        ConceptReferenceTerm conceptReferenceTerm = conceptService.getConceptReferenceTermByCode(referenceTermCode, conceptReferenceSource);</span>
+<span class="nc" id="L24">        validate(conceptReferenceSource, conceptReferenceTerm);</span>
+<span class="nc" id="L25">        return conceptReferenceTerm;</span>
+    }
+
+    @Override
+    public ConceptMap getConceptMap(org.bahmni.module.referencedata.labconcepts.contract.ConceptReferenceTerm conceptReferenceTermData) {
+<span class="nc" id="L30">        ConceptMap conceptMap = null;</span>
+<span class="nc bnc" id="L31" title="All 4 branches missed.">        if (conceptReferenceTermData != null &amp;&amp; hasReferenceTermAndSource(conceptReferenceTermData)) {</span>
+<span class="nc" id="L32">            ConceptReferenceTerm conceptReferenceTerm = getConceptReferenceTerm(conceptReferenceTermData.getReferenceTermCode(), conceptReferenceTermData.getReferenceTermSource());</span>
+<span class="nc" id="L33">            String mapType = conceptReferenceTermData.getReferenceTermRelationship();</span>
+<span class="nc" id="L34">            ConceptMapType conceptMapType = conceptService.getConceptMapTypeByName(mapType);</span>
+<span class="nc bnc" id="L35" title="All 2 branches missed.">            if (conceptMapType == null) {</span>
+<span class="nc" id="L36">                conceptMapType = conceptService.getConceptMapTypeByUuid(ConceptMapType.SAME_AS_MAP_TYPE_UUID);</span>
+            }
+<span class="nc" id="L38">            conceptMap = new ConceptMap(conceptReferenceTerm, conceptMapType);</span>
+        }
+<span class="nc" id="L40">        return conceptMap;</span>
+    }
+
+    @Override
+    public ConceptReferenceTerm saveOrUpdate(org.bahmni.module.referencedata.labconcepts.contract.ConceptReferenceTerm conceptReferenceTerm) {
+<span class="nc" id="L45">        ConceptReferenceTerm openmrsConceptReferenceTerm = fetchConceptReferenceTerm(conceptReferenceTerm.getReferenceTermSource(), conceptReferenceTerm.getReferenceTermCode());</span>
+<span class="nc bnc" id="L46" title="All 2 branches missed.">        if(openmrsConceptReferenceTerm == null) {</span>
+<span class="nc" id="L47">            ConceptSource conceptSource = conceptService.getConceptSourceByName(conceptReferenceTerm.getReferenceTermSource());</span>
+<span class="nc" id="L48">            openmrsConceptReferenceTerm = new ConceptReferenceTerm(conceptSource, conceptReferenceTerm.getReferenceTermCode(), conceptReferenceTerm.getReferenceTermName());</span>
+<span class="nc" id="L49">        } else {</span>
+<span class="nc" id="L50">            openmrsConceptReferenceTerm.setName(conceptReferenceTerm.getReferenceTermName());</span>
+        }
+<span class="nc" id="L52">        openmrsConceptReferenceTerm.setVersion(conceptReferenceTerm.getReferenceVersion());</span>
+<span class="nc" id="L53">        openmrsConceptReferenceTerm.setDescription(conceptReferenceTerm.getReferenceDescription());</span>
+<span class="nc" id="L54">        return conceptService.saveConceptReferenceTerm(openmrsConceptReferenceTerm);</span>
+    }
+
+
+    private ConceptReferenceTerm fetchConceptReferenceTerm(String referenceTermSource, String referenceTermCode) {
+<span class="nc" id="L59">        ConceptSource conceptReferenceSource = conceptService.getConceptSourceByName(referenceTermSource);</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if(conceptReferenceSource == null) {</span>
+<span class="nc" id="L61">            throw new APIException(String.format(&quot;Concept reference source %s does not exists.&quot;, referenceTermSource));</span>
+        }
+<span class="nc" id="L63">        return conceptService.getConceptReferenceTermByCode(referenceTermCode, conceptReferenceSource);</span>
+    }
+
+    private boolean hasReferenceTermAndSource(org.bahmni.module.referencedata.labconcepts.contract.ConceptReferenceTerm conceptReferenceTerm) {
+<span class="nc bnc" id="L67" title="All 4 branches missed.">        return !(StringUtils.isEmpty(conceptReferenceTerm.getReferenceTermCode()) || StringUtils.isEmpty(conceptReferenceTerm.getReferenceTermSource()));</span>
+    }
+
+    private void validate(ConceptSource referenceTermSource, ConceptReferenceTerm referenceTerm) {
+<span class="nc" id="L71">        StringBuilder errors = new StringBuilder();</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (referenceTermSource == null) {</span>
+<span class="nc" id="L73">            errors.append(&quot;Concept reference source not found\n&quot;);</span>
+        }
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if (referenceTerm == null) {</span>
+<span class="nc" id="L76">            errors.append(&quot;Concept reference term code not found\n&quot;);</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        } else if (!referenceTerm.getConceptSource().equals(referenceTermSource)) {</span>
+<span class="nc" id="L78">            errors.append(&quot;Concept reference term not mapped to the given source\n&quot;);</span>
+        }
+<span class="nc" id="L80">        throwExceptionIfExists(errors);</span>
+<span class="nc" id="L81">    }</span>
+
+    private void throwExceptionIfExists(StringBuilder errors) {
+<span class="nc" id="L84">        String message = errors.toString();</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">        if (!StringUtils.isBlank(message)) {</span>
+<span class="nc" id="L86">            throw new APIException(message);</span>
+        }
+<span class="nc" id="L88">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

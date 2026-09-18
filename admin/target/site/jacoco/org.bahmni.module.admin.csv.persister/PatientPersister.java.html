@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>PatientPersister.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.csv.persister</a> &gt; <span class="el_source">PatientPersister.java</span></div><h1>PatientPersister.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.csv.persister;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.bahmni.common.config.registration.service.RegistrationPageReaderService;
+import org.bahmni.common.config.registration.service.RegistrationPageService;
+import org.bahmni.common.config.registration.service.impl.RegistrationPageReaderServiceImpl;
+import org.bahmni.common.config.registration.service.impl.RegistrationPageServiceImpl;
+import org.bahmni.csv.EntityPersister;
+import org.bahmni.csv.Messages;
+import org.bahmni.module.admin.csv.models.PatientRow;
+import org.bahmni.module.admin.csv.service.CSVAddressService;
+import org.bahmni.module.admin.csv.service.CSVPatientService;
+import org.openmrs.api.AdministrationService;
+import org.openmrs.api.ConceptService;
+import org.openmrs.api.PatientService;
+import org.openmrs.api.PersonService;
+import org.openmrs.api.context.Context;
+import org.openmrs.api.context.UserContext;
+import org.openmrs.module.addresshierarchy.service.AddressHierarchyService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+
+@Component
+<span class="nc" id="L26">public class PatientPersister implements EntityPersister&lt;PatientRow&gt; {</span>
+    private UserContext userContext;
+
+    @Autowired
+    private PatientService patientService;
+
+    @Autowired
+    private PersonService personService;
+
+    @Autowired
+    private ConceptService conceptService;
+
+    @Autowired
+    @Qualifier(&quot;adminService&quot;)
+    private AdministrationService administrationService;
+
+    private CSVAddressService csvAddressService;
+
+<span class="nc" id="L44">    private static final Logger log = LogManager.getLogger(PatientPersister.class);</span>
+
+<span class="nc" id="L46">    private RegistrationPageReaderService registrationPageReaderService = new RegistrationPageReaderServiceImpl();</span>
+
+<span class="nc" id="L48">    private RegistrationPageService registrationPageService = new RegistrationPageServiceImpl(registrationPageReaderService);</span>
+
+
+    public void init(UserContext userContext) {
+<span class="nc" id="L52">        this.userContext = userContext;</span>
+<span class="nc" id="L53">    }</span>
+
+    @Override
+    public Messages persist(PatientRow patientRow) {
+        try {
+<span class="nc" id="L58">            Context.openSession();</span>
+<span class="nc" id="L59">            Context.setUserContext(userContext);</span>
+
+<span class="nc" id="L61">            new CSVPatientService(patientService, personService, conceptService, administrationService, getAddressHierarchyService(), registrationPageService).save(patientRow);</span>
+
+<span class="nc" id="L63">            return new Messages();</span>
+<span class="nc" id="L64">        } catch (Throwable e) {</span>
+<span class="nc" id="L65">            log.error(e.getMessage(), e);</span>
+<span class="nc" id="L66">            Context.clearSession();</span>
+<span class="nc" id="L67">            return new Messages(e);</span>
+        } finally {
+<span class="nc" id="L69">            Context.flushSession();</span>
+<span class="nc" id="L70">            Context.closeSession();</span>
+<span class="nc" id="L71">        }</span>
+    }
+
+    private CSVAddressService getAddressHierarchyService() {
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if (csvAddressService == null) {</span>
+<span class="nc" id="L76">            AddressHierarchyService addressHierarchyService = Context.getService(AddressHierarchyService.class);</span>
+<span class="nc" id="L77">            this.csvAddressService = new CSVAddressService(addressHierarchyService);</span>
+        }
+<span class="nc" id="L79">        return csvAddressService;</span>
+    }
+
+    @Override
+    public Messages validate(PatientRow csvEntity) {
+<span class="nc" id="L84">        return new Messages();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

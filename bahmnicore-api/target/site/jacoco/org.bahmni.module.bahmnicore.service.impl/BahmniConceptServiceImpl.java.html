@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniConceptServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.service.impl</a> &gt; <span class="el_source">BahmniConceptServiceImpl.java</span></div><h1>BahmniConceptServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.service.impl;
+
+import org.bahmni.module.bahmnicore.dao.BahmniConceptDao;
+import org.bahmni.module.bahmnicore.service.BahmniConceptService;
+import org.openmrs.Concept;
+import org.openmrs.ConceptAnswer;
+import org.openmrs.Drug;
+import org.openmrs.api.ConceptService;
+import org.openmrs.module.emrapi.encounter.ConceptMapper;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.openmrs.module.emrapi.encounter.exception.ConceptNotFoundException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+
+@Component
+@Transactional
+public class BahmniConceptServiceImpl implements BahmniConceptService{
+
+    private ConceptService conceptService;
+    private ConceptMapper conceptMapper;
+    private BahmniConceptDao bahmniConceptDao;
+
+    @Autowired
+<span class="fc" id="L29">    public BahmniConceptServiceImpl(ConceptService conceptService, BahmniConceptDao bahmniConceptDao) {</span>
+<span class="fc" id="L30">        this.conceptService = conceptService;</span>
+<span class="fc" id="L31">        this.bahmniConceptDao = bahmniConceptDao;</span>
+<span class="fc" id="L32">        this.conceptMapper = new ConceptMapper();</span>
+<span class="fc" id="L33">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public EncounterTransaction.Concept getConceptByName(String conceptName) {
+<span class="nc" id="L38">        Concept concept = conceptByName(conceptName);</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">        if (concept == null) {</span>
+<span class="nc" id="L40">            return new EncounterTransaction.Concept(null, conceptName, false, null, null, null, null,null);</span>
+        }
+<span class="nc" id="L42">        return convertToContract(concept);</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Collection&lt;ConceptAnswer&gt; searchByQuestion(String questionConceptName, String query) {
+<span class="fc" id="L48">        return bahmniConceptDao.searchByQuestion(getConcept(questionConceptName), query);</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List&lt;Drug&gt; getDrugsByConceptSetName(String conceptSetName, String searchTerm) {
+<span class="fc" id="L54">        return bahmniConceptDao.searchDrugsByDrugName(getConcept(conceptSetName).getId(), searchTerm);</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Concept getConceptByFullySpecifiedName(String drug) {
+<span class="fc" id="L60">        return bahmniConceptDao.getConceptByFullySpecifiedName(drug);</span>
+    }
+
+    @Override
+    public List&lt;Concept&gt; getConceptsByFullySpecifiedName(List&lt;String&gt; conceptNames) {
+<span class="fc bfc" id="L65" title="All 4 branches covered.">        if(conceptNames == null || conceptNames.isEmpty()){</span>
+<span class="fc" id="L66">         return Collections.EMPTY_LIST;</span>
+        }
+<span class="fc" id="L68">        return bahmniConceptDao.getConceptsByFullySpecifiedName(conceptNames);</span>
+    }
+
+    private Concept getConcept(String conceptSetName) {
+<span class="fc" id="L72">        Concept conceptSet = bahmniConceptDao.getConceptByFullySpecifiedName(conceptSetName);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (conceptSet == null) {</span>
+<span class="fc" id="L74">            throw new ConceptNotFoundException(&quot;Concept '&quot; + conceptSetName + &quot;' not found&quot;);</span>
+        }
+<span class="fc" id="L76">        return conceptSet;</span>
+    }
+
+    private EncounterTransaction.Concept convertToContract(Concept concept) {
+<span class="nc" id="L80">        return conceptMapper.map(concept);</span>
+    }
+
+    private Concept conceptByName(String conceptName) {
+<span class="nc" id="L84">        return conceptService.getConceptByName(conceptName);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

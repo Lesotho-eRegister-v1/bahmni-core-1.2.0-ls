@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniEncounterTransaction.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Api</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmniemrapi.encountertransaction.contract</a> &gt; <span class="el_source">BahmniEncounterTransaction.java</span></div><h1>BahmniEncounterTransaction.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmniemrapi.encountertransaction.contract;
+
+import org.apache.commons.lang.StringUtils;
+import org.codehaus.jackson.annotate.JsonIgnoreProperties;
+import org.codehaus.jackson.map.annotate.JsonSerialize;
+import org.joda.time.DateTime;
+import org.openmrs.module.bahmniemrapi.accessionnote.contract.AccessionNote;
+import org.openmrs.module.bahmniemrapi.diagnosis.contract.BahmniDiagnosis;
+import org.openmrs.module.bahmniemrapi.diagnosis.contract.BahmniDiagnosisRequest;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.openmrs.module.emrapi.utils.CustomJsonDateSerializer;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class BahmniEncounterTransaction {
+
+<span class="fc" id="L24">    private EncounterTransaction encounterTransaction = new EncounterTransaction();</span>
+
+<span class="fc" id="L26">    private List&lt;BahmniDiagnosisRequest&gt; bahmniDiagnoses = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L27">    private Collection&lt;BahmniObservation&gt; observations = new TreeSet&lt;&gt;();</span>
+    private List&lt;AccessionNote&gt; accessionNotes;
+    private String encounterType;
+    private String visitType;
+    private String patientId;
+    private String reason;
+
+
+    public BahmniEncounterTransaction() {
+<span class="fc" id="L36">        this(new EncounterTransaction());</span>
+<span class="fc" id="L37">    }</span>
+
+<span class="fc" id="L39">    public BahmniEncounterTransaction(EncounterTransaction encounterTransaction) {</span>
+<span class="fc" id="L40">        this.encounterTransaction = encounterTransaction;</span>
+<span class="fc" id="L41">    }</span>
+
+    public List&lt;BahmniDiagnosisRequest&gt; getBahmniDiagnoses() {
+<span class="fc" id="L44">        return bahmniDiagnoses;</span>
+    }
+
+    public void setBahmniDiagnoses(List&lt;BahmniDiagnosisRequest&gt; bahmniDiagnoses) {
+<span class="fc" id="L48">        this.bahmniDiagnoses = bahmniDiagnoses;</span>
+<span class="fc" id="L49">        List&lt;EncounterTransaction.Diagnosis&gt; newDiagnoses = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        for (BahmniDiagnosisRequest bahmniDiagnose : bahmniDiagnoses) {</span>
+<span class="fc" id="L51">            newDiagnoses.add(bahmniDiagnose);</span>
+<span class="fc" id="L52">        }</span>
+<span class="fc" id="L53">        encounterTransaction.setDiagnoses(newDiagnoses);</span>
+<span class="fc" id="L54">    }</span>
+
+    public String getVisitUuid() {
+<span class="fc" id="L57">        return encounterTransaction.getVisitUuid();</span>
+    }
+
+    public void setVisitUuid(String visitUuid) {
+<span class="fc" id="L61">        encounterTransaction.setVisitUuid(visitUuid);</span>
+<span class="fc" id="L62">    }</span>
+
+
+    public String getEncounterUuid() {
+<span class="fc" id="L66">        return encounterTransaction.getEncounterUuid();</span>
+    }
+
+
+    public void setEncounterUuid(String encounterUuid) {
+<span class="fc" id="L71">        encounterTransaction.setEncounterUuid(encounterUuid);</span>
+<span class="fc" id="L72">    }</span>
+
+    public String getPatientProgramUuid() {
+<span class="fc" id="L75">        return (String) encounterTransaction.getContext().get(&quot;patientProgramUuid&quot;);</span>
+    }
+
+    public void setPatientProgramUuid(String patientProgramUuid) {
+<span class="fc" id="L79">        this.encounterTransaction.getContext().put(&quot;patientProgramUuid&quot;, patientProgramUuid);</span>
+<span class="fc" id="L80">    }</span>
+
+    public void addObservation(BahmniObservation observation) {
+<span class="fc" id="L83">        observation.setEncounterDateTime(getEncounterDateTime());</span>
+<span class="fc" id="L84">        observations.add(observation);</span>
+<span class="fc" id="L85">    }</span>
+
+
+    public void addOrder(EncounterTransaction.Order order) {
+<span class="nc" id="L89">        encounterTransaction.addOrder(order);</span>
+<span class="nc" id="L90">    }</span>
+
+
+    public void addDrugOrder(EncounterTransaction.DrugOrder drugOrder) {
+<span class="fc" id="L94">        encounterTransaction.addDrugOrder(drugOrder);</span>
+<span class="fc" id="L95">    }</span>
+
+
+    public void addBahmniDiagnosis(BahmniDiagnosisRequest diagnosis) {
+<span class="fc" id="L99">        bahmniDiagnoses.add(diagnosis);</span>
+<span class="fc" id="L100">        encounterTransaction.addDiagnosis(diagnosis);</span>
+<span class="fc" id="L101">    }</span>
+
+
+    public Set&lt;EncounterTransaction.Provider&gt; getProviders() {
+<span class="fc" id="L105">        return encounterTransaction.getProviders();</span>
+    }
+
+
+    public void setProviders(Set&lt;EncounterTransaction.Provider&gt; providers) {
+<span class="fc" id="L110">        encounterTransaction.setProviders(providers);</span>
+<span class="fc" id="L111">    }</span>
+
+
+    public EncounterTransaction.Disposition getDisposition() {
+<span class="fc" id="L115">        return encounterTransaction.getDisposition();</span>
+    }
+
+
+    public void setDisposition(EncounterTransaction.Disposition disposition) {
+<span class="fc" id="L120">        encounterTransaction.setDisposition(disposition);</span>
+<span class="fc" id="L121">    }</span>
+
+
+    public String getPatientUuid() {
+<span class="fc" id="L125">        return encounterTransaction.getPatientUuid();</span>
+    }
+
+
+    public String getEncounterTypeUuid() {
+<span class="fc" id="L130">        return encounterTransaction.getEncounterTypeUuid();</span>
+    }
+
+
+    public String getVisitTypeUuid() {
+<span class="fc" id="L135">        return encounterTransaction.getVisitTypeUuid();</span>
+    }
+
+
+    public EncounterTransaction setPatientUuid(String patientUuid) {
+<span class="fc" id="L140">        return encounterTransaction.setPatientUuid(patientUuid);</span>
+    }
+
+
+    public EncounterTransaction setVisitTypeUuid(String visitTypeUuid) {
+<span class="fc" id="L145">        return encounterTransaction.setVisitTypeUuid(visitTypeUuid);</span>
+    }
+
+
+    public EncounterTransaction setEncounterTypeUuid(String encounterTypeUuid) {
+<span class="fc" id="L150">        return encounterTransaction.setEncounterTypeUuid(encounterTypeUuid);</span>
+    }
+
+    public Collection&lt;BahmniObservation&gt; getObservations() {
+<span class="fc" id="L154">        return new TreeSet&lt;&gt;(observations);</span>
+    }
+
+    public void setObservations(Collection&lt;BahmniObservation&gt; observations) {
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        for (BahmniObservation observation : observations) {</span>
+<span class="fc" id="L159">            observation.setEncounterDateTime(getEncounterDateTime());</span>
+<span class="fc" id="L160">        }</span>
+<span class="fc" id="L161">        this.observations = observations;</span>
+<span class="fc" id="L162">    }</span>
+
+
+    public List&lt;EncounterTransaction.Order&gt; getOrders() {
+<span class="fc" id="L166">        return encounterTransaction.getOrders();</span>
+    }
+
+
+    public void setOrders(List&lt;EncounterTransaction.Order&gt; orders) {
+<span class="fc" id="L171">        encounterTransaction.setOrders(orders);</span>
+<span class="fc" id="L172">    }</span>
+
+
+    public List&lt;EncounterTransaction.DrugOrder&gt; getDrugOrders() {
+<span class="fc" id="L176">        return encounterTransaction.getDrugOrders();</span>
+    }
+
+
+    public void setDrugOrders(List&lt;EncounterTransaction.DrugOrder&gt; drugOrders) {
+<span class="fc" id="L181">        encounterTransaction.setDrugOrders(drugOrders);</span>
+<span class="fc" id="L182">    }</span>
+
+    @JsonSerialize(using = CustomJsonDateSerializer.class)
+    public Date getEncounterDateTime() {
+<span class="fc" id="L186">        return encounterTransaction.getEncounterDateTime();</span>
+    }
+
+
+    public EncounterTransaction setEncounterDateTime(Date encounterDateTime) {
+<span class="fc" id="L191">        return encounterTransaction.setEncounterDateTime(encounterDateTime);</span>
+    }
+
+
+    public String getLocationUuid() {
+<span class="fc" id="L196">        return encounterTransaction.getLocationUuid();</span>
+    }
+
+
+    public EncounterTransaction setLocationUuid(String locationUuid) {
+<span class="fc" id="L201">        return encounterTransaction.setLocationUuid(locationUuid);</span>
+    }
+
+    public String getLocationName() {
+<span class="nc" id="L205">        return encounterTransaction.getLocationName();</span>
+    }
+
+    public EncounterTransaction setLocationName(String locationName) {
+<span class="nc" id="L209">         return encounterTransaction.setLocationName(locationName);</span>
+    }
+
+    public List&lt;AccessionNote&gt; getAccessionNotes() {
+<span class="nc" id="L213">        return accessionNotes;</span>
+    }
+
+    public void setAccessionNotes(List&lt;AccessionNote&gt; accessionNotes) {
+<span class="nc" id="L217">        this.accessionNotes = accessionNotes;</span>
+<span class="nc" id="L218">    }</span>
+
+    public void setEncounterType(String encounterType) {
+<span class="fc" id="L221">        this.encounterType = encounterType;</span>
+<span class="fc" id="L222">    }</span>
+
+    public void setVisitType(String visitType) {
+<span class="fc" id="L225">        this.visitType = visitType;</span>
+<span class="fc" id="L226">    }</span>
+
+    public String getEncounterType() {
+<span class="fc" id="L229">        return encounterType;</span>
+    }
+
+    public String getVisitType() {
+<span class="fc" id="L233">        return visitType;</span>
+    }
+
+    public EncounterTransaction toEncounterTransaction() {
+<span class="fc" id="L237">        encounterTransaction.setObservations(BahmniObservation.toETObsFromBahmniObs(this.observations));</span>
+<span class="fc" id="L238">        return encounterTransaction;</span>
+    }
+
+    public Map&lt;String, Object&gt; getExtensions() {
+<span class="nc" id="L242">        return encounterTransaction.getExtensions();</span>
+    }
+
+    public EncounterTransaction setExtensions(Map&lt;String, Object&gt; extensions) {
+<span class="fc" id="L246">        encounterTransaction.setExtensions(extensions);</span>
+<span class="fc" id="L247">        return encounterTransaction;</span>
+    }
+
+    public Map&lt;String, Object&gt; getContext() {
+<span class="nc" id="L251">        return encounterTransaction.getContext();</span>
+    }
+
+    public EncounterTransaction setContext(Map&lt;String, Object&gt; extensions) {
+<span class="fc" id="L255">        encounterTransaction.setContext(extensions);</span>
+<span class="fc" id="L256">        return encounterTransaction;</span>
+    }
+
+    public String getPatientId() {
+<span class="nc" id="L260">        return patientId;</span>
+    }
+
+    public void setPatientId(String patientId) {
+<span class="nc" id="L264">        this.patientId = patientId;</span>
+<span class="nc" id="L265">    }</span>
+
+    public BahmniEncounterTransaction updateForRetrospectiveEntry(Date encounterDate) {
+<span class="fc" id="L268">        this.setEncounterDateTime(encounterDate);</span>
+
+<span class="fc" id="L270">        updateObservationDates(encounterDate);</span>
+<span class="fc" id="L271">        updateDiagnosisDates(encounterDate);</span>
+<span class="fc" id="L272">        updateDrugOrderDates(encounterDate);</span>
+<span class="fc" id="L273">        updateDisposition(encounterDate);</span>
+<span class="fc" id="L274">        return this;</span>
+    }
+
+    public BahmniEncounterTransaction updateDisposition(Date encounterDate) {
+<span class="pc bpc" id="L278" title="1 of 4 branches missed.">        if (getDisposition() != null &amp;&amp; getDisposition().getDispositionDateTime() == null) {</span>
+<span class="fc" id="L279">            getDisposition().setDispositionDateTime(encounterDate);</span>
+        }
+<span class="fc" id="L281">        return this;</span>
+    }
+
+    public BahmniEncounterTransaction updateDrugOrderDates(Date encounterDate) {
+<span class="fc bfc" id="L285" title="All 2 branches covered.">        for (EncounterTransaction.DrugOrder drugOrder : getDrugOrders()) {</span>
+<span class="pc bpc" id="L286" title="1 of 2 branches missed.">            if (drugOrder.getDateActivated() == null)</span>
+<span class="fc" id="L287">                drugOrder.setDateActivated(encounterDate);</span>
+<span class="fc" id="L288">        }</span>
+<span class="fc" id="L289">        return this;</span>
+    }
+
+    public BahmniEncounterTransaction updateDrugOrderIfScheduledDateNotSet(Date date) {
+<span class="nc bnc" id="L293" title="All 2 branches missed.">        for (EncounterTransaction.DrugOrder drugOrder : getDrugOrders()) {</span>
+<span class="nc bnc" id="L294" title="All 2 branches missed.">            if (drugOrder.getScheduledDate() == null)</span>
+<span class="nc" id="L295">                drugOrder.setScheduledDate(date);</span>
+<span class="nc" id="L296">        }</span>
+<span class="nc" id="L297">        return this;</span>
+    }
+
+    public BahmniEncounterTransaction updateDiagnosisDates(Date encounterDate) {
+<span class="fc bfc" id="L301" title="All 2 branches covered.">        for (BahmniDiagnosis diagnosis : getBahmniDiagnoses()) {</span>
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">            if (diagnosis.getDiagnosisDateTime() == null)</span>
+<span class="fc" id="L303">                diagnosis.setDiagnosisDateTime(encounterDate);</span>
+<span class="fc" id="L304">        }</span>
+<span class="fc" id="L305">        return this;</span>
+    }
+
+    public BahmniEncounterTransaction updateObservationDates(Date encounterDate) {
+<span class="fc bfc" id="L309" title="All 2 branches covered.">        for (BahmniObservation observation : getObservations()) {</span>
+<span class="fc" id="L310">            setObsDate(observation, encounterDate);</span>
+<span class="fc" id="L311">        }</span>
+<span class="fc" id="L312">        return this;</span>
+    }
+
+    private void setObsDate(BahmniObservation observation, Date encounterDate) {
+<span class="fc bfc" id="L316" title="All 2 branches covered.">        if (observation.getObservationDateTime() == null)</span>
+<span class="fc" id="L317">            observation.setObservationDateTime(encounterDate);</span>
+
+<span class="fc bfc" id="L319" title="All 2 branches covered.">        for (BahmniObservation childObservation : observation.getGroupMembers()) {</span>
+<span class="fc" id="L320">            setObsDate(childObservation, encounterDate);</span>
+<span class="fc" id="L321">        }</span>
+<span class="fc" id="L322">    }</span>
+
+
+
+    public static boolean isRetrospectiveEntry(Date encounterDateTime) {
+<span class="fc bfc" id="L327" title="All 4 branches covered.">        return encounterDateTime != null &amp;&amp; new DateTime(encounterDateTime).toDateMidnight().isBefore(new DateTime(new Date()).toDateMidnight());</span>
+    }
+
+    public String getReason() {
+<span class="nc" id="L331">        return reason;</span>
+    }
+
+    public void setReason(String reason) {
+<span class="nc" id="L335">        this.reason = reason;</span>
+<span class="nc" id="L336">    }</span>
+
+    public boolean hasPastDrugOrders() {
+<span class="fc" id="L339">        List&lt;EncounterTransaction.DrugOrder&gt; drugOrders = encounterTransaction.getDrugOrders();</span>
+
+<span class="fc bfc" id="L341" title="All 2 branches covered.">        for(EncounterTransaction.DrugOrder drugOrder: drugOrders){</span>
+<span class="pc bpc" id="L342" title="1 of 2 branches missed.">            if(drugOrder.getScheduledDate().before(this.getEncounterDateTime())){</span>
+<span class="fc" id="L343">                return true;</span>
+            }
+<span class="nc" id="L345">        }</span>
+
+<span class="fc" id="L347">        return false;</span>
+    }
+
+    public BahmniEncounterTransaction cloneForPastDrugOrders() {
+<span class="fc" id="L351">        BahmniEncounterTransaction previousBahmniEncounterTransaction = new BahmniEncounterTransaction();</span>
+<span class="fc" id="L352">        previousBahmniEncounterTransaction.setDrugOrders(getDrugOrders());</span>
+<span class="fc" id="L353">        previousBahmniEncounterTransaction.setEncounterTypeUuid(getEncounterTypeUuid());</span>
+<span class="fc" id="L354">        previousBahmniEncounterTransaction.setLocationUuid(getLocationUuid());</span>
+<span class="fc" id="L355">        previousBahmniEncounterTransaction.setPatientUuid(getPatientUuid());</span>
+<span class="fc" id="L356">        previousBahmniEncounterTransaction.setProviders(getProviders());</span>
+<span class="fc" id="L357">        previousBahmniEncounterTransaction.setVisitType(getVisitType());</span>
+<span class="fc" id="L358">        previousBahmniEncounterTransaction.setVisitTypeUuid(getVisitTypeUuid());</span>
+<span class="fc" id="L359">        previousBahmniEncounterTransaction.setPatientProgramUuid(getPatientProgramUuid());</span>
+
+<span class="fc" id="L361">        EncounterTransaction.DrugOrder oldestDrugOrder = getOldestDrugOrder();</span>
+<span class="pc bpc" id="L362" title="1 of 2 branches missed.">        previousBahmniEncounterTransaction.setEncounterDateTime(oldestDrugOrder == null ? null : oldestDrugOrder.getScheduledDate());</span>
+<span class="fc" id="L363">        return previousBahmniEncounterTransaction;</span>
+    }
+
+    public void clearDrugOrders() {
+<span class="fc" id="L367">        encounterTransaction.setDrugOrders(new ArrayList&lt;EncounterTransaction.DrugOrder&gt;());</span>
+<span class="fc" id="L368">    }</span>
+
+    private EncounterTransaction.DrugOrder getOldestDrugOrder() {
+<span class="pc bpc" id="L371" title="1 of 2 branches missed.">        if(getDrugOrders().size()==0)</span>
+<span class="nc" id="L372">            return null;</span>
+
+<span class="fc" id="L374">        EncounterTransaction.DrugOrder oldestDrugOrder = getDrugOrders().get(0);</span>
+<span class="fc bfc" id="L375" title="All 2 branches covered.">        for (EncounterTransaction.DrugOrder drugOrder : getDrugOrders()) {</span>
+<span class="pc bpc" id="L376" title="1 of 2 branches missed.">            if (drugOrder.getScheduledDate().before(oldestDrugOrder.getScheduledDate())) {</span>
+<span class="nc" id="L377">                oldestDrugOrder = drugOrder;</span>
+            }
+<span class="fc" id="L379">        }</span>
+<span class="fc" id="L380">        return oldestDrugOrder;</span>
+    }
+
+    public boolean isAssociatedToPatientProgram() {
+<span class="nc" id="L384">        return StringUtils.isNotBlank(getPatientProgramUuid());</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.6.201602180812</span></div></body></html>

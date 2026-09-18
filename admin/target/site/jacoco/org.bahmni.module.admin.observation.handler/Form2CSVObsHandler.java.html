@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>Form2CSVObsHandler.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.observation.handler</a> &gt; <span class="el_source">Form2CSVObsHandler.java</span></div><h1>Form2CSVObsHandler.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.observation.handler;
+
+import org.bahmni.csv.KeyValue;
+import org.bahmni.module.admin.csv.models.EncounterRow;
+import org.bahmni.module.admin.csv.models.SectionPositionValue;
+import org.bahmni.module.admin.csv.service.FormFieldPathGeneratorService;
+import org.bahmni.module.admin.csv.utils.CSVUtils;
+import org.bahmni.module.admin.observation.CSVObservationHelper;
+import org.bahmni.form2.service.FormFieldPathService;
+import org.openmrs.api.APIException;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.openmrs.module.webservices.rest.SimpleObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.text.ParseException;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static java.lang.String.format;
+import static java.util.Arrays.asList;
+import static org.apache.commons.lang.StringUtils.isNotBlank;
+import static org.bahmni.module.admin.observation.CSVObservationHelper.getLastItem;
+
+@Component
+public class Form2CSVObsHandler implements CSVObsHandler {
+
+    private static final String DATE = &quot;Date&quot;;
+    private static final String ATTRIBUTE_QUERY_SEPARATOR = &quot;?&quot;;
+    private static final String ATTRIBUTE_SEPARATOR = &quot;&amp;&quot;;
+    private static final String ATTRIBUTE_ISJSON = &quot;isJson&quot;;
+    private static final String SECTION_SPLITTER = &quot;/&quot;;
+    private static final String KEY_SECTION_VALUES = &quot;values&quot;;
+    private static final int NOT_MULTISELECT_OBS_INDEX = -1;
+    private static final int NOT_ADDMORE_OBS_INDEX = -1;
+
+    private CSVObservationHelper csvObservationHelper;
+    private FormFieldPathService formFieldPathService;
+    private FormFieldPathGeneratorService formFieldPathGeneratorService;
+
+    @Autowired
+<span class="fc" id="L42">    public Form2CSVObsHandler(CSVObservationHelper csvObservationHelper, FormFieldPathService formFieldPathService, FormFieldPathGeneratorService formFieldPathGeneratorService) {</span>
+<span class="fc" id="L43">        this.csvObservationHelper = csvObservationHelper;</span>
+<span class="fc" id="L44">        this.formFieldPathService = formFieldPathService;</span>
+<span class="fc" id="L45">        this.formFieldPathGeneratorService = formFieldPathGeneratorService;</span>
+<span class="fc" id="L46">    }</span>
+
+    @Override
+    public List&lt;KeyValue&gt; getRelatedCSVObs(EncounterRow encounterRow) {
+<span class="fc" id="L50">        return encounterRow.obsRows.stream().filter(csvObservation -&gt; csvObservationHelper.isForm2Type(csvObservation))</span>
+<span class="fc" id="L51">                .collect(Collectors.toList());</span>
+    }
+
+    @Override
+    public List&lt;EncounterTransaction.Observation&gt; handle(EncounterRow encounterRow) throws ParseException {
+<span class="fc" id="L56">        List&lt;EncounterTransaction.Observation&gt; form2Observations = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L57">        List&lt;KeyValue&gt; form2CSVObservations = getRelatedCSVObs(encounterRow);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        for (KeyValue form2CSVObservation : form2CSVObservations) {</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">            if (isNotBlank(form2CSVObservation.getValue())) {</span>
+<span class="fc" id="L60">                final List&lt;String&gt; form2CSVHeaderParts = getCSVHeaderPartsByIgnoringForm2KeyWord(form2CSVObservation);</span>
+<span class="fc" id="L61">                verifyCSVHeaderHasConcepts(form2CSVObservation, form2CSVHeaderParts);</span>
+<span class="fc" id="L62">                csvObservationHelper.verifyNumericConceptValue(form2CSVObservation, form2CSVHeaderParts);</span>
+<span class="fc" id="L63">                csvObservationHelper.createObservations(form2Observations, encounterRow.getEncounterDate(),</span>
+<span class="fc" id="L64">                        form2CSVObservation, getConceptNames(form2CSVHeaderParts));</span>
+<span class="fc" id="L65">                formFieldPathGeneratorService.setFormNamespaceAndFieldPath(form2Observations, form2CSVHeaderParts);</span>
+            }
+<span class="fc" id="L67">        }</span>
+<span class="fc" id="L68">        return form2Observations;</span>
+    }
+
+    @Override
+    public List&lt;EncounterTransaction.Observation&gt; handle(EncounterRow encounterRow, boolean shouldPerformForm2Validations) throws ParseException {
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if(!shouldPerformForm2Validations)</span>
+<span class="nc" id="L74">            return handle(encounterRow);</span>
+<span class="fc" id="L75">        List&lt;EncounterTransaction.Observation&gt; form2Observations = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L76">        List&lt;KeyValue&gt; form2CSVObservations = getRelatedCSVObs(encounterRow);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        for (KeyValue form2CSVObservation : form2CSVObservations) {</span>
+<span class="fc" id="L78">            Map&lt;String, Boolean&gt; headerAttributes = parseCSVHeader(form2CSVObservation);</span>
+<span class="fc" id="L79">            boolean isJsonAttribute = headerAttributes.getOrDefault(ATTRIBUTE_ISJSON, false);</span>
+<span class="fc" id="L80">            final List&lt;String&gt; form2CSVHeaderParts = getCSVHeaderPartsByIgnoringForm2KeyWord(form2CSVObservation);</span>
+<span class="fc" id="L81">            final boolean validCSVHeader = formFieldPathService.isValidCSVHeader(form2CSVHeaderParts);</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">            if(!validCSVHeader)</span>
+<span class="fc" id="L83">                throw new APIException(format(&quot;No concepts found in %s&quot;, form2CSVObservation.getKey()));</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">            if (isNotBlank(form2CSVObservation.getValue())) {</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">                if(isJsonAttribute) {</span>
+<span class="fc" id="L86">                    processJsonConceptValue(form2CSVObservation, form2CSVHeaderParts, form2Observations, encounterRow);</span>
+                } else {
+<span class="fc" id="L88">                    verifyCSVHeaderHasConcepts(form2CSVObservation, form2CSVHeaderParts);</span>
+<span class="fc" id="L89">                    csvObservationHelper.verifyNumericConceptValue(form2CSVObservation, form2CSVHeaderParts);</span>
+<span class="fc" id="L90">                    verifyForMultiSelect(encounterRow, form2Observations, form2CSVObservation, form2CSVHeaderParts);</span>
+<span class="fc" id="L91">                    verifyForAddMore(encounterRow, form2Observations, form2CSVObservation, form2CSVHeaderParts);</span>
+<span class="fc" id="L92">                    verifyAndValidateObs(encounterRow, form2Observations, form2CSVObservation, form2CSVHeaderParts);</span>
+                }
+            } else {
+<span class="nc" id="L95">                verifyForMandatoryObs(form2CSVHeaderParts);</span>
+            }
+<span class="fc" id="L97">        }</span>
+<span class="fc" id="L98">        return form2Observations;</span>
+    }
+
+    private void verifyCSVHeaderHasConcepts(KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts) {
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (form2CSVHeaderParts.size() &lt;= 1) {</span>
+<span class="fc" id="L103">            throw new APIException(format(&quot;No concepts found in %s&quot;, form2CSVObservation.getKey()));</span>
+        }
+<span class="fc" id="L105">    }</span>
+
+    private List&lt;String&gt; getCSVHeaderPartsByIgnoringForm2KeyWord(KeyValue csvObservation) {
+<span class="fc" id="L108">        final List&lt;String&gt; csvHeaderParts = csvObservationHelper.getCSVHeaderParts(csvObservation);</span>
+        // removes form2 keyword
+<span class="fc" id="L110">        csvHeaderParts.remove(0);</span>
+<span class="fc" id="L111">        return csvHeaderParts;</span>
+    }
+
+    private List&lt;String&gt; getConceptNames(List&lt;String&gt; form2CSVHeaderParts) {
+<span class="fc" id="L115">        return asList(getLastItem(form2CSVHeaderParts));</span>
+    }
+
+    private void verifyForMultiSelect(EncounterRow encounterRow, List&lt;EncounterTransaction.Observation&gt; form2Observations, KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts) throws ParseException {
+<span class="fc" id="L119">        boolean isMultiSelectObs = formFieldPathService.isMultiSelectObs(form2CSVHeaderParts);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if(isMultiSelectObs) {</span>
+<span class="fc" id="L121">            processMultiSelectObs(encounterRow, form2Observations, form2CSVObservation, form2CSVHeaderParts);</span>
+        }
+<span class="fc" id="L123">    }</span>
+
+    private void verifyForAddMore(EncounterRow encounterRow, List&lt;EncounterTransaction.Observation&gt; form2Observations, KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts) throws ParseException {
+<span class="fc" id="L126">        boolean isAddmoreConceptObs = formFieldPathService.isAddmore(form2CSVHeaderParts);</span>
+<span class="fc" id="L127">        boolean isMultiSelectObs = formFieldPathService.isMultiSelectObs(form2CSVHeaderParts);</span>
+<span class="fc bfc" id="L128" title="All 4 branches covered.">        if(!isMultiSelectObs &amp;&amp; isAddmoreConceptObs) {</span>
+<span class="fc" id="L129">            processAddmoreConcept(encounterRow, form2Observations, form2CSVObservation, form2CSVHeaderParts);</span>
+        }
+<span class="fc" id="L131">    }</span>
+
+    private void verifyForMandatoryObs(List&lt;String&gt; form2CSVHeaderParts) {
+<span class="fc" id="L134">        boolean mandatoryFieldMissing = formFieldPathService.isMandatory(form2CSVHeaderParts);</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        if(mandatoryFieldMissing) {</span>
+<span class="fc" id="L136">            throw new APIException(format(&quot;Empty value provided for mandatory field %s&quot;, form2CSVHeaderParts.get(form2CSVHeaderParts.size()-1)));</span>
+        }
+<span class="nc" id="L138">    }</span>
+
+    private void verifyAndValidateObs(EncounterRow encounterRow, List&lt;EncounterTransaction.Observation&gt; form2Observations, KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts) throws ParseException {
+<span class="fc" id="L141">        boolean isMultiSelectObs = formFieldPathService.isMultiSelectObs(form2CSVHeaderParts);</span>
+<span class="fc" id="L142">        boolean isAddmoreConceptObs = formFieldPathService.isAddmore(form2CSVHeaderParts);</span>
+<span class="fc bfc" id="L143" title="All 4 branches covered.">        if(!isMultiSelectObs &amp;&amp; !isAddmoreConceptObs) {</span>
+<span class="fc" id="L144">            csvObservationHelper.createObservations(form2Observations, encounterRow.getEncounterDate(),</span>
+<span class="fc" id="L145">                    form2CSVObservation, getConceptNames(form2CSVHeaderParts));</span>
+<span class="fc" id="L146">            formFieldPathGeneratorService.setFormNamespaceAndFieldPath(form2Observations, form2CSVHeaderParts);</span>
+<span class="nc" id="L147">            validateObsForFutureDate(form2Observations, form2CSVObservation, form2CSVHeaderParts);</span>
+        }
+<span class="fc" id="L149">    }</span>
+
+    private void processMultiSelectObs(EncounterRow encounterRow, List&lt;EncounterTransaction.Observation&gt; form2Observations, KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts) throws ParseException {
+<span class="fc" id="L152">        List&lt;String&gt; multiSelectValues = csvObservationHelper.getMultiSelectObs(form2CSVObservation);</span>
+<span class="fc" id="L153">        List&lt;KeyValue&gt; multiSelectCSVObservations = processMultipleValues(encounterRow, form2Observations, form2CSVObservation, form2CSVHeaderParts, multiSelectValues);</span>
+<span class="fc" id="L154">        formFieldPathGeneratorService.setFormNamespaceAndFieldPathForMultiSelectObs(form2Observations, form2CSVHeaderParts, multiSelectCSVObservations);</span>
+<span class="fc" id="L155">    }</span>
+
+    private void processAddmoreConcept(EncounterRow encounterRow, List&lt;EncounterTransaction.Observation&gt; form2Observations, KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts) throws ParseException {
+<span class="fc" id="L158">        List&lt;String&gt; multiSelectValues = csvObservationHelper.getAddmoreObs(form2CSVObservation);</span>
+<span class="fc" id="L159">        List&lt;KeyValue&gt; addmoreCSVObservations = processMultipleValues(encounterRow, form2Observations, form2CSVObservation, form2CSVHeaderParts, multiSelectValues);</span>
+<span class="fc" id="L160">        formFieldPathGeneratorService.setFormNamespaceAndFieldPathForAddmoreObs(form2Observations, form2CSVHeaderParts, addmoreCSVObservations);</span>
+<span class="fc" id="L161">    }</span>
+
+    private List&lt;KeyValue&gt; processMultipleValues(EncounterRow encounterRow, List&lt;EncounterTransaction.Observation&gt; form2Observations, KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts, List&lt;String&gt; multipleValues) throws ParseException {
+<span class="fc" id="L164">        List&lt;KeyValue&gt; form2CSVObservations = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        for (String value : multipleValues) {</span>
+<span class="fc" id="L166">            KeyValue newForm2CSVObservation = new KeyValue();</span>
+<span class="fc" id="L167">            newForm2CSVObservation.setKey(form2CSVObservation.getKey());</span>
+<span class="fc" id="L168">            newForm2CSVObservation.setValue(value.trim());</span>
+<span class="fc" id="L169">            form2CSVObservations.add(newForm2CSVObservation);</span>
+<span class="fc" id="L170">        }</span>
+<span class="fc" id="L171">        csvObservationHelper.createObservations(form2Observations, encounterRow.getEncounterDate(),</span>
+<span class="fc" id="L172">                form2CSVObservations, getConceptNames(form2CSVHeaderParts));</span>
+<span class="fc" id="L173">        return form2CSVObservations;</span>
+    }
+
+    private void validateObsForFutureDate(List&lt;EncounterTransaction.Observation&gt; form2Observations, KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts) throws ParseException {
+<span class="fc" id="L177">        EncounterTransaction.Observation observation = getLastItem(form2Observations);</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">        if(DATE.equals(observation.getConcept().getDataType())) {</span>
+<span class="fc" id="L179">            boolean isAllowFutureDates = formFieldPathService.isAllowFutureDates(form2CSVHeaderParts);</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">            if(!isAllowFutureDates) {</span>
+<span class="fc" id="L181">                Date todaysDate = CSVUtils.getTodayDate();</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">                if(todaysDate.before(CSVUtils.getDateFromString((String)observation.getValue()))) {</span>
+<span class="fc" id="L183">                    throw new APIException(format(&quot;Future date [%s] is not allowed for [%s]&quot;, form2CSVObservation.getValue(), form2CSVHeaderParts.get(form2CSVHeaderParts.size()-1)));</span>
+                }
+            }
+        }
+<span class="nc" id="L187">    }</span>
+
+    private void processJsonConceptValue(KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts, List&lt;EncounterTransaction.Observation&gt; form2Observations, EncounterRow encounterRow) throws ParseException {
+<span class="fc" id="L190">        SimpleObject jsonObject = parseJson(form2CSVObservation);</span>
+<span class="fc" id="L191">        List&lt;SectionPositionValue&gt; sectionPositionValues = getSectionPositions(form2CSVObservation, jsonObject, form2CSVHeaderParts);</span>
+<span class="fc" id="L192">        verifyCSVHeaderHasConcepts(form2CSVObservation, form2CSVHeaderParts);</span>
+<span class="fc" id="L193">        verifyAndValidateObsForJsonValue(encounterRow, form2Observations, form2CSVObservation, form2CSVHeaderParts, sectionPositionValues);</span>
+<span class="fc" id="L194">    }</span>
+
+    private void verifyAndValidateObsForJsonValue(EncounterRow encounterRow, List&lt;EncounterTransaction.Observation&gt; form2Observations, KeyValue form2CSVObservation, List&lt;String&gt; form2CSVHeaderParts, List&lt;SectionPositionValue&gt; sectionPositionValues) throws ParseException {
+<span class="fc" id="L197">        List&lt;KeyValue&gt; form2CSVObservations = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L198">        sectionPositionValues.stream().forEach(sectionPositionValue -&gt; {</span>
+<span class="pc bpc" id="L199" title="1 of 2 branches missed.">            if(isNotBlank(sectionPositionValue.getValue())) {</span>
+<span class="fc" id="L200">                KeyValue newForm2CSVObservation = new KeyValue();</span>
+<span class="fc" id="L201">                newForm2CSVObservation.setKey(form2CSVObservation.getKey());</span>
+<span class="fc" id="L202">                newForm2CSVObservation.setValue(sectionPositionValue.getValue().trim());</span>
+<span class="fc" id="L203">                form2CSVObservations.add(newForm2CSVObservation);</span>
+            }
+<span class="fc" id="L205">        });</span>
+<span class="fc" id="L206">        csvObservationHelper.createObservations(form2Observations, encounterRow.getEncounterDate(),</span>
+<span class="fc" id="L207">                form2CSVObservations, getConceptNames(form2CSVHeaderParts));</span>
+<span class="fc" id="L208">        formFieldPathGeneratorService.setFormNamespaceAndFieldPathForJsonValue(form2Observations, form2CSVHeaderParts, form2CSVObservations, sectionPositionValues);</span>
+<span class="fc" id="L209">    }</span>
+
+    private Map&lt;String, Boolean&gt; parseCSVHeader(KeyValue form2CSVObservation) {
+<span class="fc" id="L212">        Map&lt;String, Boolean&gt; attributeMap = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L213">        String header = form2CSVObservation.getKey();</span>
+<span class="fc" id="L214">        final int attributeStartIndex = header.lastIndexOf(ATTRIBUTE_QUERY_SEPARATOR);</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        if(attributeStartIndex != -1) {</span>
+<span class="fc" id="L216">            final String[] attributes = header.substring(attributeStartIndex + 1).split(ATTRIBUTE_SEPARATOR);</span>
+<span class="fc" id="L217">            Arrays.stream(attributes).forEach(attribute -&gt; {</span>
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">                if(attribute.contains(&quot;=&quot;)) {</span>
+<span class="fc" id="L219">                    String attributeName = attribute.split(&quot;=&quot;)[0];</span>
+<span class="fc" id="L220">                    String attributeValue = attribute.split(&quot;=&quot;)[1];</span>
+<span class="fc" id="L221">                    attributeMap.put(attributeName, Boolean.valueOf(attributeValue));</span>
+                }
+<span class="fc" id="L223">            });</span>
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">            if(attributeMap.size() &gt; 0)</span>
+<span class="fc" id="L225">                form2CSVObservation.setKey(header.substring(0, header.lastIndexOf(ATTRIBUTE_QUERY_SEPARATOR)));</span>
+        }
+<span class="fc" id="L227">        return attributeMap;</span>
+    }
+
+    private SimpleObject parseJson(KeyValue form2CSVObservation) {
+        SimpleObject jsonObject;
+        try {
+<span class="fc" id="L233">            String jsonValueStr = form2CSVObservation.getValue();</span>
+<span class="fc" id="L234">            jsonObject = SimpleObject.parseJson(jsonValueStr);</span>
+<span class="fc" id="L235">        } catch (Exception e) {</span>
+<span class="fc" id="L236">            throw new APIException(format(&quot;Error in parsing json value for %s&quot;, form2CSVObservation.getKey()));</span>
+<span class="fc" id="L237">        }</span>
+<span class="fc" id="L238">        return jsonObject;</span>
+    }
+
+    private List&lt;SectionPositionValue&gt; getSectionPositions(KeyValue form2CSVObservation, SimpleObject jsonObject, List&lt;String&gt; form2CSVHeaderParts) {
+<span class="fc" id="L242">        List&lt;SectionPositionValue&gt; sectionPositionValues = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L243">        String initialSectionIndex = &quot;0&quot;;</span>
+<span class="fc" id="L244">        Object objectValue = jsonObject.get(KEY_SECTION_VALUES);</span>
+<span class="pc bpc" id="L245" title="1 of 2 branches missed.">        if(objectValue == null)</span>
+<span class="nc" id="L246">            throw new APIException(format(&quot;Error in parsing json value for %s&quot;, form2CSVObservation.getKey()));</span>
+
+<span class="fc" id="L248">        boolean isAddmoreConceptObs = formFieldPathService.isAddmore(form2CSVHeaderParts);</span>
+<span class="fc" id="L249">        boolean isMultiSelectObs = formFieldPathService.isMultiSelectObs(form2CSVHeaderParts);</span>
+
+<span class="fc" id="L251">        updateSectionPositionValues(sectionPositionValues, objectValue, initialSectionIndex, isMultiSelectObs, isAddmoreConceptObs);</span>
+<span class="fc" id="L252">        return sectionPositionValues;</span>
+    }
+
+    private void updateSectionPositionValues(List&lt;SectionPositionValue&gt; sectionPositionValues, Object objectValue, String sectionIndex, boolean isMultiselectObs, boolean isAddmoreObs) {
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">        if(objectValue instanceof List) {</span>
+<span class="fc" id="L257">            List&lt;Object&gt; values = (ArrayList) objectValue;</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">            for(int i = 0; i &lt; values.size(); i++) {</span>
+<span class="pc bpc" id="L259" title="1 of 2 branches missed.">                if(values.get(i) instanceof String) {</span>
+<span class="fc" id="L260">                    String value = (String) values.get(i);</span>
+<span class="fc bfc" id="L261" title="All 2 branches covered.">                    if(isMultiselectObs) {</span>
+<span class="fc" id="L262">                        List&lt;String&gt; multiSelectObs = csvObservationHelper.getMultiSelectObsForJsonValue(value);</span>
+<span class="fc" id="L263">                        addObstoList(sectionPositionValues, sectionIndex, isMultiselectObs, isAddmoreObs, i, value, multiSelectObs);</span>
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">                    } else if(isAddmoreObs) {</span>
+<span class="nc" id="L265">                        List&lt;String&gt; addmoreObs = csvObservationHelper.getAddmoreObsForJsonValue(value);</span>
+<span class="nc" id="L266">                        addObstoList(sectionPositionValues, sectionIndex, isMultiselectObs, isAddmoreObs, i, value, addmoreObs);</span>
+<span class="nc" id="L267">                    } else {</span>
+<span class="fc" id="L268">                        SectionPositionValue sectionPositionValue = new SectionPositionValue(value, sectionIndex, i, NOT_MULTISELECT_OBS_INDEX, NOT_ADDMORE_OBS_INDEX);</span>
+<span class="fc" id="L269">                        sectionPositionValues.add(sectionPositionValue);</span>
+                    }
+<span class="fc" id="L271">                } else {</span>
+<span class="nc" id="L272">                    updateSectionPositionValues(sectionPositionValues, values.get(i), sectionIndex + SECTION_SPLITTER + i, isMultiselectObs, isAddmoreObs);</span>
+                }
+            }
+        }
+<span class="fc" id="L276">    }</span>
+
+    private void addObstoList(List&lt;SectionPositionValue&gt; sectionPositionValues, String sectionIndex, boolean isMultiselectObs, boolean isAddmoreObs, int obsIndex, String value, List&lt;String&gt; multipleObs) {
+<span class="fc bfc" id="L279" title="All 2 branches covered.">        for(int i = 0; i &lt; multipleObs.size(); i++) {</span>
+<span class="fc" id="L280">            SectionPositionValue sectionPositionValue = null;</span>
+<span class="pc bpc" id="L281" title="1 of 2 branches missed.">            if(isMultiselectObs)</span>
+<span class="fc" id="L282">                sectionPositionValue = new SectionPositionValue(multipleObs.get(i), sectionIndex, obsIndex, i, NOT_ADDMORE_OBS_INDEX);</span>
+<span class="nc bnc" id="L283" title="All 2 branches missed.">            else if(isMultiselectObs)</span>
+<span class="nc" id="L284">                sectionPositionValue = new SectionPositionValue(multipleObs.get(i), sectionIndex, obsIndex, NOT_MULTISELECT_OBS_INDEX, i);</span>
+<span class="fc" id="L285">            sectionPositionValues.add(sectionPositionValue);</span>
+        }
+<span class="fc" id="L287">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

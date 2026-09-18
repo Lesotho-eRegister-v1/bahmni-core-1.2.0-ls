@@ -1,0 +1,474 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>CDAEncounterDocument.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.contract</a> &gt; <span class="el_source">CDAEncounterDocument.java</span></div><h1>CDAEncounterDocument.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.contract;
+
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.xpath.XPathExpressionException;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.xpath.XPath;
+import javax.xml.xpath.XPathFactory;
+import javax.xml.xpath.XPathConstants;
+
+import org.openmrs.Encounter;
+import org.openmrs.Obs;
+import org.w3c.dom.Document;
+import org.w3c.dom.NodeList;
+import org.w3c.dom.Node;
+import org.w3c.dom.Element;
+import org.apache.commons.io.IOUtils;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.lang.Double;
+
+import org.openmrs.Patient;
+import org.openmrs.Provider;
+import org.openmrs.Location;
+import org.openmrs.Visit;
+import org.xml.sax.SAXException;
+
+/**
+ * Created by Teboho on 2019-03-25.
+ */
+public class CDAEncounterDocument {
+
+	private static final String PATIENT_ID_XPATH_EXPRESSION = &quot;ClinicalDocument/recordTarget/patientRole&quot;;
+	private static final String VISIT_AND_ENCOUNTER_UUID_XPATH_EXPRESSION = &quot;ClinicalDocument/id&quot;;
+	private static final String PROVIDER_ID_XPATH_EXPRESSION = &quot;ClinicalDocument/author/assignedAuthor&quot;;
+	private static final String LOCATION_NAME_XPATH_EXPRESSION = &quot;ClinicalDocument/custodian/assignedCustodian/representedCustodianOrganization&quot;;
+	private static final String ENCOUNTER_EFFECTIVE_DATETIME_XPATH_EXPRESSION = &quot;ClinicalDocument/documentationOf/serviceEvent/effectiveTime&quot;;
+	private static final String SECTIONS_XPATH_EXPRESSION = &quot;ClinicalDocument/component/structuredBody/component/section&quot;;
+
+
+	private static final String PATIENT_ID_XPATH_EXTENSION = &quot;ClinicalDocument/recordTarget/patientRole/id[1][@extension]&quot;;
+	private XPath xpath;
+
+	/*public static final String PATIENT_ID_SLOT_TYPE = &quot;$XDSDocumentEntryPatientId&quot;;
+      private static final String BASE_XPATH_EXPRESSION = &quot;//AdhocQueryRequest[1]/AdhocQuery/Slot[@name='%s']/ValueList[1]/Value&quot;;
+      private static final String MESSAGEID_XPATH_EXPRESSION = &quot;Envelope/Header/MessageID&quot;;
+      /ClinicalDocument/recordTarget/patientRole/id*/
+
+	private String cdaDocument;
+	private Patient patient;
+	private Encounter encounter;
+	private List&lt;String&gt; obsNames;
+	private Vitals vitals;
+
+
+	private String patientId;
+	private String patientEcidId;
+	private String providerId;
+	private String visitUuid;
+	private String encounterUuid;
+	private String locationName;
+
+
+
+	private Provider provider;
+	private Location location;
+	private String visitStartDatetime;
+	private String visitStopDatetime;
+	private String encounterDatetime;
+	private Visit visit;
+
+<span class="nc" id="L74">	public CDAEncounterDocument(){</span>
+<span class="nc" id="L75">		obsNames = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L76">		xpath = XPathFactory.newInstance().newXPath();</span>
+<span class="nc" id="L77">		vitals = new Vitals();</span>
+<span class="nc" id="L78">	}</span>
+
+<span class="nc" id="L80">	public CDAEncounterDocument(String cdaDocument){</span>
+<span class="nc" id="L81">		this.cdaDocument = cdaDocument;</span>
+<span class="nc" id="L82">		obsNames = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L83">		xpath = XPathFactory.newInstance().newXPath();</span>
+<span class="nc" id="L84">		vitals = new Vitals();</span>
+<span class="nc" id="L85">	}</span>
+
+	public CDAEncounterDocument(String cdaDocument, Patient patient, String patientId, String providerId,
+			String visitUuid, String encounterUuid, String locationName,
+			Encounter encounter, Provider provider, Location location,
+<span class="nc" id="L90">			String encounterDatetime, Visit visit){</span>
+<span class="nc" id="L91">		this.cdaDocument = cdaDocument;</span>
+<span class="nc" id="L92">		this.patient = patient;</span>
+
+<span class="nc" id="L94">		this.patientId = patientId;</span>
+<span class="nc" id="L95">		this.providerId = providerId;</span>
+<span class="nc" id="L96">		this.visitUuid = visitUuid;</span>
+<span class="nc" id="L97">		this.encounterUuid = encounterUuid;</span>
+<span class="nc" id="L98">		this.locationName = locationName;</span>
+
+<span class="nc" id="L100">		this.encounter = encounter;</span>
+<span class="nc" id="L101">		this.provider = provider;</span>
+<span class="nc" id="L102">		this.location = location;</span>
+<span class="nc" id="L103">		this.encounterDatetime = encounterDatetime;</span>
+<span class="nc" id="L104">		this.visit = visit;</span>
+
+		// Instantiate the Obs array list, to populate from the CDADocument
+<span class="nc" id="L107">		obsNames = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L108">		xpath = XPathFactory.newInstance().newXPath();</span>
+<span class="nc" id="L109">		vitals = new Vitals();</span>
+<span class="nc" id="L110">	}</span>
+
+	public String getCdaDocument(){
+<span class="nc" id="L113">		return this.cdaDocument;</span>
+	}
+
+	public void setCdaDocument(String cdaDocument){
+<span class="nc" id="L117">		this.cdaDocument = cdaDocument;</span>
+<span class="nc" id="L118">	}</span>
+
+<span class="nc" id="L120">	public List&lt;String&gt; getObsNames(){ return obsNames; }</span>
+
+	public Patient getPatient(){
+<span class="nc" id="L123">		return this.patient;</span>
+	}
+
+	public void setPatient(Patient patient){
+<span class="nc" id="L127">		this.patient = patient;</span>
+<span class="nc" id="L128">	}</span>
+
+	public String getPatientId(){
+<span class="nc" id="L131">		return this.patientId;</span>
+	}
+
+	public void setPatientId(String patientId){
+<span class="nc" id="L135">		this.patientId = patientId;</span>
+<span class="nc" id="L136">	}</span>
+
+	public String getPatientEcidId(){
+<span class="nc" id="L139">		return this.patientEcidId;</span>
+	}
+
+	public void setPatientEcidId(String patientEcidId){
+<span class="nc" id="L143">		this.patientEcidId = patientEcidId;</span>
+<span class="nc" id="L144">	}</span>
+
+	public String getProviderId(){
+<span class="nc" id="L147">		return this.providerId;</span>
+	}
+
+	public void setProviderId(String providerId){
+<span class="nc" id="L151">		this.providerId = providerId;</span>
+<span class="nc" id="L152">	}</span>
+
+	public String getVisitUuid(){
+<span class="nc" id="L155">		return this.visitUuid;</span>
+	}
+
+	public void setVisitUuid(String visitUuid){
+<span class="nc" id="L159">		this.visitUuid = visitUuid;</span>
+<span class="nc" id="L160">	}</span>
+
+	public String getEncounterUuid(){
+<span class="nc" id="L163">		return this.encounterUuid;</span>
+	}
+
+	public void setEncounterUuid(String encounterUuid){
+<span class="nc" id="L167">		this.encounterUuid = encounterUuid;</span>
+<span class="nc" id="L168">	}</span>
+
+	public String getLocationName(){
+<span class="nc" id="L171">		return this.locationName;</span>
+	}
+
+	public void setLocationName(String locationName){
+<span class="nc" id="L175">		this.locationName = locationName;</span>
+<span class="nc" id="L176">	}</span>
+
+<span class="nc" id="L178">	public Encounter getEncounter() { return this.encounter; }</span>
+
+	public void setEncounter(Encounter encounter) {
+<span class="nc" id="L181">		this.encounter = encounter;</span>
+<span class="nc" id="L182">	}</span>
+
+	public Provider getProvider(){
+<span class="nc" id="L185">		return this.provider;</span>
+	}
+
+	public void setProvider(Provider provider){
+<span class="nc" id="L189">		this.provider = provider;</span>
+<span class="nc" id="L190">	}</span>
+
+	public Location getLocation(){
+<span class="nc" id="L193">		return this.location;</span>
+	}
+
+	public void setLocation(Location location) {
+<span class="nc" id="L197">		this.location = location;</span>
+<span class="nc" id="L198">	}</span>
+
+	public String getEncounterDatetime(){
+<span class="nc" id="L201">		return this.encounterDatetime;</span>
+	}
+
+	public void setEncounterDatetime(String encounterDatetime) {
+<span class="nc" id="L205">		this.encounterDatetime = encounterDatetime;</span>
+<span class="nc" id="L206">	}</span>
+
+	public String getVisitStartDatetime(){
+<span class="nc" id="L209">		return this.visitStartDatetime;</span>
+	}
+
+	public void setVisitStartDatetime(String visitStartDatetime) {
+<span class="nc" id="L213">		this.visitStartDatetime = visitStartDatetime;</span>
+<span class="nc" id="L214">	}</span>
+
+	public String getVisitStopDatetime(){
+<span class="nc" id="L217">		return this.visitStopDatetime;</span>
+	}
+
+	public void setVisitStopDatetime(String visitStopDatetime) {
+<span class="nc" id="L221">		this.visitStopDatetime = visitStopDatetime;</span>
+<span class="nc" id="L222">	}</span>
+
+	public Visit getVisit(){
+<span class="nc" id="L225">		return this.visit;</span>
+	}
+
+	public void setVisit(Visit visit) {
+<span class="nc" id="L229">		this.visit = visit;</span>
+<span class="nc" id="L230">	}</span>
+
+<span class="nc" id="L232">	public Vitals getVitals() { return this.vitals; }</span>
+<span class="nc" id="L233">	public void setVitals(Vitals vitals) { this.vitals = vitals; }</span>
+
+	public void populateEncounterFromCDADocument() {
+		try {
+<span class="nc" id="L237">			DocumentBuilder builder = DocumentBuilderFactory.newInstance().newDocumentBuilder();</span>
+<span class="nc" id="L238">			Document doc = builder.parse(IOUtils.toInputStream(this.cdaDocument));</span>
+
+			// 1. Get the patient from the document
+<span class="nc" id="L241">			getPatientIdentifiersFromCDADoc(doc);</span>
+			// 2. Get the provider from the document
+<span class="nc" id="L243">			getProvidersFromCDADoc(doc);</span>
+			// 3. Get the location from the document
+<span class="nc" id="L245">			getLocationFromCDADoc(doc);</span>
+			// 4. Get the visitUUID and the encounterUUID from the document
+<span class="nc" id="L247">			getVisitandEncounterUuidFromCDADoc(doc);</span>
+			// 5. Get the Observations from the document
+<span class="nc" id="L249">			getObservationsFromCDADoc(doc);</span>
+			// 6. Get encounter date
+<span class="nc" id="L251">			getVisitDateTimeFromCDADoc(doc);</span>
+
+<span class="nc" id="L253">		}catch (SAXException e){</span>
+
+<span class="nc" id="L255">		}catch (ParserConfigurationException | IOException ex) {</span>
+
+<span class="nc" id="L257">		}</span>
+<span class="nc" id="L258">	}</span>
+
+	private void getObservationsFromCDADoc(Document doc){
+		try {
+<span class="nc" id="L262">			NodeList nodeList = (NodeList) xpath.compile(SECTIONS_XPATH_EXPRESSION).evaluate(</span>
+					doc, XPathConstants.NODESET);
+
+<span class="nc bnc" id="L265" title="All 2 branches missed.">			for (int i = 0; i &lt; nodeList.getLength(); i++) {</span>
+<span class="nc" id="L266">				Node nNode = nodeList.item(i);</span>
+<span class="nc bnc" id="L267" title="All 2 branches missed.">				if (nNode.getNodeType() == Node.ELEMENT_NODE) {</span>
+<span class="nc" id="L268">					Element eElement = (Element) nNode;</span>
+
+<span class="nc" id="L270">					if (eElement.getElementsByTagName(&quot;code&quot;).item(0).getAttributes()</span>
+<span class="nc bnc" id="L271" title="All 2 branches missed.">							.getNamedItem(&quot;code&quot;).getNodeValue().equalsIgnoreCase(&quot;8716-3&quot;)){</span>
+						// Vital Signs Section Template
+<span class="nc" id="L273">					    Node entryNode = eElement.getElementsByTagName(&quot;entry&quot;).item(0);</span>
+
+<span class="nc bnc" id="L275" title="All 2 branches missed.">						if(entryNode.getNodeType() == Node.ELEMENT_NODE) {</span>
+<span class="nc" id="L276">							Element entryElement = (Element) entryNode;</span>
+<span class="nc" id="L277">							Element organizerElement = (Element) entryElement.getElementsByTagName(&quot;organizer&quot;).item(0);</span>
+
+							// Set the encounter date time
+<span class="nc" id="L280">							this.setEncounterDatetime(organizerElement.getElementsByTagName(&quot;effectiveTime&quot;).item(0)</span>
+<span class="nc" id="L281">									.getAttributes().getNamedItem(&quot;value&quot;).getNodeValue());</span>
+
+<span class="nc bnc" id="L283" title="All 2 branches missed.">							for(int j = 0; j &lt; organizerElement.getElementsByTagName(&quot;component&quot;).getLength(); j++){</span>
+<span class="nc" id="L284">								Element componentElement = (Element) organizerElement.getElementsByTagName(&quot;component&quot;)</span>
+<span class="nc" id="L285">										.item(j);</span>
+
+<span class="nc" id="L287">								Element observationElement = (Element)componentElement.getElementsByTagName(&quot;observation&quot;)</span>
+<span class="nc" id="L288">										.item(0);</span>
+
+<span class="nc" id="L290">								if(observationElement.getElementsByTagName(&quot;code&quot;).item(0).getAttributes()</span>
+<span class="nc bnc" id="L291" title="All 2 branches missed.">										.getNamedItem(&quot;code&quot;).getNodeValue().equals(&quot;8480-6&quot;)){</span>
+									// Blood Pressure - Systolic in LOINC
+<span class="nc" id="L293">									this.vitals.setSystolicBP(observationElement.getElementsByTagName(&quot;value&quot;)</span>
+<span class="nc" id="L294">											.item(0).getAttributes().getNamedItem(&quot;value&quot;).getNodeValue());</span>
+<span class="nc" id="L295">									this.obsNames.add(&quot;systolic&quot;);</span>
+
+<span class="nc" id="L297">								} else if(observationElement.getElementsByTagName(&quot;code&quot;).item(0).getAttributes()</span>
+<span class="nc bnc" id="L298" title="All 2 branches missed.">										.getNamedItem(&quot;code&quot;).getNodeValue().equals(&quot;8462-4&quot;)){</span>
+									// Blood Pressure - Diastolic in LOINC
+<span class="nc" id="L300">									this.vitals.setDiastolicBP(observationElement.getElementsByTagName(&quot;value&quot;)</span>
+<span class="nc" id="L301">											.item(0).getAttributes().getNamedItem(&quot;value&quot;).getNodeValue());</span>
+<span class="nc" id="L302">									this.obsNames.add(&quot;diastolic&quot;);</span>
+<span class="nc" id="L303">								} else if(observationElement.getElementsByTagName(&quot;code&quot;).item(0).getAttributes()</span>
+<span class="nc bnc" id="L304" title="All 2 branches missed.">										.getNamedItem(&quot;code&quot;).getNodeValue().equals(&quot;3141-9&quot;)){</span>
+									// Body weight measured in LOINC
+<span class="nc" id="L306">									this.vitals.setWeight(observationElement.getElementsByTagName(&quot;value&quot;)</span>
+<span class="nc" id="L307">											.item(0).getAttributes().getNamedItem(&quot;value&quot;).getNodeValue());</span>
+<span class="nc" id="L308">									this.obsNames.add(&quot;weight&quot;);</span>
+<span class="nc" id="L309">								} else if(observationElement.getElementsByTagName(&quot;code&quot;).item(0).getAttributes()</span>
+<span class="nc bnc" id="L310" title="All 2 branches missed.">										.getNamedItem(&quot;code&quot;).getNodeValue().equals(&quot;8302-2&quot;)){</span>
+									// Body height measured in LOINC
+<span class="nc" id="L312">									this.vitals.setHeight(observationElement.getElementsByTagName(&quot;value&quot;)</span>
+<span class="nc" id="L313">											.item(0).getAttributes().getNamedItem(&quot;value&quot;).getNodeValue());</span>
+<span class="nc" id="L314">									this.obsNames.add(&quot;height&quot;);</span>
+<span class="nc" id="L315">								} else if(observationElement.getElementsByTagName(&quot;code&quot;).item(0).getAttributes()</span>
+<span class="nc bnc" id="L316" title="All 2 branches missed.">										.getNamedItem(&quot;code&quot;).getNodeValue().equals(&quot;8310-5&quot;)){</span>
+									// Body Temperature in LOINC
+<span class="nc" id="L318">									this.vitals.setTemperature(observationElement.getElementsByTagName(&quot;value&quot;)</span>
+<span class="nc" id="L319">											.item(0).getAttributes().getNamedItem(&quot;value&quot;).getNodeValue());</span>
+<span class="nc" id="L320">									this.obsNames.add(&quot;temperature&quot;);</span>
+								} else {
+									// NOTHING
+								}
+							}
+						}
+					}
+				}
+			}
+<span class="nc" id="L329">		} catch (XPathExpressionException ex) {}</span>
+<span class="nc" id="L330">	}</span>
+
+	private void getVisitDateTimeFromCDADoc(Document doc){
+		try {
+<span class="nc" id="L334">			NodeList nodeList = (NodeList) xpath.compile(ENCOUNTER_EFFECTIVE_DATETIME_XPATH_EXPRESSION).evaluate(</span>
+					doc, XPathConstants.NODESET);
+
+<span class="nc bnc" id="L337" title="All 2 branches missed.">			for (int i = 0; i &lt; nodeList.getLength(); i++) {</span>
+<span class="nc" id="L338">				Node nNode = nodeList.item(i);</span>
+<span class="nc bnc" id="L339" title="All 2 branches missed.">				if (nNode.getNodeType() == Node.ELEMENT_NODE) {</span>
+<span class="nc" id="L340">					Element eElement = (Element) nNode;</span>
+
+<span class="nc" id="L342">					this.setVisitStartDatetime(eElement.getElementsByTagName(&quot;low&quot;).item(0).getAttributes()</span>
+<span class="nc" id="L343">							.getNamedItem(&quot;value&quot;).getNodeValue());</span>
+<span class="nc" id="L344">					this.setVisitStopDatetime(eElement.getElementsByTagName(&quot;high&quot;).item(0).getAttributes()</span>
+<span class="nc" id="L345">							.getNamedItem(&quot;value&quot;).getNodeValue());</span>
+				}
+			}
+<span class="nc" id="L348">		} catch (XPathExpressionException ex) {}</span>
+<span class="nc" id="L349">	}</span>
+
+	private void getLocationFromCDADoc(Document doc){
+		try {
+<span class="nc" id="L353">			NodeList nodeList = (NodeList) xpath.compile(LOCATION_NAME_XPATH_EXPRESSION).evaluate(</span>
+					doc, XPathConstants.NODESET);
+
+<span class="nc bnc" id="L356" title="All 2 branches missed.">			for (int i = 0; i &lt; nodeList.getLength(); i++) {</span>
+<span class="nc" id="L357">				Node nNode = nodeList.item(i);</span>
+<span class="nc bnc" id="L358" title="All 2 branches missed.">				if (nNode.getNodeType() == Node.ELEMENT_NODE) {</span>
+<span class="nc" id="L359">					Element eElement = (Element) nNode;</span>
+<span class="nc" id="L360">					this.setLocationName(eElement.getElementsByTagName(&quot;name&quot;).item(0).getTextContent());</span>
+				}
+			}
+<span class="nc" id="L363">		} catch (XPathExpressionException ex) {}</span>
+<span class="nc" id="L364">	}</span>
+
+	private void getProvidersFromCDADoc(Document doc){
+		try {
+<span class="nc" id="L368">			NodeList nodeList = (NodeList) xpath.compile(PROVIDER_ID_XPATH_EXPRESSION).evaluate(</span>
+					doc, XPathConstants.NODESET);
+
+<span class="nc bnc" id="L371" title="All 2 branches missed.">			for (int i = 0; i &lt; nodeList.getLength(); i++) {</span>
+<span class="nc" id="L372">				Node nNode = nodeList.item(i);</span>
+<span class="nc bnc" id="L373" title="All 2 branches missed.">				if (nNode.getNodeType() == Node.ELEMENT_NODE) {</span>
+<span class="nc" id="L374">					Element eElement = (Element) nNode;</span>
+
+<span class="nc bnc" id="L376" title="All 2 branches missed.">					for(int j = 0; j &lt; eElement.getElementsByTagName(&quot;id&quot;).getLength(); j++){</span>
+<span class="nc" id="L377">						if(eElement.getElementsByTagName(&quot;id&quot;).item(j).getAttributes()</span>
+<span class="nc bnc" id="L378" title="All 2 branches missed.">								.getNamedItem(&quot;root&quot;).getNodeValue().equals(&quot;1.2.3.4.5.10&quot;)){</span>
+<span class="nc" id="L379">							this.setProviderId(eElement.getElementsByTagName(&quot;id&quot;).item(j).getAttributes()</span>
+<span class="nc" id="L380">									.getNamedItem(&quot;extension&quot;).getNodeValue());</span>
+						}
+					}
+				}
+			}
+<span class="nc" id="L385">		} catch (XPathExpressionException ex) {}</span>
+<span class="nc" id="L386">	}</span>
+
+	private void getVisitandEncounterUuidFromCDADoc(Document doc){
+		try {
+<span class="nc" id="L390">			NodeList nodeList = (NodeList) xpath.compile(VISIT_AND_ENCOUNTER_UUID_XPATH_EXPRESSION).evaluate(</span>
+					doc, XPathConstants.NODESET);
+
+<span class="nc bnc" id="L393" title="All 2 branches missed.">			for (int i = 0; i &lt; nodeList.getLength(); i++) {</span>
+<span class="nc" id="L394">				Node nNode = nodeList.item(i);</span>
+<span class="nc bnc" id="L395" title="All 2 branches missed.">				if (nNode.getNodeType() == Node.ELEMENT_NODE) {</span>
+<span class="nc" id="L396">					Element eElement = (Element) nNode;</span>
+
+<span class="nc" id="L398">					String visitandencounterUuids = eElement.getAttributes().getNamedItem(&quot;extension&quot;).getNodeValue();</span>
+<span class="nc" id="L399">					String[] visitandencounterArray = visitandencounterUuids.split(&quot;/&quot;);</span>
+<span class="nc" id="L400">					this.setVisitUuid(visitandencounterArray[0]);</span>
+<span class="nc" id="L401">					this.setEncounterUuid(visitandencounterArray[1]);</span>
+				}
+			}
+<span class="nc" id="L404">		} catch (XPathExpressionException ex) {}</span>
+<span class="nc" id="L405">	}</span>
+
+	private void getPatientIdentifiersFromCDADoc(Document doc){
+		try {
+<span class="nc" id="L409">			NodeList nodeList = (NodeList) xpath.compile(PATIENT_ID_XPATH_EXPRESSION).evaluate(</span>
+					doc, XPathConstants.NODESET);
+
+<span class="nc bnc" id="L412" title="All 2 branches missed.">			for (int i = 0; i &lt; nodeList.getLength(); i++) {</span>
+<span class="nc" id="L413">				Node nNode = nodeList.item(i);</span>
+<span class="nc bnc" id="L414" title="All 2 branches missed.">				if (nNode.getNodeType() == Node.ELEMENT_NODE) {</span>
+<span class="nc" id="L415">					Element eElement = (Element) nNode;</span>
+
+<span class="nc bnc" id="L417" title="All 2 branches missed.">					for(int j = 0; j &lt; eElement.getElementsByTagName(&quot;id&quot;).getLength(); j++) {</span>
+<span class="nc" id="L418">						if(eElement.getElementsByTagName(&quot;id&quot;).item(j).getAttributes().getNamedItem(&quot;root&quot;)</span>
+<span class="nc bnc" id="L419" title="All 2 branches missed.">								.getNodeValue().equals(&quot;2.25.71280592878078638113873461180761116318&quot;)){</span>
+<span class="nc" id="L420">							this.setPatientId(</span>
+<span class="nc" id="L421">									eElement.getElementsByTagName(&quot;id&quot;).item(j).getAttributes()</span>
+<span class="nc" id="L422">											.getNamedItem(&quot;extension&quot;).getNodeValue());</span>
+<span class="nc" id="L423">						} else if(eElement.getElementsByTagName(&quot;id&quot;).item(j).getAttributes().getNamedItem(&quot;root&quot;)</span>
+<span class="nc bnc" id="L424" title="All 2 branches missed.">								.getNodeValue().equals(&quot;1.3.6.1.4.1.21367.2010.1.2.300&quot;)) {</span>
+<span class="nc" id="L425">							this.setPatientEcidId(</span>
+<span class="nc" id="L426">									eElement.getElementsByTagName(&quot;id&quot;).item(j).getAttributes()</span>
+<span class="nc" id="L427">											.getNamedItem(&quot;extension&quot;).getNodeValue());</span>
+						}
+					}
+				}
+			}
+<span class="nc" id="L432">		} catch (XPathExpressionException ex) {}</span>
+<span class="nc" id="L433">	}</span>
+
+	public class Vitals {
+		private String systolicBP;
+		private String diastolicBP;
+		private String temperature;
+		private String height;
+		private String weight;
+
+<span class="nc" id="L442">		public Vitals(){</span>
+
+<span class="nc" id="L444">		}</span>
+
+<span class="nc" id="L446">		public String getSystolicBP() {return this.systolicBP; }</span>
+<span class="nc" id="L447">		public void setSystolicBP(String systolicBP){ this.systolicBP = systolicBP; }</span>
+
+<span class="nc" id="L449">		public String getDiastolicBP() { return this.diastolicBP; }</span>
+<span class="nc" id="L450">		public void setDiastolicBP(String diastolicBP) { this.diastolicBP = diastolicBP; }</span>
+
+<span class="nc" id="L452">		public String getTemperature() { return this.temperature; }</span>
+<span class="nc" id="L453">		public void setTemperature(String temperature) { this.temperature = temperature; }</span>
+
+<span class="nc" id="L455">		public String getHeight() { return this.height; }</span>
+<span class="nc" id="L456">		public void setHeight(String height) { this.height = height; }</span>
+
+<span class="nc" id="L458">		public String getWeight() { return this.weight; }</span>
+<span class="nc" id="L459">		public void setWeight(String weight) { this.weight = weight; }</span>
+
+<span class="nc" id="L461">		public Double getBMI() { return calculateBMI(); }</span>
+
+		private Double calculateBMI(){
+<span class="nc" id="L464">			Double weightKg = Double.parseDouble(this.getWeight());</span>
+<span class="nc" id="L465">			Double heightCM = Double.parseDouble(this.getHeight());</span>
+<span class="nc" id="L466">			Double heightM = (Double) (heightCM)/100;</span>
+
+<span class="nc" id="L468">			Double patientBMI = weightKg/(heightM*heightM);</span>
+
+<span class="nc" id="L470">			return patientBMI;</span>
+		}
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

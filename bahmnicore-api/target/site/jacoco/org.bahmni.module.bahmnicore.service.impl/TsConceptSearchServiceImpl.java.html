@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>TsConceptSearchServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.service.impl</a> &gt; <span class="el_source">TsConceptSearchServiceImpl.java</span></div><h1>TsConceptSearchServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.service.impl;
+
+import org.apache.commons.lang3.LocaleUtils;
+import org.bahmni.module.bahmnicore.service.BahmniDiagnosisService;
+import org.bahmni.module.bahmnicore.service.TsConceptSearchService;
+import org.openmrs.Concept;
+import org.openmrs.ConceptMap;
+import org.openmrs.ConceptName;
+import org.openmrs.ConceptReferenceTerm;
+import org.openmrs.ConceptSearchResult;
+import org.openmrs.ConceptSource;
+import org.openmrs.api.context.Context;
+import org.openmrs.module.emrapi.concept.EmrConceptService;
+import org.openmrs.module.webservices.rest.SimpleObject;
+import org.openmrs.util.LocaleUtility;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+public class TsConceptSearchServiceImpl implements TsConceptSearchService {
+    private BahmniDiagnosisService bahmniDiagnosisService;
+
+    private EmrConceptService emrConceptService;
+
+
+    @Autowired
+<span class="fc" id="L32">    public TsConceptSearchServiceImpl(BahmniDiagnosisService bahmniDiagnosisService, EmrConceptService emrConceptService) {</span>
+<span class="fc" id="L33">        this.bahmniDiagnosisService = bahmniDiagnosisService;</span>
+<span class="fc" id="L34">        this.emrConceptService = emrConceptService;</span>
+<span class="fc" id="L35">    }</span>
+
+    @Override
+    public List&lt;SimpleObject&gt; getConcepts(String query, Integer limit, String locale) {
+<span class="fc" id="L39">        boolean externalTerminologyServerLookupNeeded = bahmniDiagnosisService.isExternalTerminologyServerLookupNeeded();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (externalTerminologyServerLookupNeeded) {</span>
+<span class="fc" id="L41">            return new ArrayList&lt;&gt;();</span>
+        } else {
+<span class="fc" id="L43">            return getDiagnosisConcepts(query, limit, locale);</span>
+        }
+    }
+
+    private List&lt;SimpleObject&gt; getDiagnosisConcepts(String query, Integer limit, String locale) {
+<span class="fc" id="L48">        Collection&lt;Concept&gt; diagnosisSets = bahmniDiagnosisService.getDiagnosisSets();</span>
+<span class="fc" id="L49">        List&lt;ConceptSource&gt; conceptSources = bahmniDiagnosisService.getConceptSourcesForDiagnosisSearch();</span>
+<span class="fc" id="L50">        Locale searchLocale = getSearchLocale(locale);</span>
+<span class="fc" id="L51">        List&lt;ConceptSearchResult&gt; conceptSearchResults =</span>
+<span class="fc" id="L52">                emrConceptService.conceptSearch(query, LocaleUtility.getDefaultLocale(), null, diagnosisSets, conceptSources, limit);</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        if(!LocaleUtility.getDefaultLocale().equals(searchLocale)) {</span>
+<span class="nc" id="L54">            conceptSearchResults.addAll(emrConceptService.conceptSearch(query, searchLocale, null, diagnosisSets, conceptSources, limit));</span>
+        }
+
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        ConceptSource conceptSource = conceptSources.isEmpty() ? null : conceptSources.get(0);</span>
+<span class="fc" id="L58">        return createListResponse(conceptSearchResults, conceptSource, searchLocale);</span>
+    }
+
+    private List&lt;SimpleObject&gt; createListResponse(List&lt;ConceptSearchResult&gt; resultList,
+                                                  ConceptSource conceptSource, Locale searchLocale) {
+<span class="fc" id="L63">        List&lt;SimpleObject&gt; allDiagnoses = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        for (ConceptSearchResult diagnosis : resultList) {</span>
+<span class="fc" id="L66">            SimpleObject diagnosisObject = new SimpleObject();</span>
+<span class="fc" id="L67">            ConceptName conceptName = diagnosis.getConcept().getName(searchLocale);</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">            if (conceptName == null) {</span>
+<span class="nc" id="L69">                conceptName = diagnosis.getConcept().getName();</span>
+            }
+<span class="fc" id="L71">            diagnosisObject.add(&quot;conceptName&quot;, conceptName.getName());</span>
+<span class="fc" id="L72">            diagnosisObject.add(&quot;conceptUuid&quot;, diagnosis.getConcept().getUuid());</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">            if (diagnosis.getConceptName() != null) {</span>
+<span class="fc" id="L74">                diagnosisObject.add(&quot;matchedName&quot;, diagnosis.getConceptName().getName());</span>
+            }
+<span class="fc" id="L76">            ConceptReferenceTerm term = getConceptReferenceTermByConceptSource(diagnosis.getConcept(), conceptSource);</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">            if (term != null) {</span>
+<span class="nc" id="L78">                diagnosisObject.add(&quot;code&quot;, term.getCode());</span>
+            }
+<span class="fc" id="L80">            allDiagnoses.add(diagnosisObject);</span>
+<span class="fc" id="L81">        }</span>
+<span class="fc" id="L82">        return allDiagnoses;</span>
+    }
+
+    private ConceptReferenceTerm getConceptReferenceTermByConceptSource(Concept concept, ConceptSource conceptSource) {
+<span class="fc" id="L86">        Collection&lt;ConceptMap&gt; conceptMappings = concept.getConceptMappings();</span>
+<span class="pc bpc" id="L87" title="2 of 4 branches missed.">        if (conceptMappings != null &amp;&amp; conceptSource != null) {</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">            for (ConceptMap cm : conceptMappings) {</span>
+<span class="nc" id="L89">                ConceptReferenceTerm term = cm.getConceptReferenceTerm();</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">                if (conceptSource.equals(term.getConceptSource())) {</span>
+<span class="nc" id="L91">                    return term;</span>
+                }
+<span class="nc" id="L93">            }</span>
+        }
+<span class="fc" id="L95">        return null;</span>
+    }
+
+    private Locale getSearchLocale(String localeStr) {
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (localeStr == null) {</span>
+<span class="nc" id="L100">            return Context.getLocale();</span>
+        }
+        Locale locale;
+        try {
+<span class="fc" id="L104">            locale = LocaleUtils.toLocale(localeStr);</span>
+<span class="nc" id="L105">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L106">            throw new IllegalArgumentException(localeErrorMessage(&quot;emrapi.conceptSearch.invalidLocale&quot;, localeStr));</span>
+<span class="fc" id="L107">        }</span>
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        if (allowedLocale(locale)) {</span>
+<span class="fc" id="L109">            return locale;</span>
+        } else {
+<span class="nc" id="L111">            throw new IllegalArgumentException(localeErrorMessage(&quot;emrapi.conceptSearch.unsupportedLocale&quot;, localeStr));</span>
+        }
+    }
+
+    private boolean allowedLocale(Locale locale) {
+<span class="fc" id="L116">        Set&lt;Locale&gt; allowedLocales = new HashSet&lt;&gt;(Context.getAdministrationService().getAllowedLocales());</span>
+<span class="fc" id="L117">        return allowedLocales.contains(locale);</span>
+    }
+
+    private String localeErrorMessage(String msgKey, String localeStr) {
+<span class="nc" id="L121">        return Context.getMessageSourceService().getMessage(msgKey, new Object[]{localeStr}, Context.getLocale());</span>
+    }
+
+    @Override
+    public void onStartup() {
+
+<span class="nc" id="L127">    }</span>
+
+    @Override
+    public void onShutdown() {
+
+<span class="nc" id="L132">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

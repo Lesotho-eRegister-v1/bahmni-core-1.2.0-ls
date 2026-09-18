@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>EncounterModifierObservation.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.contract.encounter.data</a> &gt; <span class="el_source">EncounterModifierObservation.java</span></div><h1>EncounterModifierObservation.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.contract.encounter.data;
+
+import org.codehaus.jackson.annotate.JsonIgnoreProperties;
+import org.codehaus.jackson.map.annotate.JsonSerialize;
+import org.openmrs.Obs;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.bahmniemrapi.obsrelation.contract.ObsRelationship;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.openmrs.module.emrapi.utils.CustomJsonDateSerializer;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class EncounterModifierObservation {
+<span class="nc" id="L19">    private BahmniObservation bahmniObservation = new BahmniObservation();</span>
+<span class="nc" id="L20">    private Collection&lt;EncounterModifierObservation&gt; groupMembers = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L22">    public EncounterModifierObservation(BahmniObservation bahmniObservation) {</span>
+<span class="nc" id="L23">        this.bahmniObservation = bahmniObservation;</span>
+<span class="nc" id="L24">    }</span>
+
+<span class="nc" id="L26">    public EncounterModifierObservation() {</span>
+<span class="nc" id="L27">    }</span>
+
+    public void addGroupMember(BahmniObservation observation) {
+<span class="nc" id="L30">        bahmniObservation.addGroupMember(observation);</span>
+<span class="nc" id="L31">    }</span>
+
+    public void addProvider(EncounterTransaction.Provider provider) {
+<span class="nc" id="L34">        bahmniObservation.addProvider(provider);</span>
+<span class="nc" id="L35">    }</span>
+
+    public String getComment() {
+<span class="nc" id="L38">        return bahmniObservation.getComment();</span>
+    }
+
+    public EncounterTransaction.Concept getConcept() {
+<span class="nc" id="L42">        return bahmniObservation.getConcept();</span>
+    }
+
+    public String getConceptNameToDisplay() {
+<span class="nc" id="L46">        return bahmniObservation.getConceptNameToDisplay();</span>
+    }
+
+    public Integer getConceptSortWeight() {
+<span class="nc" id="L50">        return bahmniObservation.getConceptSortWeight();</span>
+    }
+
+    public String getConceptUuid() {
+<span class="nc" id="L54">        return bahmniObservation.getConceptUuid();</span>
+    }
+
+    public Long getDuration() {
+<span class="nc" id="L58">        return bahmniObservation.getDuration();</span>
+    }
+
+    public Date getEncounterDateTime() {
+<span class="nc" id="L62">        return bahmniObservation.getEncounterDateTime();</span>
+    }
+
+    public String getEncounterUuid() {
+<span class="nc" id="L66">        return bahmniObservation.getEncounterUuid();</span>
+    }
+
+    public Boolean getIsAbnormal() {
+<span class="nc" id="L70">        return bahmniObservation.getIsAbnormal();</span>
+    }
+
+    @JsonSerialize(using = CustomJsonDateSerializer.class)
+    public Date getObservationDateTime() {
+<span class="nc" id="L75">        return bahmniObservation.getObservationDateTime();</span>
+    }
+
+    public String getObsGroupUuid() {
+<span class="nc" id="L79">        return bahmniObservation.getObsGroupUuid();</span>
+    }
+
+    public String getOrderUuid() {
+<span class="nc" id="L83">        return bahmniObservation.getOrderUuid();</span>
+    }
+
+    public Set&lt;EncounterTransaction.Provider&gt; getProviders() {
+<span class="nc" id="L87">        return bahmniObservation.getProviders();</span>
+    }
+
+    public ObsRelationship getTargetObsRelation() {
+<span class="nc" id="L91">        return bahmniObservation.getTargetObsRelation();</span>
+    }
+
+    public String getType() {
+<span class="nc" id="L95">        return bahmniObservation.getType();</span>
+    }
+
+    public String getUuid() {
+<span class="nc" id="L99">        return bahmniObservation.getUuid();</span>
+    }
+
+    public Object getValue() {
+<span class="nc" id="L103">        return bahmniObservation.getValue();</span>
+    }
+
+    public String getValueAsString() {
+<span class="nc" id="L107">        return bahmniObservation.getValueAsString();</span>
+    }
+
+    @JsonSerialize(using = CustomJsonDateSerializer.class)
+    public Date getVisitStartDateTime() {
+<span class="nc" id="L112">        return bahmniObservation.getVisitStartDateTime();</span>
+    }
+
+    public boolean getVoided() {
+<span class="nc" id="L116">        return bahmniObservation.getVoided();</span>
+    }
+
+    public String getVoidReason() {
+<span class="nc" id="L120">        return bahmniObservation.getVoidReason();</span>
+    }
+
+    public boolean hasTargetObsRelation() {
+<span class="nc" id="L124">        return bahmniObservation.hasTargetObsRelation();</span>
+    }
+
+    public Boolean isAbnormal() {
+<span class="nc" id="L128">        return bahmniObservation.isAbnormal();</span>
+    }
+
+    public boolean isSameAs(EncounterTransaction.Observation encounterTransactionObservation) {
+<span class="nc" id="L132">        return bahmniObservation.isSameAs(encounterTransactionObservation);</span>
+    }
+
+    public boolean isSameAs(Obs obs) {
+<span class="nc" id="L136">        return bahmniObservation.isSameAs(obs);</span>
+    }
+
+    public void removeGroupMembers(Collection&lt;BahmniObservation&gt; observations) {
+<span class="nc" id="L140">        bahmniObservation.removeGroupMembers(observations);</span>
+<span class="nc" id="L141">    }</span>
+
+    public void setAbnormal(Boolean abnormal) {
+<span class="nc" id="L144">        bahmniObservation.setAbnormal(abnormal);</span>
+<span class="nc" id="L145">    }</span>
+
+    public BahmniObservation setComment(String comment) {
+<span class="nc" id="L148">        return bahmniObservation.setComment(comment);</span>
+    }
+
+    public BahmniObservation setConcept(EncounterTransaction.Concept concept) {
+<span class="nc" id="L152">        return bahmniObservation.setConcept(concept);</span>
+    }
+
+    public void setConceptSortWeight(Integer conceptSortWeight) {
+<span class="nc" id="L156">        bahmniObservation.setConceptSortWeight(conceptSortWeight);</span>
+<span class="nc" id="L157">    }</span>
+
+    public void setDuration(Long duration) {
+<span class="nc" id="L160">        bahmniObservation.setDuration(duration);</span>
+<span class="nc" id="L161">    }</span>
+
+    public void setEncounterDateTime(Date encounterDateTime) {
+<span class="nc" id="L164">        bahmniObservation.setEncounterDateTime(encounterDateTime);</span>
+<span class="nc" id="L165">    }</span>
+
+    public void setEncounterTransactionObservation(EncounterTransaction.Observation encounterTransactionObservation) {
+<span class="nc" id="L168">        bahmniObservation.setEncounterTransactionObservation(encounterTransactionObservation);</span>
+<span class="nc" id="L169">    }</span>
+
+    public void setEncounterUuid(String encounterUuid) {
+<span class="nc" id="L172">        bahmniObservation.setEncounterUuid(encounterUuid);</span>
+<span class="nc" id="L173">    }</span>
+
+    public BahmniObservation setObservationDateTime(Date observationDateTime) {
+<span class="nc" id="L176">        return bahmniObservation.setObservationDateTime(observationDateTime);</span>
+    }
+
+    public void setObsGroupUuid(String obsGroupUuid) {
+<span class="nc" id="L180">        bahmniObservation.setObsGroupUuid(obsGroupUuid);</span>
+<span class="nc" id="L181">    }</span>
+
+    public BahmniObservation setOrderUuid(String orderUuid) {
+<span class="nc" id="L184">        return bahmniObservation.setOrderUuid(orderUuid);</span>
+    }
+
+    public void setProviders(Set&lt;EncounterTransaction.Provider&gt; providers) {
+<span class="nc" id="L188">        bahmniObservation.setProviders(providers);</span>
+<span class="nc" id="L189">    }</span>
+
+    public void setTargetObsRelation(ObsRelationship targetObsRelation) {
+<span class="nc" id="L192">        bahmniObservation.setTargetObsRelation(targetObsRelation);</span>
+<span class="nc" id="L193">    }</span>
+
+    public void setType(String type) {
+<span class="nc" id="L196">        bahmniObservation.setType(type);</span>
+<span class="nc" id="L197">    }</span>
+
+    public BahmniObservation setUuid(String uuid) {
+<span class="nc" id="L200">        return bahmniObservation.setUuid(uuid);</span>
+    }
+
+    public BahmniObservation setValue(Object value) {
+<span class="nc" id="L204">        return bahmniObservation.setValue(value);</span>
+    }
+
+    public void setVisitStartDateTime(Date visitStartDateTime) {
+<span class="nc" id="L208">        bahmniObservation.setVisitStartDateTime(visitStartDateTime);</span>
+<span class="nc" id="L209">    }</span>
+
+    public BahmniObservation setVoided(boolean voided) {
+<span class="nc" id="L212">        return bahmniObservation.setVoided(voided);</span>
+    }
+
+    public BahmniObservation setVoidReason(String voidReason) {
+<span class="nc" id="L216">        return bahmniObservation.setVoidReason(voidReason);</span>
+    }
+
+    public EncounterTransaction.Observation toETObservation() {
+<span class="nc" id="L220">        return bahmniObservation.toETObservation();</span>
+    }
+
+    public static List&lt;EncounterTransaction.Observation&gt; toETObsFromBahmniObs(Collection&lt;BahmniObservation&gt; bahmniObservations) {
+<span class="nc" id="L224">        return BahmniObservation.toETObsFromBahmniObs(bahmniObservations);</span>
+    }
+
+    public Collection&lt;EncounterModifierObservation&gt; getGroupMembers() {
+<span class="nc" id="L228">        return groupMembers;</span>
+    }
+
+    public void setGroupMembers(Collection&lt;EncounterModifierObservation&gt; groupMembers) {
+<span class="nc" id="L232">        this.groupMembers = groupMembers;</span>
+<span class="nc" id="L233">    }</span>
+
+    public Boolean isUnknown() {
+<span class="nc" id="L236">        return bahmniObservation.isUnknown();</span>
+    }
+
+    public void setUnknown(Boolean unknown) {
+<span class="nc" id="L240">        bahmniObservation.setUnknown(unknown);</span>
+<span class="nc" id="L241">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

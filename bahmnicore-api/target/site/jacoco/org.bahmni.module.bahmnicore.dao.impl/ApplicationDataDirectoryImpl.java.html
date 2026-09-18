@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ApplicationDataDirectoryImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.dao.impl</a> &gt; <span class="el_source">ApplicationDataDirectoryImpl.java</span></div><h1>ApplicationDataDirectoryImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.dao.impl;
+
+import org.bahmni.module.bahmnicore.dao.ApplicationDataDirectory;
+import org.openmrs.util.OpenmrsUtil;
+
+import java.io.File;
+
+<span class="nc" id="L8">public class ApplicationDataDirectoryImpl implements ApplicationDataDirectory {</span>
+
+    @Override
+    public File getFile(String relativePath) {
+<span class="nc" id="L12">        String applicationDataDirectory = OpenmrsUtil.getApplicationDataDirectory();</span>
+<span class="nc bnc" id="L13" title="All 4 branches missed.">        if (!applicationDataDirectory.endsWith(File.separator) &amp;&amp; !relativePath.startsWith(File.separator)) {</span>
+<span class="nc" id="L14">            applicationDataDirectory += File.separator;</span>
+        }
+<span class="nc" id="L16">        return new File(applicationDataDirectory + relativePath);</span>
+    }
+
+    @Override
+    public File getFileFromConfig(String relativePath) {
+<span class="nc" id="L21">        return new File(OpenmrsUtil.getApplicationDataDirectory(),&quot;bahmni_config&quot;+ File.separator+relativePath);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

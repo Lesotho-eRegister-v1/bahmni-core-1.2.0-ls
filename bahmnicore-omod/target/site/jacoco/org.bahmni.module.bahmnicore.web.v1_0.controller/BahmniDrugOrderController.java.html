@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniDrugOrderController.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.controller</a> &gt; <span class="el_source">BahmniDrugOrderController.java</span></div><h1>BahmniDrugOrderController.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.controller;
+
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.apache.velocity.exception.ResourceNotFoundException;
+import org.bahmni.module.bahmnicore.service.BahmniDrugOrderService;
+import org.bahmni.module.bahmnicore.service.BahmniObsService;
+import org.bahmni.module.bahmnicore.util.BahmniDateUtil;
+import org.openmrs.Concept;
+import org.openmrs.DrugOrder;
+import org.openmrs.api.ConceptService;
+import org.openmrs.module.bahmniemrapi.drugorder.contract.BahmniDrugOrder;
+import org.openmrs.module.bahmniemrapi.drugorder.contract.BahmniOrderAttribute;
+import org.openmrs.module.bahmniemrapi.drugorder.mapper.BahmniDrugOrderMapper;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.webservices.rest.web.RestConstants;
+import org.openmrs.module.webservices.rest.web.v1_0.controller.BaseRestController;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+import java.text.ParseException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Controller
+public class BahmniDrugOrderController extends BaseRestController {
+
+<span class="pc" id="L40">    private final String baseUrl = &quot;/rest/&quot; + RestConstants.VERSION_1 + &quot;/bahmnicore/drugOrders&quot;;</span>
+    @Autowired
+    private BahmniDrugOrderService drugOrderService;
+
+    @Autowired
+    private BahmniObsService bahmniObsService;
+
+    @Autowired
+    private ConceptService conceptService;
+
+<span class="fc" id="L50">    private static Logger logger = LogManager.getLogger(BahmniDrugOrderController.class);</span>
+
+    private BahmniDrugOrderMapper bahmniDrugOrderMapper;
+
+<span class="fc" id="L54">    public BahmniDrugOrderController(BahmniDrugOrderService drugOrderService) {</span>
+<span class="fc" id="L55">        this.drugOrderService = drugOrderService;</span>
+<span class="fc" id="L56">        this.bahmniDrugOrderMapper = new BahmniDrugOrderMapper();</span>
+<span class="fc" id="L57">    }</span>
+<span class="nc" id="L58">    public BahmniDrugOrderController() {</span>
+<span class="nc" id="L59">        this.bahmniDrugOrderMapper = new BahmniDrugOrderMapper();</span>
+<span class="nc" id="L60">    }</span>
+
+
+    //TODO: Active orders are available in OMRS 1.10.x. Consider moving once we upgrade OpenMRS.
+    @RequestMapping(value = baseUrl + &quot;/active&quot;, method = RequestMethod.GET)
+    @ResponseBody
+    public List&lt;BahmniDrugOrder&gt; getActiveDrugOrders(@RequestParam(value = &quot;patientUuid&quot;) String patientUuid,
+                                                     @RequestParam(value = &quot;startDate&quot;, required = false) String startDateStr,
+                                                     @RequestParam(value = &quot;endDate&quot;, required = false) String endDateStr) throws ParseException {
+<span class="nc" id="L69">        logger.info(&quot;Retrieving active drug orders for patient with uuid {}&quot;, patientUuid);</span>
+<span class="nc" id="L70">        Date startDate = BahmniDateUtil.convertToDate(startDateStr, BahmniDateUtil.DateFormatType.UTC);</span>
+<span class="nc" id="L71">        Date endDate = BahmniDateUtil.convertToDate(endDateStr, BahmniDateUtil.DateFormatType.UTC);</span>
+<span class="nc" id="L72">        return getActiveOrders(patientUuid, startDate, endDate);</span>
+    }
+
+    @RequestMapping(value = baseUrl + &quot;/prescribedAndActive&quot;, method = RequestMethod.GET)
+    @ResponseBody
+    public Map&lt;String, Collection&lt;BahmniDrugOrder&gt;&gt; getVisitWisePrescribedAndOtherActiveOrders(
+                            @RequestParam(value = &quot;patientUuid&quot;) String patientUuid,
+                            @RequestParam(value = &quot;numberOfVisits&quot;, required = false) Integer numberOfVisits,
+                            @RequestParam(value = &quot;getOtherActive&quot;, required = false) Boolean getOtherActive,
+                            @RequestParam(value = &quot;visitUuids&quot;, required = false) List visitUuids,
+                            @RequestParam(value = &quot;startDate&quot;, required = false) String startDateStr,
+                            @RequestParam(value = &quot;endDate&quot;, required = false) String endDateStr,
+                            @RequestParam(value = &quot;getEffectiveOrdersOnly&quot;, required = false) Boolean getEffectiveOrdersOnly) throws ParseException {
+
+<span class="nc" id="L86">        Map&lt;String, Collection&lt;BahmniDrugOrder&gt;&gt; visitWiseOrders = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L87">        Date startDate = BahmniDateUtil.convertToDate(startDateStr, BahmniDateUtil.DateFormatType.UTC);</span>
+<span class="nc" id="L88">        Date endDate = BahmniDateUtil.convertToDate(endDateStr, BahmniDateUtil.DateFormatType.UTC);</span>
+
+<span class="nc" id="L90">        List&lt;BahmniDrugOrder&gt; prescribedOrders = getPrescribedOrders(visitUuids, patientUuid, true, numberOfVisits, startDate, endDate, Boolean.TRUE.equals(getEffectiveOrdersOnly));</span>
+<span class="nc" id="L91">        visitWiseOrders.put(&quot;visitDrugOrders&quot;, prescribedOrders);</span>
+
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if (Boolean.TRUE.equals(getOtherActive)) {</span>
+<span class="nc" id="L94">            List&lt;BahmniDrugOrder&gt; activeDrugOrders = getActiveOrders(patientUuid, null, null);</span>
+<span class="nc" id="L95">            activeDrugOrders.removeAll(prescribedOrders);</span>
+<span class="nc" id="L96">            visitWiseOrders.put(&quot;Other Active DrugOrders&quot;, activeDrugOrders);</span>
+        }
+
+<span class="nc" id="L99">        return visitWiseOrders;</span>
+    }
+
+    @RequestMapping(value = baseUrl, method = RequestMethod.GET)
+    @ResponseBody
+    public List&lt;BahmniDrugOrder&gt; getPrescribedDrugOrders(@RequestParam(value = &quot;patientUuid&quot;) String patientUuid,
+                                                         @RequestParam(value = &quot;includeActiveVisit&quot;, required = false) Boolean includeActiveVisit,
+                                                         @RequestParam(value = &quot;numberOfVisits&quot;, required = false) Integer numberOfVisits,
+                                                         @RequestParam(value = &quot;startDate&quot;, required = false) String startDateStr,
+                                                         @RequestParam(value = &quot;endDate&quot;, required = false) String endDateStr ) throws ParseException {
+
+<span class="nc" id="L110">        Date startDate = BahmniDateUtil.convertToDate(startDateStr, BahmniDateUtil.DateFormatType.UTC);</span>
+<span class="nc" id="L111">        Date endDate = BahmniDateUtil.convertToDate(endDateStr, BahmniDateUtil.DateFormatType.UTC);</span>
+
+
+<span class="nc" id="L114">        return getPrescribedOrders(null, patientUuid, includeActiveVisit, numberOfVisits, startDate, endDate, false);</span>
+    }
+
+
+    @RequestMapping(value = baseUrl + &quot;/drugOrderDetails&quot;, method = RequestMethod.GET)
+    @ResponseBody
+    public List&lt;BahmniDrugOrder&gt; getDrugOrderDetails(@RequestParam(value = &quot;patientUuid&quot;) String patientUuid,
+                                                                      @RequestParam(value = &quot;isActive&quot;, required = false) Boolean isActive,
+                                                                      @RequestParam(value = &quot;includeConceptSet&quot;, required = false) String drugConceptSetNameToBeFiltered,
+                                                                      @RequestParam(value = &quot;excludeConceptSet&quot;, required = false) String drugConceptSetNameToBeExcluded,
+                                                                      @RequestParam(value = &quot;patientProgramUuid&quot;, required = false) String patientProgramUuid) throws ParseException {
+<span class="nc" id="L125">        Set&lt;Concept&gt; drugConceptsToBeFiltered = getDrugConcepts(drugConceptSetNameToBeFiltered);</span>
+<span class="nc" id="L126">        Set&lt;Concept&gt; drugConceptsToBeExcluded = getDrugConcepts(drugConceptSetNameToBeExcluded);</span>
+<span class="nc" id="L127">        return drugOrderService.getDrugOrders(patientUuid, isActive, drugConceptsToBeFiltered, drugConceptsToBeExcluded, patientProgramUuid);</span>
+    }
+
+    @RequestMapping(value = baseUrl + &quot;/{orderId}&quot;, method = RequestMethod.GET)
+    @ResponseBody
+    public BahmniDrugOrder getDrugOrderByOrderId(@PathVariable String orderId) {
+<span class="nc" id="L133">        DrugOrder drugOrder = drugOrderService.getDrugOrderByOrderId(orderId);</span>
+<span class="nc" id="L134">        Map&lt;String, DrugOrder&gt; discontinuedDrugOrderMap = drugOrderService.getDiscontinuedDrugOrders(Collections.singletonList(drugOrder));</span>
+<span class="nc bnc" id="L135" title="All 2 branches missed.">        if (drugOrder == null) {</span>
+<span class="nc" id="L136">            throw new ResourceNotFoundException(&quot;Drug order not found with orderId: &quot; + orderId);</span>
+        }
+<span class="nc" id="L138">        return bahmniDrugOrderMapper.mapToResponse(drugOrder, discontinuedDrugOrderMap);</span>
+    }
+
+    Set&lt;Concept&gt; getDrugConcepts(String drugConceptSetName){
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        if(drugConceptSetName == null) return  null;</span>
+<span class="fc" id="L143">        Set&lt;Concept&gt; drugConcepts = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L144">        Concept concept = conceptService.getConceptByName(drugConceptSetName);</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        if(concept == null) return  null;</span>
+<span class="nc" id="L146">        populateDrugConcepts(concept, drugConcepts);</span>
+<span class="nc" id="L147">        return drugConcepts;</span>
+    }
+
+    private void populateDrugConcepts(Concept concept, Set&lt;Concept&gt; drugConcepts) {
+<span class="nc bnc" id="L151" title="All 2 branches missed.">        if (concept.isSet()) {</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">            for (Concept conceptSetMember : concept.getSetMembers()) {</span>
+<span class="nc" id="L153">                populateDrugConcepts(conceptSetMember, drugConcepts);</span>
+<span class="nc" id="L154">            }</span>
+        } else {
+<span class="nc" id="L156">            drugConcepts.add(concept);</span>
+        }
+<span class="nc" id="L158">    }</span>
+
+    private Collection&lt;Concept&gt; getOrdAttributeConcepts() {
+<span class="nc" id="L161">        Concept orderAttribute = conceptService.getConceptByName(BahmniOrderAttribute.ORDER_ATTRIBUTES_CONCEPT_SET_NAME);</span>
+<span class="nc bnc" id="L162" title="All 2 branches missed.">        return orderAttribute == null ? Collections.EMPTY_LIST : orderAttribute.getSetMembers();</span>
+    }
+
+    private List&lt;BahmniDrugOrder&gt; getActiveOrders(String patientUuid, Date startDate, Date endDate) {
+<span class="nc" id="L166">        List&lt;DrugOrder&gt; activeDrugOrders = drugOrderService.getActiveDrugOrders(patientUuid, startDate, endDate);</span>
+<span class="nc" id="L167">        logger.info(&quot;{} active drug orders found&quot;, activeDrugOrders.size());</span>
+<span class="nc" id="L168">        return getBahmniDrugOrders(patientUuid,activeDrugOrders);</span>
+    }
+
+    private List&lt;BahmniDrugOrder&gt; getPrescribedOrders(List&lt;String&gt; visitUuids, String patientUuid, Boolean includeActiveVisit, Integer numberOfVisits, Date startDate, Date endDate, Boolean getEffectiveOrdersOnly) {
+<span class="nc" id="L172">        List&lt;DrugOrder&gt; prescribedDrugOrders = drugOrderService.getPrescribedDrugOrders(visitUuids, patientUuid, includeActiveVisit, numberOfVisits, startDate, endDate, getEffectiveOrdersOnly);</span>
+<span class="nc" id="L173">        logger.info(&quot;prescribed drug orders found {}&quot;, prescribedDrugOrders.size());</span>
+<span class="nc" id="L174">        return getBahmniDrugOrders(patientUuid, prescribedDrugOrders);</span>
+    }
+
+    private List&lt;BahmniDrugOrder&gt; getBahmniDrugOrders(String patientUuid, List&lt;DrugOrder&gt; drugOrders) {
+<span class="nc" id="L178">        Map&lt;String, DrugOrder&gt; drugOrderMap = drugOrderService.getDiscontinuedDrugOrders(drugOrders);</span>
+        try {
+<span class="nc" id="L180">            Collection&lt;BahmniObservation&gt; orderAttributeObs = bahmniObsService.observationsFor(patientUuid, getOrdAttributeConcepts(), null, null, false, null, null, null);</span>
+<span class="nc" id="L181">            List&lt;BahmniDrugOrder&gt; bahmniDrugOrders = bahmniDrugOrderMapper.mapToResponse(drugOrders, orderAttributeObs, drugOrderMap , null);</span>
+<span class="nc" id="L182">            return sortDrugOrdersAccordingToTheirSortWeight(bahmniDrugOrders);</span>
+<span class="nc" id="L183">        } catch (IOException e) {</span>
+<span class="nc" id="L184">            logger.error(&quot;Could not parse drug order&quot;, e);</span>
+<span class="nc" id="L185">            throw new RuntimeException(&quot;Could not parse drug order&quot;, e);</span>
+        }
+    }
+
+    private List&lt;BahmniDrugOrder&gt; sortDrugOrdersAccordingToTheirSortWeight(List&lt;BahmniDrugOrder&gt; bahmniDrugOrders) {
+<span class="nc" id="L190">        Map&lt;String, ArrayList&lt;BahmniDrugOrder&gt;&gt; bahmniDrugOrderMap = groupDrugOrdersAccordingToOrderSet(bahmniDrugOrders);</span>
+<span class="nc" id="L191">        List&lt;BahmniDrugOrder&gt; sortDrugOrders = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        for (String key : bahmniDrugOrderMap.keySet()) {</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">            if(key == null) {</span>
+<span class="nc" id="L194">                continue;</span>
+            }
+<span class="nc" id="L196">            List&lt;BahmniDrugOrder&gt; bahmniDrugOrder = bahmniDrugOrderMap.get(key);</span>
+<span class="nc" id="L197">            Collections.sort(bahmniDrugOrder, new Comparator&lt;BahmniDrugOrder&gt;() {</span>
+                @Override
+                public int compare(BahmniDrugOrder o1, BahmniDrugOrder o2) {
+<span class="nc" id="L200">                    return o1.getSortWeight().compareTo(o2.getSortWeight());</span>
+                }
+            });
+<span class="nc" id="L203">        }</span>
+
+<span class="nc bnc" id="L205" title="All 2 branches missed.">        for (String s : bahmniDrugOrderMap.keySet()) {</span>
+<span class="nc" id="L206">            sortDrugOrders.addAll(bahmniDrugOrderMap.get(s));</span>
+<span class="nc" id="L207">        }</span>
+<span class="nc" id="L208">        return sortDrugOrders;</span>
+    }
+
+    private Map&lt;String, ArrayList&lt;BahmniDrugOrder&gt;&gt; groupDrugOrdersAccordingToOrderSet(List&lt;BahmniDrugOrder&gt; bahmniDrugOrders) {
+<span class="nc" id="L212">        Map&lt;String, ArrayList&lt;BahmniDrugOrder&gt;&gt; groupedDrugOrders = new LinkedHashMap&lt;&gt;();</span>
+
+<span class="nc bnc" id="L214" title="All 2 branches missed.">        for (BahmniDrugOrder bahmniDrugOrder: bahmniDrugOrders) {</span>
+<span class="nc bnc" id="L215" title="All 2 branches missed.">            String orderSetUuid = null == bahmniDrugOrder.getOrderGroup() ? null : bahmniDrugOrder.getOrderGroup().getOrderSet().getUuid();</span>
+
+<span class="nc bnc" id="L217" title="All 2 branches missed.">            if(!groupedDrugOrders.containsKey(orderSetUuid)){</span>
+<span class="nc" id="L218">                groupedDrugOrders.put(orderSetUuid, new ArrayList&lt;BahmniDrugOrder&gt;());</span>
+            }
+
+<span class="nc" id="L221">            groupedDrugOrders.get(orderSetUuid).add(bahmniDrugOrder);</span>
+<span class="nc" id="L222">        }</span>
+
+<span class="nc" id="L224">        return groupedDrugOrders;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

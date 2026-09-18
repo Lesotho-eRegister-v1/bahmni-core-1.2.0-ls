@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>VisitDocumentServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Api</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmniemrapi.document.service.impl</a> &gt; <span class="el_source">VisitDocumentServiceImpl.java</span></div><h1>VisitDocumentServiceImpl.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmniemrapi.document.service.impl;
+
+import org.bahmni.module.obsrelationship.api.ObsRelationService;
+import org.bahmni.module.obsrelationship.model.ObsRelationship;
+import org.openmrs.Concept;
+import org.openmrs.Encounter;
+import org.openmrs.EncounterRole;
+import org.openmrs.EncounterType;
+import org.openmrs.Location;
+import org.openmrs.Obs;
+import org.openmrs.Patient;
+import org.openmrs.Provider;
+import org.openmrs.Visit;
+import org.openmrs.VisitType;
+import org.openmrs.api.ConceptService;
+import org.openmrs.api.EncounterService;
+import org.openmrs.api.VisitService;
+import org.openmrs.api.context.Context;
+import org.openmrs.module.bahmniemrapi.document.contract.Document;
+import org.openmrs.module.bahmniemrapi.document.contract.VisitDocumentRequest;
+import org.openmrs.module.bahmniemrapi.document.service.VisitDocumentService;
+import org.openmrs.module.bahmniemrapi.encountertransaction.matcher.EncounterProviderMatcher;
+import org.openmrs.module.emrapi.encounter.EncounterParameters;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import java.util.Locale;
+@Service
+public class VisitDocumentServiceImpl implements VisitDocumentService {
+
+    public static final String DOCUMENT_OBS_GROUP_CONCEPT_NAME = &quot;Document&quot;;
+
+    private VisitService visitService;
+    private ConceptService conceptService;
+    private EncounterService encounterService;
+    private ObsRelationService obsRelationService;
+
+    @Autowired
+    public VisitDocumentServiceImpl(VisitService visitService, ConceptService conceptService,
+<span class="nc" id="L46">                                    EncounterService encounterService, ObsRelationService obsRelationService) {</span>
+<span class="nc" id="L47">        this.visitService = visitService;</span>
+<span class="nc" id="L48">        this.conceptService = conceptService;</span>
+<span class="nc" id="L49">        this.encounterService = encounterService;</span>
+<span class="nc" id="L50">        this.obsRelationService = obsRelationService;</span>
+<span class="nc" id="L51">    }</span>
+
+    @Override
+    public Encounter upload(VisitDocumentRequest visitDocumentRequest) {
+<span class="nc" id="L55">        Patient patient = Context.getPatientService().getPatientByUuid(visitDocumentRequest.getPatientUuid());</span>
+
+<span class="nc" id="L57">        Visit visit = findOrCreateVisit(visitDocumentRequest, patient);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        Date encounterDate = (visit.getStopDatetime() != null) ? visit.getStartDatetime() : new Date();</span>
+<span class="nc" id="L59">        Encounter encounter = findOrCreateEncounter(visit, visitDocumentRequest.getEncounterTypeUuid(), encounterDate,</span>
+<span class="nc" id="L60">                patient, visitDocumentRequest.getProviderUuid(), visitDocumentRequest.getLocationUuid());</span>
+<span class="nc" id="L61">        visit.addEncounter(encounter);</span>
+
+<span class="nc" id="L63">        updateEncounter(encounter, encounterDate, visitDocumentRequest.getDocuments());</span>
+
+<span class="nc" id="L65">        Context.getEncounterService().saveEncounter(encounter);</span>
+<span class="nc" id="L66">        Context.getVisitService().saveVisit(visit);</span>
+<span class="nc" id="L67">        linkDocumentAndImpressionObs(visitDocumentRequest);</span>
+
+<span class="nc" id="L69">        return encounter;</span>
+    }
+
+    private void linkDocumentAndImpressionObs(VisitDocumentRequest visitDocumentRequest) {
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        for (Document document : visitDocumentRequest.getDocuments()) {</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">            if (document.getObsUuid() != null) {</span>
+<span class="nc" id="L75">                Obs parentObs = Context.getObsService().getObsByUuid(document.getObsUuid());</span>
+<span class="nc" id="L76">                Set&lt;Obs&gt; groupMembers = parentObs.getGroupMembers();</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">                if (groupMembers.size() &gt; 0) {</span>
+<span class="nc" id="L78">                    Obs documentObs = groupMembers.iterator().next();</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">                    if (documentObs.getPreviousVersion() != null) {</span>
+<span class="nc" id="L80">                        List&lt;ObsRelationship&gt; obsRelations = obsRelationService.getRelationsBy(null, documentObs.getPreviousVersion());</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">                        for (ObsRelationship obsRelationship : obsRelations) {</span>
+<span class="nc" id="L82">                            obsRelationship.setTargetObs(documentObs);</span>
+<span class="nc" id="L83">                            obsRelationService.saveOrUpdate(obsRelationship);</span>
+<span class="nc" id="L84">                        }</span>
+                    }
+                }
+            }
+<span class="nc" id="L88">        }</span>
+<span class="nc" id="L89">    }</span>
+
+    private Concept getConceptsByNameAndLocale(String name, Locale locale) {
+<span class="nc" id="L92">        List&lt;Concept&gt; conceptList = conceptService.getConceptsByName(name, locale, false);</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        return conceptList.isEmpty() ? null : conceptList.get(0);</span>
+    }
+
+    private void updateEncounter(Encounter encounter, Date encounterDateTime, List&lt;Document&gt; documents) {
+<span class="nc" id="L97">        Concept imageConcept = getConceptsByNameAndLocale(DOCUMENT_OBS_GROUP_CONCEPT_NAME, Locale.ENGLISH);</span>
+
+<span class="nc bnc" id="L99" title="All 2 branches missed.">        for (Document document : documents) {</span>
+<span class="nc" id="L100">            Concept testConcept = conceptService.getConceptByUuid(document.getTestUuid());</span>
+<span class="nc" id="L101">            Obs parentObservation = findOrCreateParentObs(encounter, encounterDateTime, testConcept, document.getObsUuid());</span>
+<span class="nc" id="L102">            String url = document.getImage();</span>
+
+<span class="nc bnc" id="L104" title="All 2 branches missed.">            if (document.isNew()) {</span>
+<span class="nc" id="L105">                Obs member = newObs(parentObservation.getObsDatetime(), imageConcept, url, null, encounter);</span>
+<span class="nc" id="L106">                setComment(member, document);</span>
+<span class="nc" id="L107">                parentObservation.addGroupMember(member);</span>
+            }
+<span class="nc bnc" id="L109" title="All 2 branches missed.">            if (document.shouldVoidDocument()) {</span>
+<span class="nc" id="L110">                voidDocumentObservationTree(parentObservation);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">            } else if (document.hasConceptChanged(parentObservation.getConcept().getUuid())) {</span>
+<span class="nc" id="L112">                voidDocumentObservationTree(parentObservation);</span>
+<span class="nc" id="L113">                parentObservation = newObs(parentObservation.getObsDatetime(), testConcept, null, parentObservation.getLocation(), encounter);</span>
+<span class="nc" id="L114">                Obs member = newObs(parentObservation.getObsDatetime(), imageConcept, url, null, encounter);</span>
+<span class="nc" id="L115">                parentObservation.addGroupMember(member);</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">            } else if (hasCommentsChanged(document, parentObservation)) {</span>
+<span class="nc" id="L117">                setComment(parentObservation.getGroupMembers().iterator().next(), document);</span>
+            }
+<span class="nc" id="L119">            encounter.addObs(parentObservation);</span>
+<span class="nc" id="L120">        }</span>
+
+<span class="nc" id="L122">    }</span>
+
+    private boolean hasCommentsChanged(Document document, Obs parentObs) {
+<span class="nc bnc" id="L125" title="All 2 branches missed.">        if (parentObs.getUuid().equals(document.getObsUuid())) {</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">            for (Obs member : parentObs.getGroupMembers()) {</span>
+<span class="nc bnc" id="L127" title="All 4 branches missed.">                if (member.getComment() == null || !member.getComment().equals(document.getComment())) {</span>
+<span class="nc" id="L128">                    return true;</span>
+                }
+<span class="nc" id="L130">            }</span>
+        }
+<span class="nc" id="L132">        return false;</span>
+    }
+
+    private void setComment(Obs observation, Document document) {
+<span class="nc" id="L136">        observation.setComment(document.getComment());</span>
+<span class="nc" id="L137">    }</span>
+
+    private Obs findOrCreateParentObs(Encounter encounter, Date observationDateTime, Concept testConcept, String obsUuid) {
+<span class="nc" id="L140">        Obs observation = findObservation(encounter.getAllObs(), obsUuid);</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">        return observation != null ? observation : newObs(observationDateTime, testConcept, null, null, encounter);</span>
+    }
+
+    private void voidDocumentObservationTree(Obs obs) {
+<span class="nc" id="L145">        obs.setVoided(true);</span>
+<span class="nc" id="L146">        Set&lt;Obs&gt; groupMembers = obs.getGroupMembers();</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">        if (groupMembers != null) {</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">            for (Obs groupMember : groupMembers) {</span>
+<span class="nc" id="L149">                groupMember.setVoided(true);</span>
+<span class="nc" id="L150">            }</span>
+        }
+<span class="nc" id="L152">    }</span>
+
+    private Obs findObservation(Set&lt;Obs&gt; allObs, String obsUuid) {
+<span class="nc bnc" id="L155" title="All 2 branches missed.">        for (Obs obs : allObs) {</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">            if (obs.getUuid().equals(obsUuid)) {</span>
+<span class="nc" id="L157">                return obs;</span>
+            }
+<span class="nc" id="L159">        }</span>
+<span class="nc" id="L160">        return null;</span>
+    }
+
+    private Obs newObs(Date obsDate, Concept concept, String value, Location location, Encounter encounter) {
+<span class="nc" id="L164">        Obs observation = new Obs();</span>
+<span class="nc" id="L165">        observation.setConcept(concept);</span>
+<span class="nc" id="L166">        observation.setObsDatetime(obsDate);</span>
+<span class="nc" id="L167">        observation.setPerson(encounter.getPatient());</span>
+<span class="nc" id="L168">        observation.setEncounter(encounter);</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">        if (value != null) {</span>
+<span class="nc" id="L170">            observation.setValueText(value);</span>
+        }
+<span class="nc" id="L172">        observation.setLocation(location);</span>
+<span class="nc" id="L173">        return observation;</span>
+    }
+
+    private Encounter findOrCreateEncounter(Visit visit, String encounterTypeUUID, Date encounterDateTime, Patient patient, String providerUuid, String locationUuid) {
+<span class="nc" id="L177">        EncounterType encounterType = encounterService.getEncounterTypeByUuid(encounterTypeUUID);</span>
+<span class="nc" id="L178">        Location location = Context.getLocationService().getLocationByUuid(locationUuid);</span>
+<span class="nc" id="L179">        Provider provider = Context.getProviderService().getProviderByUuid(providerUuid);</span>
+
+<span class="nc" id="L181">        EncounterParameters encounterParameters = EncounterParameters.instance();</span>
+<span class="nc" id="L182">        encounterParameters.setEncounterType(encounterType)</span>
+<span class="nc" id="L183">                .setProviders(new HashSet&lt;&gt;(Collections.singletonList(provider)))</span>
+<span class="nc" id="L184">                .setLocation(location);</span>
+
+<span class="nc" id="L186">        Encounter existingEncounter = new EncounterProviderMatcher().findEncounter(visit, encounterParameters);</span>
+<span class="nc bnc" id="L187" title="All 2 branches missed.">        if (existingEncounter != null) {</span>
+<span class="nc" id="L188">            return existingEncounter;</span>
+        }
+
+<span class="nc" id="L191">        Encounter encounter = new Encounter();</span>
+<span class="nc" id="L192">        encounter.setPatient(patient);</span>
+<span class="nc" id="L193">        encounter.setEncounterType(encounterType);</span>
+<span class="nc" id="L194">        encounter.setEncounterDatetime(encounterDateTime);</span>
+<span class="nc" id="L195">        encounter.setLocation(location);</span>
+<span class="nc" id="L196">        EncounterRole encounterRoleByUuid = Context.getEncounterService().getEncounterRoleByUuid(EncounterRole.UNKNOWN_ENCOUNTER_ROLE_UUID);</span>
+<span class="nc" id="L197">        encounter.addProvider(encounterRoleByUuid, provider);</span>
+<span class="nc" id="L198">        return encounter;</span>
+    }
+
+    private Visit createVisit(String visitTypeUUID, Date visitStartDate, Date visitEndDate, Patient patient, String visitLocationUuid) {
+<span class="nc" id="L202">        VisitType visitType = Context.getVisitService().getVisitTypeByUuid(visitTypeUUID);</span>
+<span class="nc" id="L203">        Location visitLocation = Context.getLocationService().getLocationByUuid(visitLocationUuid);</span>
+<span class="nc" id="L204">        Visit visit = new Visit();</span>
+<span class="nc" id="L205">        visit.setPatient(patient);</span>
+<span class="nc" id="L206">        visit.setVisitType(visitType);</span>
+<span class="nc" id="L207">        visit.setStartDatetime(visitStartDate);</span>
+<span class="nc" id="L208">        visit.setStopDatetime(visitEndDate);</span>
+<span class="nc" id="L209">        visit.setEncounters(new HashSet&lt;Encounter&gt;());</span>
+<span class="nc" id="L210">        visit.setLocation(visitLocation);</span>
+<span class="nc" id="L211">        return visit;</span>
+    }
+
+    private Visit findOrCreateVisit(VisitDocumentRequest request, Patient patient) {
+<span class="nc bnc" id="L215" title="All 2 branches missed.">        if (request.getVisitUuid() != null) {</span>
+<span class="nc" id="L216">            return visitService.getVisitByUuid(request.getVisitUuid());</span>
+        }
+<span class="nc" id="L218">        return createVisit(request.getVisitTypeUuid(), request.getVisitStartDate(), request.getVisitEndDate(),</span>
+<span class="nc" id="L219">                patient, request.getVisitLocationUuid());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.6.201602180812</span></div></body></html>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ConceptAnswerMapper.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reference Data API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.referencedata.labconcepts.mapper</a> &gt; <span class="el_source">ConceptAnswerMapper.java</span></div><h1>ConceptAnswerMapper.java</h1><pre class="source lang-java linenums">package org.bahmni.module.referencedata.labconcepts.mapper;
+
+import org.openmrs.Concept;
+import org.openmrs.ConceptAnswer;
+import org.openmrs.api.context.Context;
+
+import java.util.Collection;
+import java.util.List;
+
+<span class="nc" id="L10">public class ConceptAnswerMapper {</span>
+
+    public Concept map(Concept concept, List&lt;ConceptAnswer&gt; answers) {
+<span class="nc" id="L13">        double sortWeight = 0.0;</span>
+<span class="nc" id="L14">        removeConceptAnswers(concept);</span>
+<span class="nc bnc" id="L15" title="All 2 branches missed.">        for (ConceptAnswer answer : answers) {</span>
+<span class="nc" id="L16">            sortWeight++;</span>
+<span class="nc" id="L17">            addAnswer(concept, answer, sortWeight);</span>
+<span class="nc" id="L18">        }</span>
+<span class="nc" id="L19">        return concept;</span>
+    }
+
+    private org.openmrs.Concept addAnswer(org.openmrs.Concept concept, ConceptAnswer answer, double sortWeight) {
+<span class="nc bnc" id="L23" title="All 2 branches missed.">        for (ConceptAnswer conceptAnswer : concept.getAnswers()) {</span>
+<span class="nc bnc" id="L24" title="All 2 branches missed.">            if (conceptAnswer.getAnswerConcept().getName(Context.getLocale()).getName().equals(answer.getAnswerConcept().getName(Context.getLocale()).getName())) {</span>
+<span class="nc" id="L25">                return concept;</span>
+            }
+<span class="nc" id="L27">        }</span>
+<span class="nc" id="L28">        answer.setSortWeight(sortWeight);</span>
+<span class="nc" id="L29">        concept.addAnswer(answer);</span>
+<span class="nc" id="L30">        return concept;</span>
+    }
+
+    private void removeConceptAnswers(org.openmrs.Concept concept) {
+<span class="nc" id="L34">        Collection&lt;ConceptAnswer&gt; answers = concept.getAnswers();</span>
+<span class="nc" id="L35">        answers.clear();</span>
+<span class="nc" id="L36">        concept.setAnswers(answers);</span>
+<span class="nc" id="L37">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

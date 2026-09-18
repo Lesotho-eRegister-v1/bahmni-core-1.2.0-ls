@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>Note.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.model</a> &gt; <span class="el_source">Note.java</span></div><h1>Note.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.model;
+
+
+import java.io.Serializable;
+import java.util.Date;
+import java.util.List;
+
+import org.codehaus.jackson.annotate.JsonIgnore;
+import org.openmrs.Auditable;
+import org.openmrs.BaseOpenmrsData;
+import org.openmrs.Patient;
+import org.openmrs.User;
+
+public class Note extends BaseOpenmrsData implements Auditable, Serializable {
+
+    private Integer noteId;
+
+    private String noteText;
+
+    private Date dateChanged;
+
+    private Date dateCreated;
+
+    private NoteType noteType;
+
+    private Date noteDate;
+
+    private Integer locationId;
+
+    private User creator;
+
+    private User changedBy;
+
+
+<span class="fc" id="L35">    public Note() {</span>
+<span class="fc" id="L36">    }</span>
+
+    @Override
+    public void setId(Integer id) {
+<span class="fc" id="L40">        setNoteId(id);</span>
+<span class="fc" id="L41">    }</span>
+
+    @Override
+    public Integer getId() {
+<span class="nc" id="L45">        return getNoteId();</span>
+    }
+
+    public Date getDateChanged() {
+<span class="nc" id="L49">        return dateChanged;</span>
+    }
+
+    public void setDateChanged(Date dateChanged) {
+<span class="nc" id="L53">        this.dateChanged = dateChanged;</span>
+<span class="nc" id="L54">    }</span>
+
+    @Override
+    public Date getDateCreated() {
+<span class="nc" id="L58">        return dateCreated;</span>
+    }
+
+    @Override
+    public void setDateCreated(Date dateCreated) {
+<span class="nc" id="L63">        this.dateCreated = dateCreated;</span>
+<span class="nc" id="L64">    }</span>
+
+    public Integer getNoteId() {
+<span class="nc" id="L67">        return noteId;</span>
+    }
+
+    public void setNoteId(Integer noteId) {
+<span class="fc" id="L71">        this.noteId = noteId;</span>
+<span class="fc" id="L72">    }</span>
+
+    public Integer getLocationId() {
+<span class="nc" id="L75">        return locationId;</span>
+    }
+
+    public void setLocationId(Integer locationId) {
+<span class="nc" id="L79">        this.locationId = locationId;</span>
+<span class="nc" id="L80">    }</span>
+
+    public Date getNoteDate() {
+<span class="nc" id="L83">        return noteDate;</span>
+    }
+
+    public void setNoteDate(Date noteDate) {
+<span class="fc" id="L87">        this.noteDate = noteDate;</span>
+<span class="fc" id="L88">    }</span>
+
+    public NoteType getNoteType() {
+<span class="nc" id="L91">        return noteType;</span>
+    }
+
+    public void setNoteType(NoteType noteType) {
+<span class="fc" id="L95">        this.noteType = noteType;</span>
+<span class="fc" id="L96">    }</span>
+
+    public String getNoteText() {
+<span class="nc" id="L99">        return noteText;</span>
+    }
+
+    public void setNoteText(String noteText) {
+<span class="nc" id="L103">        this.noteText = noteText;</span>
+<span class="nc" id="L104">    }</span>
+
+    @Override
+    @JsonIgnore
+    public User getCreator() {
+<span class="nc" id="L109">        return creator;</span>
+    }
+
+    @Override
+    public void setCreator(User creator) {
+<span class="nc" id="L114">        this.creator = creator;</span>
+<span class="nc" id="L115">    }</span>
+
+    @Override
+    @JsonIgnore
+    public User getChangedBy() {
+<span class="nc" id="L120">        return changedBy;</span>
+    }
+
+    @Override
+    public void setChangedBy(User changedBy) {
+<span class="nc" id="L125">        this.changedBy = changedBy;</span>
+<span class="nc" id="L126">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

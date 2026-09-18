@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>PatientContract.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.contract</a> &gt; <span class="el_source">PatientContract.java</span></div><h1>PatientContract.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.contract;
+
+import org.codehaus.jackson.JsonGenerator;
+import org.codehaus.jackson.map.JsonSerializer;
+import org.codehaus.jackson.map.SerializerProvider;
+import org.codehaus.jackson.map.annotate.JsonSerialize;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+
+<span class="nc" id="L14">public class PatientContract {</span>
+
+	private String uuid;
+	private Date birthDate;
+	private String extraIdentifiers;
+	private int personId;
+	private String identifier;
+
+	private String constituency;
+	private String village;
+	private String district;
+
+	private String givenName;
+	private String middleName;
+	private String familyName;
+	private String gender;
+	private String age;
+	private String activeVisitUuid;
+	private String customAttribute;
+	private Object patientProgramAttributeValue;
+	private Date deathDate;
+
+	public String getAge() {
+<span class="nc bnc" id="L37" title="All 2 branches missed.">		if (birthDate == null)</span>
+<span class="nc" id="L38">			return null;</span>
+
+		// Use default end date as today.
+<span class="nc" id="L41">		Calendar today = Calendar.getInstance();</span>
+
+		// If date given is after date of death then use date of death as end date
+<span class="nc bnc" id="L44" title="All 4 branches missed.">		if (getDeathDate() != null &amp;&amp; today.getTime().after(getDeathDate())) {</span>
+<span class="nc" id="L45">			today.setTime(getDeathDate());</span>
+		}
+
+<span class="nc" id="L48">		Calendar bday = Calendar.getInstance();</span>
+<span class="nc" id="L49">		bday.setTime(birthDate);</span>
+
+<span class="nc" id="L51">		int age = today.get(Calendar.YEAR) - bday.get(Calendar.YEAR);</span>
+
+		// Adjust age when today's date is before the person's birthday
+<span class="nc" id="L54">		int todaysMonth = today.get(Calendar.MONTH);</span>
+<span class="nc" id="L55">		int bdayMonth = bday.get(Calendar.MONTH);</span>
+<span class="nc" id="L56">		int todaysDay = today.get(Calendar.DAY_OF_MONTH);</span>
+<span class="nc" id="L57">		int bdayDay = bday.get(Calendar.DAY_OF_MONTH);</span>
+
+<span class="nc bnc" id="L59" title="All 2 branches missed.">		if (todaysMonth &lt; bdayMonth) {</span>
+<span class="nc" id="L60">			age--;</span>
+<span class="nc bnc" id="L61" title="All 4 branches missed.">		} else if (todaysMonth == bdayMonth &amp;&amp; todaysDay &lt; bdayDay) {</span>
+			// we're only comparing on month and day, not minutes, etc
+<span class="nc" id="L63">			age--;</span>
+		}
+
+<span class="nc" id="L66">		return Integer.toString(age);</span>
+	}
+
+	public String getUuid() {
+<span class="nc" id="L70">		return uuid;</span>
+	}
+
+	public void setUuid(String uuid) {
+<span class="nc" id="L74">		this.uuid = uuid;</span>
+<span class="nc" id="L75">	}</span>
+
+	@JsonSerialize(using=JsonDateSerializer.class)
+	public Date getBirthDate() {
+<span class="nc" id="L79">		return birthDate;</span>
+	}
+
+	public void setBirthDate(Date birthDate) {
+<span class="nc" id="L83">		this.birthDate = birthDate;</span>
+<span class="nc" id="L84">	}</span>
+
+	public void setAge(String age){
+<span class="nc" id="L87">		this.age = age;</span>
+<span class="nc" id="L88">	}</span>
+
+	public String getIdentifier() {
+<span class="nc" id="L91">		return identifier;</span>
+	}
+
+	public void setIdentifier(String identifier) {
+<span class="nc" id="L95">		this.identifier = identifier;</span>
+<span class="nc" id="L96">	}</span>
+
+	public String getGivenName() {
+<span class="nc" id="L99">		return givenName;</span>
+	}
+
+	public void setGivenName(String givenName) {
+<span class="nc" id="L103">		this.givenName = givenName;</span>
+<span class="nc" id="L104">	}</span>
+
+	public String getMiddleName() {
+<span class="nc" id="L107">		return middleName;</span>
+	}
+
+	public void setMiddleName(String middleName) {
+<span class="nc" id="L111">		this.middleName = middleName;</span>
+<span class="nc" id="L112">	}</span>
+
+	public String getFamilyName() {
+<span class="nc" id="L115">		return familyName;</span>
+	}
+
+	public Date getDeathDate() {
+<span class="nc" id="L119">		return deathDate;</span>
+	}
+
+	public void setDeathDate(Date deathDate) {
+<span class="nc" id="L123">		this.deathDate = deathDate;</span>
+<span class="nc" id="L124">	}</span>
+
+	public void setFamilyName(String familyName) {
+<span class="nc" id="L127">		this.familyName = familyName;</span>
+<span class="nc" id="L128">	}</span>
+
+	public String getGender() {
+<span class="nc" id="L131">		return gender;</span>
+	}
+
+	public void setGender(String gender) {
+<span class="nc" id="L135">		this.gender = gender;</span>
+<span class="nc" id="L136">	}</span>
+
+	public String getActiveVisitUuid() {
+<span class="nc" id="L139">		return activeVisitUuid;</span>
+	}
+
+	public void setActiveVisitUuid(String activeVisitUuid) {
+<span class="nc" id="L143">		this.activeVisitUuid = activeVisitUuid;</span>
+<span class="nc" id="L144">	}</span>
+
+	public String getCustomAttribute() {
+<span class="nc" id="L147">		return customAttribute;</span>
+	}
+
+	public void setCustomAttribute(String customAttribute) {
+<span class="nc" id="L151">		this.customAttribute = customAttribute;</span>
+<span class="nc" id="L152">	}</span>
+
+	public Object getPatientProgramAttributeValue() {
+<span class="nc" id="L155">		return patientProgramAttributeValue;</span>
+	}
+
+	public void setPatientProgramAttributeValue(Object patientProgramAttributeValue) {
+<span class="nc" id="L159">		this.patientProgramAttributeValue = patientProgramAttributeValue;</span>
+<span class="nc" id="L160">	}</span>
+
+	public String getExtraIdentifiers() {
+<span class="nc" id="L163">		return extraIdentifiers;</span>
+	}
+
+	public void setExtraIdentifiers(String extraIdentifiers) {
+<span class="nc" id="L167">		this.extraIdentifiers = extraIdentifiers;</span>
+<span class="nc" id="L168">	}</span>
+
+	public int getPersonId() {
+<span class="nc" id="L171">		return personId;</span>
+	}
+
+	public void setPersonId(int personId) {
+<span class="nc" id="L175">		this.personId = personId;</span>
+<span class="nc" id="L176">	}</span>
+
+<span class="nc" id="L178">	public String getConstituency() { return this.constituency; }</span>
+<span class="nc" id="L179">	public void setConstituency(String constituency) { this.constituency = constituency; }</span>
+
+<span class="nc" id="L181">	public String getVillage(){ return this.village; }</span>
+<span class="nc" id="L182">	public void setVillage(String village){ this.village = village; }</span>
+
+<span class="nc" id="L184">	public String getDistrict() { return this.district; }</span>
+<span class="nc" id="L185">	public void setDistrict(String district){ this.district = district; }</span>
+
+	/**
+	 * Used to serialize Java.util.Date, which is not a common JSON
+	 * type, so we have to create a custom serialize method;
+	 */
+	@Component
+<span class="nc" id="L192">	public static  class JsonDateSerializer extends JsonSerializer&lt;Date&gt; {</span>
+<span class="nc" id="L193">		private static final SimpleDateFormat dateFormat = new SimpleDateFormat(&quot;yyyy-MM-dd&quot;);</span>
+		@Override
+		public void serialize(Date date, JsonGenerator gen, SerializerProvider provider)
+				throws IOException {
+<span class="nc" id="L197">			String formattedDate = dateFormat.format(date);</span>
+<span class="nc" id="L198">			gen.writeString(formattedDate);</span>
+<span class="nc" id="L199">		}</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

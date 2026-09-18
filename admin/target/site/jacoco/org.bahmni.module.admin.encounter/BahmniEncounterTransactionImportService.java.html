@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniEncounterTransactionImportService.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.encounter</a> &gt; <span class="el_source">BahmniEncounterTransactionImportService.java</span></div><h1>BahmniEncounterTransactionImportService.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.encounter;
+
+import org.bahmni.module.admin.csv.models.EncounterRow;
+import org.bahmni.module.admin.csv.models.MultipleEncounterRow;
+import org.bahmni.module.admin.observation.DiagnosisMapper;
+import org.bahmni.module.admin.observation.ObservationMapper;
+import org.openmrs.EncounterType;
+import org.openmrs.Patient;
+import org.openmrs.api.EncounterService;
+import org.openmrs.module.bahmniemrapi.diagnosis.contract.BahmniDiagnosisRequest;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniEncounterTransaction;
+import org.openmrs.module.bahmniemrapi.encountertransaction.mapper.ETObsToBahmniObsMapper;
+import org.openmrs.module.bahmniemrapi.encountertransaction.mapper.parameters.AdditionalBahmniObservationFields;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.text.ParseException;
+import java.util.ArrayList;
+import java.util.List;
+
+@Component
+public class BahmniEncounterTransactionImportService {
+
+    private EncounterService encounterService;
+    private ObservationMapper observationMapper;
+    private DiagnosisMapper diagnosisMapper;
+    private ETObsToBahmniObsMapper fromETObsToBahmniObs;
+
+    @Autowired
+    public BahmniEncounterTransactionImportService(EncounterService encounterService,
+                                                   ObservationMapper observationMapper, DiagnosisMapper diagnosisMapper,
+<span class="fc" id="L33">                                                   ETObsToBahmniObsMapper fromETObsToBahmniObs) {</span>
+<span class="fc" id="L34">        this.encounterService = encounterService;</span>
+<span class="fc" id="L35">        this.observationMapper = observationMapper;</span>
+<span class="fc" id="L36">        this.diagnosisMapper = diagnosisMapper;</span>
+<span class="fc" id="L37">        this.fromETObsToBahmniObs = fromETObsToBahmniObs;</span>
+<span class="fc" id="L38">    }</span>
+
+    public List&lt;BahmniEncounterTransaction&gt; getBahmniEncounterTransaction(MultipleEncounterRow multipleEncounterRow, Patient patient, boolean shouldPerformForm2Validations) throws ParseException {
+<span class="pc bpc" id="L41" title="1 of 4 branches missed.">        if (multipleEncounterRow.encounterRows == null || multipleEncounterRow.encounterRows.isEmpty())</span>
+<span class="fc" id="L42">            return new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L44">        List&lt;BahmniEncounterTransaction&gt; bahmniEncounterTransactions = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L46">        EncounterType requestedEncounterType = encounterService.getEncounterType(multipleEncounterRow.encounterType);</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        if (requestedEncounterType == null) {</span>
+<span class="nc" id="L48">            throw new RuntimeException(&quot;Encounter type:'&quot; + multipleEncounterRow.encounterType + &quot;' not found.&quot;);</span>
+        }
+<span class="fc" id="L50">        String encounterType = multipleEncounterRow.encounterType;</span>
+<span class="fc" id="L51">        String visitType = multipleEncounterRow.visitType;</span>
+
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        for (EncounterRow encounterRow : multipleEncounterRow.getNonEmptyEncounterRows()) {</span>
+<span class="nc" id="L54">            List&lt;EncounterTransaction.Observation&gt; allObservations = observationMapper.getObservations(encounterRow, shouldPerformForm2Validations);</span>
+<span class="nc" id="L55">            List&lt;BahmniDiagnosisRequest&gt; allDiagnosis = diagnosisMapper.getBahmniDiagnosis(encounterRow);</span>
+
+<span class="nc" id="L57">            BahmniEncounterTransaction bahmniEncounterTransaction = new BahmniEncounterTransaction();</span>
+<span class="nc" id="L58">            bahmniEncounterTransaction.setPatientUuid(patient.getUuid());</span>
+<span class="nc" id="L59">            bahmniEncounterTransaction.setBahmniDiagnoses(allDiagnosis);</span>
+<span class="nc" id="L60">            bahmniEncounterTransaction.setObservations(fromETObsToBahmniObs.create(allObservations, new AdditionalBahmniObservationFields(null, encounterRow.getEncounterDate(), null, null)));</span>
+
+<span class="nc" id="L62">            bahmniEncounterTransaction.setEncounterDateTime(encounterRow.getEncounterDate());</span>
+<span class="nc" id="L63">            bahmniEncounterTransaction.setEncounterType(encounterType);</span>
+<span class="nc" id="L64">            bahmniEncounterTransaction.setVisitType(visitType);</span>
+
+<span class="nc" id="L66">            bahmniEncounterTransactions.add(bahmniEncounterTransaction);</span>
+<span class="nc" id="L67">        }</span>
+
+
+<span class="fc" id="L70">        return bahmniEncounterTransactions;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

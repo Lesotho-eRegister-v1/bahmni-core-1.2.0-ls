@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ObsRelationshipDaoImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Obs relationship</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.obsrelationship.dao.impl</a> &gt; <span class="el_source">ObsRelationshipDaoImpl.java</span></div><h1>ObsRelationshipDaoImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.obsrelationship.dao.impl;
+
+import org.bahmni.module.obsrelationship.dao.ObsRelationshipDao;
+import org.bahmni.module.obsrelationship.model.ObsRelationship;
+import org.bahmni.module.obsrelationship.model.ObsRelationshipType;
+import org.hibernate.Query;
+import org.hibernate.SessionFactory;
+import org.openmrs.Obs;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Component
+<span class="nc" id="L16">public class ObsRelationshipDaoImpl implements ObsRelationshipDao {</span>
+    /**
+     * Hibernate session factory
+     */
+
+    private SessionFactory sessionFactory;
+
+    /**
+     * Set session factory
+     *
+     * @param sessionFactory
+     */
+    @Autowired
+    public void setSessionFactory(SessionFactory sessionFactory) {
+<span class="nc" id="L30">        this.sessionFactory = sessionFactory;</span>
+<span class="nc" id="L31">    }</span>
+
+    @Override
+    @Transactional
+    public ObsRelationship saveOrUpdate(ObsRelationship obsRelationship) {
+<span class="nc" id="L36">        sessionFactory.getCurrentSession().saveOrUpdate(obsRelationship);</span>
+<span class="nc" id="L37">        return obsRelationship;</span>
+    }
+
+    @Override
+    @Transactional
+    public ObsRelationshipType saveOrUpdateRelationshipType(ObsRelationshipType obsRelationshipType) {
+<span class="nc" id="L43">        sessionFactory.getCurrentSession().saveOrUpdate(obsRelationshipType);</span>
+<span class="nc" id="L44">        return obsRelationshipType;</span>
+    }
+
+    @Override
+    @Transactional
+    public ObsRelationship getRelationByUuid(String uuid) {
+<span class="nc" id="L50">        Query query = sessionFactory.getCurrentSession().createQuery(&quot;from ObsRelationship where uuid=:uuid&quot;);</span>
+<span class="nc" id="L51">        query.setString(&quot;uuid&quot;,uuid);</span>
+<span class="nc" id="L52">        List&lt;ObsRelationship&gt; list = query.list();</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if(list.size() != 0){</span>
+<span class="nc" id="L54">            return list.get(0);</span>
+        }
+<span class="nc" id="L56">        return null;</span>
+    }
+
+    @Override
+    @Transactional
+    public List&lt;ObsRelationship&gt; getRelationsBy(Obs sourceObs, Obs targetObs) {
+<span class="nc" id="L62">        Query query = createGetRelationsQueryFor(sourceObs, targetObs);</span>
+<span class="nc" id="L63">        List&lt;ObsRelationship&gt; obsRelationshipList = query.list();</span>
+<span class="nc" id="L64">        return obsRelationshipList;</span>
+    }
+
+    @Override
+    @Transactional
+    public List&lt;ObsRelationshipType&gt; getAllRelationshipTypes() {
+<span class="nc" id="L70">        Query query = sessionFactory.getCurrentSession().createQuery(&quot;from ObsRelationshipType&quot;);</span>
+<span class="nc" id="L71">        return query.list();</span>
+    }
+
+    @Override
+    @Transactional
+    public ObsRelationshipType getRelationshipTypeByName(String name) {
+<span class="nc" id="L77">        Query query = sessionFactory.getCurrentSession().createQuery(&quot;from ObsRelationshipType where name=:name&quot;);</span>
+<span class="nc" id="L78">        query.setString(&quot;name&quot;, name);</span>
+<span class="nc" id="L79">        List&lt;ObsRelationshipType&gt; obsRelationshipTypes = query.list();</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if(obsRelationshipTypes.size()&gt;0){</span>
+<span class="nc" id="L81">            return (ObsRelationshipType) query.list().get(0);</span>
+        }
+<span class="nc" id="L83">        return null;</span>
+    }
+
+    @Override
+    @Transactional
+    public List&lt;ObsRelationship&gt; getRelationsWhereSourceObsInEncounter(String encounterUuid) {
+<span class="nc" id="L89">        Query query = sessionFactory.getCurrentSession().createQuery(&quot;from ObsRelationship obsRel where obsRel.sourceObs.encounter.uuid =:encounterUuid&quot;);</span>
+<span class="nc" id="L90">        query.setString(&quot;encounterUuid&quot;, encounterUuid);</span>
+<span class="nc" id="L91">        return query.list();</span>
+    }
+
+    @Override
+    public List&lt;ObsRelationship&gt; getObsRelationshipsByTargetObsUuid(String targetObsUuid) {
+<span class="nc" id="L96">        Query query = sessionFactory.getCurrentSession().createQuery(&quot;from ObsRelationship obsRel where obsRel.targetObs.uuid =:targetObsUuid&quot;);</span>
+<span class="nc" id="L97">        query.setString(&quot;targetObsUuid&quot;, targetObsUuid);</span>
+<span class="nc" id="L98">        return query.list();</span>
+    }
+
+    private Query createGetRelationsQueryFor(Obs sourceObs, Obs targetObs) {
+<span class="nc" id="L102">        Query query = null;</span>
+<span class="nc bnc" id="L103" title="All 4 branches missed.">        if(sourceObs == null &amp;&amp; targetObs == null){</span>
+<span class="nc" id="L104">            throw new IllegalArgumentException(&quot;SourceObs and TargetObs are both null in method getRelationByUuid()&quot;);</span>
+        }
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        if(sourceObs == null ){</span>
+<span class="nc" id="L107">            query = sessionFactory.getCurrentSession().createQuery(&quot;from ObsRelationship where targetObs=:targetObs&quot;);</span>
+<span class="nc" id="L108">            query.setInteger(&quot;targetObs&quot;, targetObs.getId());</span>
+        }
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        else if(targetObs == null){</span>
+<span class="nc" id="L111">            query = sessionFactory.getCurrentSession().createQuery(&quot;from ObsRelationship where sourceObs=:sourceObs&quot;);</span>
+<span class="nc" id="L112">            query.setInteger(&quot;sourceObs&quot;, sourceObs.getId());</span>
+        }
+        else{
+<span class="nc" id="L115">            query = sessionFactory.getCurrentSession().createQuery(&quot;from ObsRelationship where sourceObs=:sourceObs and targetObs=:targetObs&quot;);</span>
+<span class="nc" id="L116">            query.setInteger(&quot;sourceObs&quot;, sourceObs.getId());</span>
+<span class="nc" id="L117">            query.setInteger(&quot;targetObs&quot;, targetObs.getId());</span>
+        }
+<span class="nc" id="L119">        return query;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

@@ -1,0 +1,20 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.helper,LabDiseaseSummaryAggregator,163,0,16,0,34,0,14,0,6,0
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.helper,DrugOrderDiseaseSummaryAggregator,100,0,6,0,20,0,7,0,4,0
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.helper,LabDiseaseSummaryAggregator.new ArrayList() {...},19,0,0,0,3,0,1,0,1,0
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.helper,ObsDiseaseSummaryAggregator,124,0,8,0,22,0,10,0,6,0
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.helper,DrugOrderDiseaseSummaryAggregator.new ArrayList() {...},19,0,0,0,3,0,1,0,1,0
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.helper,ObsDiseaseSummaryAggregator.new Predicate() {...},14,0,2,0,2,0,3,0,2,0
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.contract,DiseaseSummaryData,10,70,1,3,2,20,1,9,0,8
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.contract,DiseaseDataParams,64,9,0,0,28,3,18,3,18,3
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.contract,Privilege,9,0,0,0,4,0,2,0,2,0
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.contract,ConceptValue,3,14,0,0,1,6,1,4,1,4
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.contract,DiseaseSummaryMap,0,55,1,5,0,13,1,5,0,3
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.mapper,DoseInstructionMapper.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.mapper,DoseInstructionMapper,3,111,1,15,1,18,2,11,1,4
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.mapper,DiseaseSummaryLabMapper,6,44,2,4,0,10,2,3,0,2
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.mapper,DiseaseSummaryObsMapper,20,289,14,35,1,50,12,22,0,8
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.mapper,DiseaseSummaryDrugOrderMapper,12,129,0,10,3,18,0,8,0,3
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.service.impl,BahmniDiseaseSummaryServiceImpl,43,140,7,7,8,29,7,7,1,6
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.service.impl,BahmniDiseaseSummaryServiceImpl.new Comparator() {...},0,16,0,0,0,2,0,2,0,2
+Bahmnicore-ui,org.bahmni.module.bahmnicoreui.constant,DiseaseSummaryConstants,3,0,0,0,1,0,1,0,1,0

@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>LabOrderResult.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Api</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmniemrapi.laborder.contract</a> &gt; <span class="el_source">LabOrderResult.java</span></div><h1>LabOrderResult.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmniemrapi.laborder.contract;
+
+import org.openmrs.module.bahmniemrapi.accessionnote.contract.AccessionNote;
+
+import java.util.Date;
+import java.util.List;
+
+public class LabOrderResult {
+    private String orderUuid;
+    private String action;
+    private String accessionUuid;
+    private Date accessionDateTime;
+    private Date visitStartTime;
+    private List&lt;AccessionNote&gt; accessionNotes;
+    private String testName;
+    private String testUnitOfMeasurement;
+    private String testUuid;
+    private String panelUuid;
+    private String panelName;
+    private Double minNormal;
+    private Double maxNormal;
+    private String resultUuid;
+    private String result;
+    private String notes;
+    private Boolean abnormal;
+    private String provider;
+    private Boolean referredOut;
+    private Date resultDateTime;
+    private String uploadedFileName;
+    private String preferredTestName;
+    private String preferredPanelName;
+
+<span class="fc" id="L33">    public LabOrderResult() {</span>
+<span class="fc" id="L34">    }</span>
+
+<span class="fc" id="L36">    public LabOrderResult(String orderUuid, String action, String accessionUuid, Date accessionDateTime, String testName, String testUnitOfMeasurement, Double minNormal, Double maxNormal, String result, Boolean abnormal, Boolean referredOut, String uploadedFileName, List&lt;AccessionNote&gt; accessionNotes) {</span>
+<span class="fc" id="L37">        this.orderUuid = orderUuid;</span>
+<span class="fc" id="L38">        this.action = action;</span>
+<span class="fc" id="L39">        this.accessionUuid = accessionUuid;</span>
+<span class="fc" id="L40">        this.testName = testName;</span>
+<span class="fc" id="L41">        this.testUnitOfMeasurement = testUnitOfMeasurement;</span>
+<span class="fc" id="L42">        this.minNormal = minNormal;</span>
+<span class="fc" id="L43">        this.maxNormal = maxNormal;</span>
+<span class="fc" id="L44">        this.accessionDateTime = accessionDateTime;</span>
+<span class="fc" id="L45">        this.result = result;</span>
+<span class="fc" id="L46">        this.abnormal = abnormal;</span>
+<span class="fc" id="L47">        this.referredOut = referredOut;</span>
+<span class="fc" id="L48">        this.uploadedFileName = uploadedFileName;</span>
+<span class="fc" id="L49">        this.accessionNotes = accessionNotes;</span>
+<span class="fc" id="L50">    }</span>
+
+    public String getOrderUuid() {
+<span class="nc" id="L53">        return orderUuid;</span>
+    }
+
+    public void setOrderUuid(String orderUuid) {
+<span class="fc" id="L57">        this.orderUuid = orderUuid;</span>
+<span class="fc" id="L58">    }</span>
+
+    public String getAction() {
+<span class="nc" id="L61">        return action;</span>
+    }
+
+    public void setAction(String action) {
+<span class="fc" id="L65">        this.action = action;</span>
+<span class="fc" id="L66">    }</span>
+
+    public String getAccessionUuid() {
+<span class="fc" id="L69">        return accessionUuid;</span>
+    }
+
+    public void setAccessionUuid(String accessionUuid) {
+<span class="fc" id="L73">        this.accessionUuid = accessionUuid;</span>
+<span class="fc" id="L74">    }</span>
+
+    public Date getAccessionDateTime() {
+<span class="fc" id="L77">        return accessionDateTime;</span>
+    }
+
+    public void setAccessionDateTime(Date accessionDateTime) {
+<span class="fc" id="L81">        this.accessionDateTime = accessionDateTime;</span>
+<span class="fc" id="L82">    }</span>
+
+    public Date getVisitStartTime() {
+<span class="nc" id="L85">        return visitStartTime;</span>
+    }
+
+    public void setVisitStartTime(Date visitStartTime) {
+<span class="fc" id="L89">        this.visitStartTime = visitStartTime;</span>
+<span class="fc" id="L90">    }</span>
+
+    public List&lt;AccessionNote&gt; getAccessionNotes() {
+<span class="nc" id="L93">        return accessionNotes;</span>
+    }
+
+    public void setAccessionNotes(List&lt;AccessionNote&gt; accessionNotes) {
+<span class="fc" id="L97">        this.accessionNotes = accessionNotes;</span>
+<span class="fc" id="L98">    }</span>
+
+    public String getTestName() {
+<span class="fc" id="L101">        return testName;</span>
+    }
+
+    public void setTestName(String testName) {
+<span class="fc" id="L105">        this.testName = testName;</span>
+<span class="fc" id="L106">    }</span>
+
+    public String getTestUnitOfMeasurement() {
+<span class="fc" id="L109">        return testUnitOfMeasurement;</span>
+    }
+
+    public void setTestUnitOfMeasurement(String testUnitOfMeasurement) {
+<span class="fc" id="L113">        this.testUnitOfMeasurement = testUnitOfMeasurement;</span>
+<span class="fc" id="L114">    }</span>
+
+    public String getTestUuid() {
+<span class="nc" id="L117">        return testUuid;</span>
+    }
+
+    public void setTestUuid(String testUuid) {
+<span class="fc" id="L121">        this.testUuid = testUuid;</span>
+<span class="fc" id="L122">    }</span>
+
+    public String getPanelUuid() {
+<span class="nc" id="L125">        return panelUuid;</span>
+    }
+
+    public void setPanelUuid(String panelUuid) {
+<span class="nc" id="L129">        this.panelUuid = panelUuid;</span>
+<span class="nc" id="L130">    }</span>
+
+    public String getPanelName() {
+<span class="fc" id="L133">        return panelName;</span>
+    }
+
+    public void setPanelName(String panelName) {
+<span class="nc" id="L137">        this.panelName = panelName;</span>
+<span class="nc" id="L138">    }</span>
+
+    public Double getMinNormal() {
+<span class="fc" id="L141">        return minNormal;</span>
+    }
+
+    public void setMinNormal(Double minNormal) {
+<span class="fc" id="L145">        this.minNormal = minNormal;</span>
+<span class="fc" id="L146">    }</span>
+
+    public Double getMaxNormal() {
+<span class="fc" id="L149">        return maxNormal;</span>
+    }
+
+    public void setMaxNormal(Double maxNormal) {
+<span class="fc" id="L153">        this.maxNormal = maxNormal;</span>
+<span class="fc" id="L154">    }</span>
+
+    public String getResultUuid() {
+<span class="fc" id="L157">        return resultUuid;</span>
+    }
+
+    public void setResultUuid(String resultUuid) {
+<span class="fc" id="L161">        this.resultUuid = resultUuid;</span>
+<span class="fc" id="L162">    }</span>
+
+    public String getResult() {
+<span class="fc" id="L165">        return result;</span>
+    }
+
+    public void setResult(String result) {
+<span class="fc" id="L169">        this.result = result;</span>
+<span class="fc" id="L170">    }</span>
+
+    public String getNotes() {
+<span class="fc" id="L173">        return notes;</span>
+    }
+
+    public void setNotes(String notes) {
+<span class="fc" id="L177">        this.notes = notes;</span>
+<span class="fc" id="L178">    }</span>
+
+    public Boolean getAbnormal() {
+<span class="fc" id="L181">        return abnormal;</span>
+    }
+
+    public void setAbnormal(Boolean abnormal) {
+<span class="fc" id="L185">        this.abnormal = abnormal;</span>
+<span class="fc" id="L186">    }</span>
+
+    public String getProvider() {
+<span class="nc" id="L189">        return provider;</span>
+    }
+
+    public void setProvider(String provider) {
+<span class="fc" id="L193">        this.provider = provider;</span>
+<span class="fc" id="L194">    }</span>
+
+    public Boolean getReferredOut() {
+<span class="fc" id="L197">        return referredOut;</span>
+    }
+
+    public void setReferredOut(Boolean referredOut) {
+<span class="fc" id="L201">        this.referredOut = referredOut;</span>
+<span class="fc" id="L202">    }</span>
+
+    public Date getResultDateTime() {
+<span class="fc" id="L205">        return resultDateTime;</span>
+    }
+
+    public void setResultDateTime(Date resultDateTime) {
+<span class="fc" id="L209">        this.resultDateTime = resultDateTime;</span>
+<span class="fc" id="L210">    }</span>
+
+    public String getUploadedFileName() {
+<span class="fc" id="L213">        return uploadedFileName;</span>
+    }
+
+    public void setUploadedFileName(String uploadedFileName) {
+<span class="fc" id="L217">        this.uploadedFileName = uploadedFileName;</span>
+<span class="fc" id="L218">    }</span>
+
+    public String getPreferredTestName() {
+<span class="nc" id="L221">        return preferredTestName;</span>
+    }
+
+    public void setPreferredTestName(String preferredTestName) {
+<span class="nc" id="L225">        this.preferredTestName = preferredTestName;</span>
+<span class="nc" id="L226">    }</span>
+
+    public String getPreferredPanelName() {
+<span class="nc" id="L229">        return preferredPanelName;</span>
+    }
+
+    public void setPreferredPanelName(String preferredPanelName) {
+<span class="nc" id="L233">        this.preferredPanelName = preferredPanelName;</span>
+<span class="nc" id="L234">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.6.201602180812</span></div></body></html>

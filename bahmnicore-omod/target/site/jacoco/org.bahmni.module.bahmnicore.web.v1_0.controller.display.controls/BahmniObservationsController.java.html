@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniObservationsController.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.controller.display.controls</a> &gt; <span class="el_source">BahmniObservationsController.java</span></div><h1>BahmniObservationsController.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.controller.display.controls;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.bahmni.module.bahmnicore.extensions.BahmniExtensions;
+import org.bahmni.module.bahmnicore.obs.ObservationsAdder;
+import org.bahmni.module.bahmnicore.service.BahmniObsService;
+import org.bahmni.module.bahmnicore.util.MiscUtils;
+import org.bahmni.module.bahmnicore.web.v1_0.LocaleResolver;
+import org.openmrs.Concept;
+import org.openmrs.ConceptSearchResult;
+import org.openmrs.Visit;
+import org.openmrs.api.APIException;
+import org.openmrs.api.ConceptService;
+import org.openmrs.api.VisitService;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.webservices.rest.web.RestConstants;
+import org.openmrs.module.webservices.rest.web.v1_0.controller.BaseRestController;
+import org.openmrs.util.LocaleUtility;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import java.text.ParseException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.bahmni.module.bahmnicore.web.v1_0.LocaleResolver.identifyLocale;
+
+@Controller
+@RequestMapping(value = &quot;/rest/&quot; + RestConstants.VERSION_1 + &quot;/bahmnicore/observations&quot;)
+public class BahmniObservationsController extends BaseRestController {
+
+    private static final String LATEST = &quot;latest&quot;;
+    private static final String INITIAL = &quot;initial&quot;;
+    private BahmniObsService bahmniObsService;
+    private ConceptService conceptService;
+    private VisitService visitService;
+    private BahmniExtensions bahmniExtensions;
+
+    @Autowired
+<span class="fc" id="L53">    public BahmniObservationsController(BahmniObsService bahmniObsService, ConceptService conceptService, VisitService visitService, BahmniExtensions bahmniExtensions) {</span>
+<span class="fc" id="L54">        this.bahmniObsService = bahmniObsService;</span>
+<span class="fc" id="L55">        this.conceptService = conceptService;</span>
+<span class="fc" id="L56">        this.visitService = visitService;</span>
+<span class="fc" id="L57">        this.bahmniExtensions = bahmniExtensions;</span>
+<span class="fc" id="L58">    }</span>
+
+    @RequestMapping(method = RequestMethod.GET)
+    @ResponseBody
+    public Collection&lt;BahmniObservation&gt; get(@RequestParam(value = &quot;patientUuid&quot;, required = true) String patientUUID,
+                                             @RequestParam(value = &quot;concept&quot;, required = true) List&lt;String&gt; rootConceptNames,
+                                             @RequestParam(value = &quot;locale&quot;, required = false) String locale,
+                                             @RequestParam(value = &quot;scope&quot;, required = false) String scope,
+                                             @RequestParam(value = &quot;numberOfVisits&quot;, required = false) Integer numberOfVisits,
+                                             @RequestParam(value = &quot;obsIgnoreList&quot;, required = false) List&lt;String&gt; obsIgnoreList,
+                                             @RequestParam(value = &quot;filterObsWithOrders&quot;, required = false, defaultValue = &quot;true&quot;) Boolean filterObsWithOrders ) throws ParseException {
+
+<span class="nc" id="L70">        List&lt;Concept&gt; conceptList = searchConceptsByName(rootConceptNames, identifyLocale(locale));</span>
+        Collection&lt;BahmniObservation&gt; observations;
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (ObjectUtils.equals(scope, LATEST)) {</span>
+<span class="nc" id="L73">            observations = bahmniObsService.getLatest(patientUUID, conceptList, numberOfVisits, obsIgnoreList, filterObsWithOrders, null);</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        } else if (ObjectUtils.equals(scope, INITIAL)) {</span>
+<span class="nc" id="L75">            observations = bahmniObsService.getInitial(patientUUID, conceptList, numberOfVisits, obsIgnoreList, filterObsWithOrders, null);</span>
+        } else {
+<span class="nc" id="L77">            observations = bahmniObsService.observationsFor(patientUUID, conceptList, numberOfVisits, obsIgnoreList, filterObsWithOrders, null, null, null);</span>
+        }
+
+<span class="nc" id="L80">        sendObsToGroovyScript(getConceptNames(conceptList), observations);</span>
+
+<span class="nc" id="L82">        return observations;</span>
+    }
+
+    private List&lt;Concept&gt; searchConceptsByName(List&lt;String&gt; conceptNames, Locale searchLocale) {
+<span class="nc" id="L86">        Set&lt;Concept&gt; conceptSet = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(conceptNames)) {</span>
+<span class="nc" id="L88">            List&lt;Locale&gt; localeList = Collections.singletonList(searchLocale);</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            for (String name : conceptNames) {</span>
+<span class="nc" id="L90">                List&lt;ConceptSearchResult&gt; conceptsSearchResult = conceptService.getConcepts(name, localeList, false, null, null, null, null, null, 0, null);</span>
+<span class="nc" id="L91">                List&lt;Concept&gt; conceptsByName = conceptsSearchResult.stream().map(conceptSearchResult -&gt; conceptSearchResult.getConcept()).collect(Collectors.toList());</span>
+<span class="nc" id="L92">                conceptSet.addAll(conceptsByName);</span>
+<span class="nc" id="L93">            }</span>
+        }
+<span class="nc" id="L95">        return new ArrayList&lt;&gt;(conceptSet);</span>
+    }
+
+    @RequestMapping(method = RequestMethod.GET, params = {&quot;visitUuid&quot;})
+    @ResponseBody
+    public Collection&lt;BahmniObservation&gt; get(@RequestParam(value = &quot;visitUuid&quot;, required = true) String visitUuid,
+                                             @RequestParam(value = &quot;scope&quot;, required = false) String scope,
+                                             @RequestParam(value = &quot;concept&quot;, required = false) List&lt;String&gt; conceptNames,
+                                             @RequestParam(value = &quot;obsIgnoreList&quot;, required = false) List&lt;String&gt; obsIgnoreList,
+                                             @RequestParam(value = &quot;filterObsWithOrders&quot;, required = false, defaultValue = &quot;true&quot;) Boolean filterObsWithOrders) {
+
+<span class="fc" id="L106">        Visit visit = visitService.getVisitByUuid(visitUuid);</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (ObjectUtils.equals(scope, INITIAL)) {</span>
+<span class="fc" id="L108">            return bahmniObsService.getInitialObsByVisit(visit, MiscUtils.getConceptsForNames(conceptNames, conceptService), obsIgnoreList, filterObsWithOrders);</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        } else if (ObjectUtils.equals(scope, LATEST)) {</span>
+<span class="fc" id="L110">            return bahmniObsService.getLatestObsByVisit(visit, MiscUtils.getConceptsForNames(conceptNames, conceptService), obsIgnoreList, filterObsWithOrders);</span>
+        } else {
+            // Sending conceptName and obsIgnorelist, kinda contradicts, since we filter directly on concept names (not on root concept)
+<span class="fc" id="L113">            return bahmniObsService.getObservationForVisit(visitUuid, conceptNames, MiscUtils.getConceptsForNames(obsIgnoreList, conceptService), filterObsWithOrders, null);</span>
+        }
+    }
+
+    @RequestMapping(method = RequestMethod.GET, params = {&quot;encounterUuid&quot;})
+    @ResponseBody
+    public Collection&lt;BahmniObservation&gt; get(@RequestParam(value = &quot;encounterUuid&quot;, required = true) String encounterUuid,
+                                             @RequestParam(value = &quot;concept&quot;, required = false) List&lt;String&gt; conceptNames) {
+<span class="fc" id="L121">        return bahmniObsService.getObservationsForEncounter(encounterUuid, conceptNames);</span>
+    }
+
+    @RequestMapping(method = RequestMethod.GET, params = {&quot;patientProgramUuid&quot;})
+    @ResponseBody
+    public Collection&lt;BahmniObservation&gt; get(@RequestParam(value = &quot;patientProgramUuid&quot;, required = true) String patientProgramUuid,
+                                             @RequestParam(value = &quot;concept&quot;, required = false) List&lt;String&gt; rootConceptNames,
+                                             @RequestParam(value = &quot;scope&quot;, required = false) String scope,
+                                             @RequestParam(value = &quot;obsIgnoreList&quot;, required = false) List&lt;String&gt; obsIgnoreList) throws ParseException {
+        
+        Collection&lt;BahmniObservation&gt; observations;
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        if (ObjectUtils.equals(scope, LATEST)) {</span>
+<span class="fc" id="L133">            observations = bahmniObsService.getLatestObservationsForPatientProgram(patientProgramUuid, rootConceptNames, obsIgnoreList);</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        } else if (ObjectUtils.equals(scope, INITIAL)) {</span>
+<span class="fc" id="L135">            observations = bahmniObsService.getInitialObservationsForPatientProgram(patientProgramUuid, rootConceptNames, obsIgnoreList);</span>
+        } else {
+<span class="fc" id="L137">            observations = bahmniObsService.getObservationsForPatientProgram(patientProgramUuid, rootConceptNames, obsIgnoreList);</span>
+        }
+<span class="fc" id="L139">        sendObsToGroovyScript(rootConceptNames, observations);</span>
+<span class="fc" id="L140">        return observations;</span>
+    }
+
+    @RequestMapping(method = RequestMethod.GET, params = {&quot;observationUuid&quot;})
+    @ResponseBody
+    public BahmniObservation get(@RequestParam(value = &quot;observationUuid&quot;) String observationUuid,
+                                 @RequestParam(value = &quot;revision&quot;, required = false) String revision) {
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        if (ObjectUtils.equals(revision, LATEST)) {</span>
+<span class="nc" id="L148">            return bahmniObsService.getRevisedBahmniObservationByUuid(observationUuid);</span>
+        }
+<span class="fc" id="L150">        return bahmniObsService.getBahmniObservationByUuid(observationUuid);</span>
+    }
+
+    private void sendObsToGroovyScript(List&lt;String&gt; questions, Collection&lt;BahmniObservation&gt; observations) throws ParseException {
+<span class="fc" id="L154">        ObservationsAdder observationsAdder = (ObservationsAdder) bahmniExtensions.getExtension(&quot;observationsAdder&quot;, &quot;CurrentMonthOfTreatment.groovy&quot;);</span>
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">        if (observationsAdder != null)</span>
+<span class="nc" id="L156">            observationsAdder.addObservations(observations, questions);</span>
+<span class="fc" id="L157">    }</span>
+
+    private List&lt;String&gt; getConceptNames(Collection&lt;Concept&gt; concepts) {
+<span class="nc" id="L160">        List&lt;String&gt; conceptNames = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">        for (Concept concept : concepts) {</span>
+<span class="nc" id="L162">            conceptNames.add(concept.getName().getName());</span>
+<span class="nc" id="L163">        }</span>
+<span class="nc" id="L164">        return conceptNames;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

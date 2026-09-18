@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>TabularLabOrderResults.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Api</a> &gt; <a href="index.source.html" class="el_package">org.openmrs.module.bahmniemrapi.laborder.contract</a> &gt; <span class="el_source">TabularLabOrderResults.java</span></div><h1>TabularLabOrderResults.java</h1><pre class="source lang-java linenums">package org.openmrs.module.bahmniemrapi.laborder.contract;
+
+import org.codehaus.jackson.annotate.JsonCreator;
+import org.codehaus.jackson.annotate.JsonProperty;
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+public class TabularLabOrderResults {
+<span class="fc" id="L11">    private List&lt;DateLabel&gt; dates = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L12">    private List&lt;TestOrderLabel&gt; orders = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L13">    private List&lt;CoordinateValue&gt; values = new ArrayList&lt;&gt;();</span>
+
+    @JsonCreator
+    public TabularLabOrderResults(@JsonProperty(&quot;dates&quot;)List&lt;DateLabel&gt; dates,
+                                  @JsonProperty(&quot;orders&quot;)List&lt;TestOrderLabel&gt; orders,
+<span class="fc" id="L18">                                  @JsonProperty(&quot;values&quot;)List&lt;CoordinateValue&gt; values) {</span>
+<span class="fc" id="L19">        this.dates = dates;</span>
+<span class="fc" id="L20">        this.orders = orders;</span>
+<span class="fc" id="L21">        this.values = values;</span>
+<span class="fc" id="L22">    }</span>
+
+    public static class DateLabel {
+        private Integer index;
+        private String date;
+
+        @JsonCreator
+        public DateLabel(@JsonProperty(&quot;index&quot;)Integer index,
+<span class="fc" id="L30">                         @JsonProperty(&quot;date&quot;)String date) {</span>
+<span class="fc" id="L31">            this.index = index;</span>
+<span class="fc" id="L32">            this.date = date;</span>
+<span class="fc" id="L33">        }</span>
+
+        public Integer getIndex() {
+<span class="fc" id="L36">            return index;</span>
+        }
+
+        public void setIndex(Integer index) {
+<span class="nc" id="L40">            this.index = index;</span>
+<span class="nc" id="L41">        }</span>
+
+        public String getDate() {
+<span class="nc" id="L44">            return date;</span>
+        }
+
+        public void setDate(String date) {
+<span class="nc" id="L48">            this.date = date;</span>
+<span class="nc" id="L49">        }</span>
+    }
+
+    public static class TestOrderLabel {
+        private Integer index;
+        private String testName;
+        private Double minNormal;
+        private Double maxNormal;
+        private String testUnitOfMeasurement;
+        private String panelName;
+
+        @JsonCreator
+        public TestOrderLabel(@JsonProperty(&quot;index&quot;)Integer index,
+                              @JsonProperty(&quot;testName&quot;)String testName,
+                              @JsonProperty(&quot;minNormal&quot;)Double minNormal,
+                              @JsonProperty(&quot;maxNormal&quot;)Double maxNormal,
+                              @JsonProperty(&quot;testUnitOfMeasurement&quot;)String testUnitOfMeasurement,
+<span class="fc" id="L66">                              @JsonProperty(&quot;panelName&quot;)String panelName) {</span>
+<span class="fc" id="L67">            this.index = index;</span>
+<span class="fc" id="L68">            this.testName = testName;</span>
+<span class="fc" id="L69">            this.minNormal = minNormal;</span>
+<span class="fc" id="L70">            this.maxNormal = maxNormal;</span>
+<span class="fc" id="L71">            this.testUnitOfMeasurement = testUnitOfMeasurement;</span>
+<span class="fc" id="L72">            this.panelName = panelName;</span>
+<span class="fc" id="L73">        }</span>
+
+        public Integer getIndex() {
+<span class="fc" id="L76">            return index;</span>
+        }
+
+        public void setIndex(Integer index) {
+<span class="nc" id="L80">            this.index = index;</span>
+<span class="nc" id="L81">        }</span>
+
+        public String getTestName() {
+<span class="nc" id="L84">            return testName;</span>
+        }
+
+        public void setTestName(String testName) {
+<span class="nc" id="L88">            this.testName = testName;</span>
+<span class="nc" id="L89">        }</span>
+
+        public Double getMinNormal() {
+<span class="nc" id="L92">            return minNormal;</span>
+        }
+
+        public void setMinNormal(Double minNormal) {
+<span class="nc" id="L96">            this.minNormal = minNormal;</span>
+<span class="nc" id="L97">        }</span>
+
+        public Double getMaxNormal() {
+<span class="nc" id="L100">            return maxNormal;</span>
+        }
+
+        public void setMaxNormal(Double maxNormal) {
+<span class="nc" id="L104">            this.maxNormal = maxNormal;</span>
+<span class="nc" id="L105">        }</span>
+
+        public String getTestUnitOfMeasurement() {
+<span class="nc" id="L108">            return testUnitOfMeasurement;</span>
+        }
+
+        public void setTestUnitOfMeasurement(String testUnitOfMeasurement) {
+<span class="nc" id="L112">            this.testUnitOfMeasurement = testUnitOfMeasurement;</span>
+<span class="nc" id="L113">        }</span>
+
+        public String getPanelName() {
+<span class="nc" id="L116">            return panelName;</span>
+        }
+
+        public void setPanelName(String panelName) {
+<span class="nc" id="L120">            this.panelName = panelName;</span>
+<span class="nc" id="L121">        }</span>
+    }
+
+<span class="fc" id="L124">    public static class CoordinateValue {</span>
+        private Date accessionDateTime;
+        private Integer dateIndex;
+        private Integer testOrderIndex;
+        private String result;
+        private Boolean abnormal;
+        private Boolean referredOut;
+        private String uploadedFileName;
+
+        public Date getAccessionDateTime() {
+<span class="nc" id="L134">            return accessionDateTime;</span>
+        }
+
+        public void setAccessionDateTime(Date accessionDateTime) {
+<span class="fc" id="L138">            this.accessionDateTime = accessionDateTime;</span>
+<span class="fc" id="L139">        }</span>
+
+        public Integer getDateIndex() {
+<span class="nc" id="L142">            return dateIndex;</span>
+        }
+
+        public void setDateIndex(Integer dateIndex) {
+<span class="fc" id="L146">            this.dateIndex = dateIndex;</span>
+<span class="fc" id="L147">        }</span>
+
+        public Integer getTestOrderIndex() {
+<span class="nc" id="L150">            return testOrderIndex;</span>
+        }
+
+        public void setTestOrderIndex(Integer testOrderIndex) {
+<span class="fc" id="L154">            this.testOrderIndex = testOrderIndex;</span>
+<span class="fc" id="L155">        }</span>
+
+        public String getResult() {
+<span class="nc" id="L158">            return result;</span>
+        }
+
+        public void setResult(String result) {
+<span class="fc" id="L162">            this.result = result;</span>
+<span class="fc" id="L163">        }</span>
+
+        public Boolean getAbnormal() {
+<span class="nc" id="L166">            return abnormal;</span>
+        }
+
+        public void setAbnormal(Boolean abnormal) {
+<span class="fc" id="L170">            this.abnormal = abnormal;</span>
+<span class="fc" id="L171">        }</span>
+
+        public Boolean getReferredOut() {
+<span class="nc" id="L174">            return referredOut;</span>
+        }
+
+        public void setReferredOut(Boolean referredOut) {
+<span class="fc" id="L178">            this.referredOut = referredOut;</span>
+<span class="fc" id="L179">        }</span>
+
+        public String getUploadedFileName() {
+<span class="fc" id="L182">            return uploadedFileName;</span>
+        }
+
+        public void setUploadedFileName(String uploadedFileName) {
+<span class="fc" id="L186">            this.uploadedFileName = uploadedFileName;</span>
+<span class="fc" id="L187">        }</span>
+    }
+
+    public List&lt;DateLabel&gt; getDates() {
+<span class="fc" id="L191">        return dates;</span>
+    }
+
+    public void setDates(List&lt;DateLabel&gt; dates) {
+<span class="nc" id="L195">        this.dates = dates;</span>
+<span class="nc" id="L196">    }</span>
+
+    public List&lt;TestOrderLabel&gt; getOrders() {
+<span class="fc" id="L199">        return orders;</span>
+    }
+
+    public void setOrders(List&lt;TestOrderLabel&gt; orders) {
+<span class="nc" id="L203">        this.orders = orders;</span>
+<span class="nc" id="L204">    }</span>
+
+    public List&lt;CoordinateValue&gt; getValues() {
+<span class="fc" id="L207">        return values;</span>
+    }
+
+    public void setValues(List&lt;CoordinateValue&gt; values) {
+<span class="nc" id="L211">        this.values = values;</span>
+<span class="nc" id="L212">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.6.201602180812</span></div></body></html>

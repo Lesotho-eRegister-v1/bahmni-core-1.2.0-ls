@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ObsToObsTabularFlowSheetController.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.controller.display.controls</a> &gt; <span class="el_source">ObsToObsTabularFlowSheetController.java</span></div><h1>ObsToObsTabularFlowSheetController.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.controller.display.controls;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.bahmni.module.bahmnicore.extensions.BahmniExtensions;
+import org.bahmni.module.bahmnicore.service.BahmniConceptService;
+import org.bahmni.module.bahmnicore.service.BahmniObsService;
+import org.bahmni.module.bahmnicore.util.BahmniDateUtil;
+import org.bahmni.module.bahmnicore.web.v1_0.mapper.BahmniFormBuilderObsToTabularViewMapper;
+import org.bahmni.module.bahmnicore.web.v1_0.mapper.BahmniObservationsToTabularViewMapper;
+import org.openmrs.Concept;
+import org.openmrs.api.ConceptService;
+import org.openmrs.module.bahmniemrapi.drugogram.contract.BaseTableExtension;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.bahmniemrapi.pivottable.contract.PivotRow;
+import org.openmrs.module.bahmniemrapi.pivottable.contract.PivotTable;
+import org.openmrs.module.emrapi.encounter.ConceptMapper;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.openmrs.module.webservices.rest.web.RestConstants;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Date;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map.Entry;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+import static java.util.Objects.isNull;
+
+@Controller
+@RequestMapping(value = &quot;/rest/&quot; + RestConstants.VERSION_1 + &quot;/bahmnicore/observations/flowSheet&quot;)
+public class ObsToObsTabularFlowSheetController {
+
+    public static final String CONCEPT_DETAILS = &quot;Concept Details&quot;;
+    private BahmniObsService bahmniObsService;
+    private ConceptService conceptService;
+    private BahmniObservationsToTabularViewMapper bahmniObservationsToTabularViewMapper;
+    private BahmniConceptService bahmniConceptService;
+    private BahmniFormBuilderObsToTabularViewMapper bahmniFormBuilderObsToTabularViewMapper;
+    private ConceptMapper conceptMapper;
+    private BahmniExtensions bahmniExtensions;
+    public static final String FLOWSHEET_EXTENSION = &quot;flowsheetExtension&quot;;
+
+<span class="nc" id="L58">    private static Logger logger = LogManager.getLogger(ObsToObsTabularFlowSheetController.class);</span>
+
+    @Autowired
+    public ObsToObsTabularFlowSheetController(BahmniObsService bahmniObsService, ConceptService conceptService,
+                                              BahmniObservationsToTabularViewMapper bahmniObservationsToTabularViewMapper,
+                                              BahmniExtensions bahmniExtensions,
+                                              BahmniConceptService bahmniConceptService,
+<span class="nc" id="L65">                                              BahmniFormBuilderObsToTabularViewMapper bahmniFormBuilderObsToTabularViewMapper) {</span>
+<span class="nc" id="L66">        this.bahmniObsService = bahmniObsService;</span>
+<span class="nc" id="L67">        this.conceptService = conceptService;</span>
+<span class="nc" id="L68">        this.bahmniObservationsToTabularViewMapper = bahmniObservationsToTabularViewMapper;</span>
+<span class="nc" id="L69">        this.conceptMapper = new ConceptMapper();</span>
+<span class="nc" id="L70">        this.bahmniExtensions = bahmniExtensions;</span>
+<span class="nc" id="L71">        this.bahmniConceptService = bahmniConceptService;</span>
+<span class="nc" id="L72">        this.bahmniFormBuilderObsToTabularViewMapper = bahmniFormBuilderObsToTabularViewMapper;</span>
+<span class="nc" id="L73">    }</span>
+
+    @RequestMapping(method = RequestMethod.GET)
+    @ResponseBody
+    public PivotTable constructPivotTableFor(
+            @RequestParam(value = &quot;patientUuid&quot;, required = true) String patientUuid,
+            @RequestParam(value = &quot;numberOfVisits&quot;, required = false) Integer numberOfVisits,
+            @RequestParam(value = &quot;conceptSet&quot;, required = false) String conceptSet,
+            @RequestParam(value = &quot;groupByConcept&quot;, required = true) String groupByConcept,
+            @RequestParam(value = &quot;orderByConcept&quot;, required = false) String orderByConcept,
+            @RequestParam(value = &quot;conceptNames&quot;, required = false) List&lt;String&gt; conceptNames,
+            @RequestParam(value = &quot;initialCount&quot;, required = false) Integer initialCount,
+            @RequestParam(value = &quot;latestCount&quot;, required = false) Integer latestCount,
+            @RequestParam(value = &quot;name&quot;, required = false) String groovyExtension,
+            @RequestParam(value = &quot;startDate&quot;, required = false) String startDateStr,
+            @RequestParam(value = &quot;endDate&quot;, required = false) String endDateStr,
+            @RequestParam(value = &quot;enrollment&quot;, required = false) String patientProgramUuid,
+            @RequestParam(value = &quot;formNames&quot;, required = false) List&lt;String&gt; formNames) throws ParseException {
+
+<span class="nc" id="L92">        Date startDate = BahmniDateUtil.convertToDate(startDateStr, BahmniDateUtil.DateFormatType.UTC);</span>
+<span class="nc" id="L93">        Date endDate = BahmniDateUtil.convertToDate(endDateStr, BahmniDateUtil.DateFormatType.UTC);</span>
+
+        PivotTable pivotTable;
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (conceptSet != null) {</span>
+<span class="nc" id="L97">            pivotTable = getPivotTableByConceptSet(patientUuid, numberOfVisits, conceptSet, groupByConcept,</span>
+                    conceptNames, initialCount, latestCount, startDate, endDate, patientProgramUuid);
+        } else {
+<span class="nc" id="L100">            pivotTable = getPivotTableByFormNames(patientUuid, numberOfVisits, groupByConcept, conceptNames,</span>
+                    initialCount, latestCount, startDate, endDate, patientProgramUuid, formNames);
+        }
+<span class="nc" id="L103">        setNormalRangeAndUnits(pivotTable.getHeaders());</span>
+
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        if(orderByConcept != null) {</span>
+<span class="nc" id="L106">            orderPivotTableByGivenConcept(pivotTable, orderByConcept);</span>
+        }
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        if(StringUtils.isEmpty(groovyExtension)){</span>
+<span class="nc" id="L109">            return pivotTable;</span>
+        }
+
+<span class="nc" id="L112">        BaseTableExtension&lt;PivotTable&gt; extension = (BaseTableExtension&lt;PivotTable&gt;) bahmniExtensions.getExtension(FLOWSHEET_EXTENSION, groovyExtension + BahmniExtensions.GROOVY_EXTENSION);</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        if (extension != null)</span>
+<span class="nc" id="L114">            extension.update(pivotTable, patientUuid, patientProgramUuid);</span>
+<span class="nc" id="L115">        return pivotTable;</span>
+    }
+
+    private PivotTable getPivotTableByConceptSet(String patientUuid, Integer numberOfVisits, String conceptSet,
+                                                 String groupByConcept, List&lt;String&gt; conceptNames,
+                                                 Integer initialCount, Integer latestCount, Date startDate,
+                                                 Date endDate, String patientProgramUuid) {
+<span class="nc" id="L122">        Concept rootConcept = conceptService.getConceptByName(conceptSet);</span>
+<span class="nc" id="L123">        Concept childConcept = conceptService.getConceptByName(groupByConcept);</span>
+<span class="nc" id="L124">        validate(conceptSet, groupByConcept, rootConcept, childConcept);</span>
+
+<span class="nc" id="L126">        Collection&lt;BahmniObservation&gt; bahmniObservations = bahmniObsService.observationsFor(</span>
+                patientUuid, rootConcept, childConcept, numberOfVisits, startDate, endDate, patientProgramUuid);
+
+<span class="nc" id="L129">        Set&lt;EncounterTransaction.Concept&gt; leafConcepts = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L130" title="All 2 branches missed.">        if (CollectionUtils.isEmpty(conceptNames)) {</span>
+<span class="nc" id="L131">            getAllLeafConcepts(rootConcept, leafConcepts);</span>
+        } else {
+<span class="nc" id="L133">            getSpecifiedLeafConcepts(rootConcept, conceptNames, leafConcepts);</span>
+        }
+<span class="nc bnc" id="L135" title="All 2 branches missed.">        if (!CollectionUtils.isEmpty(conceptNames)) {</span>
+<span class="nc" id="L136">            leafConcepts = sortConcepts(conceptNames, leafConcepts);</span>
+        }
+<span class="nc bnc" id="L138" title="All 4 branches missed.">        if (conceptNames != null &amp;&amp; !conceptNames.contains(groupByConcept)) {</span>
+<span class="nc" id="L139">            leafConcepts.add(conceptMapper.map(childConcept));</span>
+        }
+<span class="nc" id="L141">        bahmniObservations = filterDataByCount(bahmniObservations, initialCount, latestCount);</span>
+<span class="nc" id="L142">        return bahmniObservationsToTabularViewMapper.constructTable(leafConcepts, bahmniObservations, groupByConcept);</span>
+    }
+
+    private PivotTable getPivotTableByFormNames(String patientUuid, Integer numberOfVisits, String groupByConceptName,
+                                                List&lt;String&gt; conceptNames, Integer initialCount, Integer latestCount,
+                                                Date startDate, Date endDate, String patientProgramUuid,
+                                                List&lt;String&gt; formNames) {
+<span class="nc bnc" id="L149" title="All 6 branches missed.">        if (isNull(conceptNames) || isNull(formNames) || formNames.size() &lt; 1) {</span>
+<span class="nc" id="L150">            logger.warn(&quot;Form name(s) and concept name(s) are required for forms 2.0&quot;);</span>
+<span class="nc" id="L151">            return new PivotTable();</span>
+        }
+<span class="nc" id="L153">        Collection&lt;BahmniObservation&gt; bahmniObservations = bahmniObsService.getObsForFormBuilderForms(patientUuid,</span>
+                formNames, numberOfVisits, startDate, endDate, patientProgramUuid);
+<span class="nc" id="L155">        conceptNames.add(groupByConceptName);</span>
+<span class="nc" id="L156">        Set&lt;EncounterTransaction.Concept&gt; leafConcepts =</span>
+<span class="nc" id="L157">                bahmniConceptService.getConceptsByFullySpecifiedName(conceptNames)</span>
+<span class="nc" id="L158">                        .stream().map(concept -&gt; conceptMapper.map(concept)).collect(Collectors.toCollection(LinkedHashSet::new));</span>
+<span class="nc" id="L159">        PivotTable pivotTable = bahmniFormBuilderObsToTabularViewMapper.constructTable(leafConcepts,</span>
+                bahmniObservations, groupByConceptName);
+<span class="nc" id="L161">        List&lt;PivotRow&gt; rows = (List&lt;PivotRow&gt;) filterDataByCount(pivotTable.getRows(), initialCount, latestCount);</span>
+<span class="nc" id="L162">        pivotTable.setRows(bahmniFormBuilderObsToTabularViewMapper.getNonEmptyRows(rows, groupByConceptName));</span>
+<span class="nc" id="L163">        return pivotTable;</span>
+    }
+
+    private void setNormalRangeAndUnits(Set&lt;EncounterTransaction.Concept&gt; headers) {
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        for (EncounterTransaction.Concept header : headers) {</span>
+<span class="nc bnc" id="L168" title="All 2 branches missed.">            if (CONCEPT_DETAILS.equals(header.getConceptClass())) {</span>
+<span class="nc" id="L169">                List&lt;Concept&gt; setMembers = conceptService.getConceptsByConceptSet(conceptService.getConceptByUuid(header.getUuid()));</span>
+<span class="nc" id="L170">                Concept primaryConcept = getNumeric(setMembers);</span>
+<span class="nc bnc" id="L171" title="All 2 branches missed.">                if (primaryConcept == null) continue;</span>
+<span class="nc" id="L172">                header.setHiNormal(getHiNormal(primaryConcept));</span>
+<span class="nc" id="L173">                header.setLowNormal(getLowNormal(primaryConcept));</span>
+<span class="nc" id="L174">                header.setUnits(getUnits(primaryConcept));</span>
+            }
+<span class="nc" id="L176">        }</span>
+<span class="nc" id="L177">    }</span>
+
+    private String getUnits(Concept primaryConcept) {
+<span class="nc" id="L180">        return conceptService.getConceptNumeric(primaryConcept.getConceptId()).getUnits();</span>
+    }
+
+    private Double getLowNormal(Concept primaryConcept) {
+<span class="nc" id="L184">        return conceptService.getConceptNumeric(primaryConcept.getConceptId()).getLowNormal();</span>
+    }
+
+    private Double getHiNormal(Concept primaryConcept) {
+<span class="nc" id="L188">        return conceptService.getConceptNumeric(primaryConcept.getConceptId()).getHiNormal();</span>
+    }
+
+    private Concept getNumeric(List&lt;Concept&gt; setMembers) {
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        for (Concept setMember : setMembers) {</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">            if (setMember.getDatatype().isNumeric()) {</span>
+<span class="nc" id="L194">                return setMember;</span>
+            }
+<span class="nc" id="L196">        }</span>
+<span class="nc" id="L197">        return null;</span>
+    }
+
+    private Set&lt;EncounterTransaction.Concept&gt; sortConcepts(List&lt;String&gt; conceptNames, Set&lt;EncounterTransaction.Concept&gt; leafConcepts) {
+<span class="nc" id="L201">        Set&lt;EncounterTransaction.Concept&gt; sortedConcepts = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L202" title="All 2 branches missed.">        for (String conceptName : conceptNames) {</span>
+<span class="nc bnc" id="L203" title="All 2 branches missed.">            for (EncounterTransaction.Concept leafConcept : leafConcepts) {</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">                if (conceptName.equals(leafConcept.getName())) {</span>
+<span class="nc" id="L205">                    sortedConcepts.add(leafConcept);</span>
+                }
+<span class="nc" id="L207">            }</span>
+<span class="nc" id="L208">        }</span>
+<span class="nc" id="L209">        return sortedConcepts;</span>
+    }
+
+    private &lt;T&gt; Collection&lt;T&gt; filterDataByCount(Collection&lt;T&gt; observations, Integer initialCount,
+                                                            Integer latestCount) {
+<span class="nc bnc" id="L214" title="All 4 branches missed.">        if (initialCount == null &amp;&amp; latestCount == null) return observations;</span>
+<span class="nc" id="L215">        Collection&lt;T&gt; observationCollection = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L217" title="All 2 branches missed.">        if (observations.size() &lt; (getIntegerValue(initialCount) + getIntegerValue(latestCount))) {</span>
+<span class="nc" id="L218">            latestCount = observations.size();</span>
+<span class="nc" id="L219">            initialCount = 0;</span>
+        }
+<span class="nc" id="L221">        observationCollection.addAll(filter(observations, 0, getIntegerValue(initialCount)));</span>
+<span class="nc" id="L222">        observationCollection.addAll(filter(observations, observations.size() - getIntegerValue(latestCount), observations.size()));</span>
+
+<span class="nc" id="L224">        return observationCollection;</span>
+    }
+
+    private &lt;T&gt; Collection&lt;T&gt; filter(Collection&lt;T&gt; observations, Integer fromIndex, Integer toIndex) {
+<span class="nc" id="L228">        Collection&lt;T&gt; observationCollection = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L229" title="All 4 branches missed.">        fromIndex = (fromIndex &gt; observations.size() || fromIndex &lt; 0) ? 0 : fromIndex;</span>
+<span class="nc bnc" id="L230" title="All 2 branches missed.">        toIndex = (toIndex &gt; observations.size()) ? observations.size() : toIndex;</span>
+<span class="nc bnc" id="L231" title="All 2 branches missed.">        for (int index = fromIndex; index &lt; toIndex; index++) {</span>
+<span class="nc" id="L232">            observationCollection.add((T) CollectionUtils.get(observations, index));</span>
+        }
+<span class="nc" id="L234">        return observationCollection;</span>
+    }
+
+    private int getIntegerValue(Integer value) {
+<span class="nc bnc" id="L238" title="All 2 branches missed.">        if (value == null) return 0;</span>
+<span class="nc" id="L239">        return value;</span>
+    }
+
+    private void getSpecifiedLeafConcepts(Concept rootConcept, List&lt;String&gt; conceptNames, Set&lt;EncounterTransaction.Concept&gt; leafConcepts) {
+<span class="nc bnc" id="L243" title="All 2 branches missed.">        for (Concept concept : rootConcept.getSetMembers()) {</span>
+<span class="nc bnc" id="L244" title="All 2 branches missed.">            if (conceptNames.contains(concept.getName().getName())) {</span>
+<span class="nc" id="L245">                getAllLeafConcepts(concept, leafConcepts);</span>
+            } else {
+<span class="nc" id="L247">                getSpecifiedLeafConcepts(concept, conceptNames, leafConcepts);</span>
+            }
+<span class="nc" id="L249">        }</span>
+<span class="nc" id="L250">    }</span>
+
+    private void getAllLeafConcepts(Concept rootConcept, Set&lt;EncounterTransaction.Concept&gt; leafConcepts) {
+<span class="nc bnc" id="L253" title="All 4 branches missed.">        if (!rootConcept.isSet() || rootConcept.getConceptClass().getName().equals(CONCEPT_DETAILS)) {</span>
+<span class="nc" id="L254">            leafConcepts.add(conceptMapper.map(rootConcept));</span>
+        } else {
+<span class="nc bnc" id="L256" title="All 2 branches missed.">            for (Concept concept : rootConcept.getSetMembers()) {</span>
+<span class="nc" id="L257">                getAllLeafConcepts(concept, leafConcepts);</span>
+<span class="nc" id="L258">            }</span>
+        }
+<span class="nc" id="L260">    }</span>
+
+    private void validate(String conceptSet, String groupByConcept, Concept rootConcept, Concept childConcept) {
+<span class="nc bnc" id="L263" title="All 2 branches missed.">        if (rootConcept == null) {</span>
+<span class="nc" id="L264">            logger.error(&quot;Root concept not found for the name: {} &quot;, conceptSet);</span>
+<span class="nc" id="L265">            throw new RuntimeException(&quot;Root concept not found for the name:  &quot; + conceptSet);</span>
+        }
+
+<span class="nc bnc" id="L268" title="All 2 branches missed.">        if (!rootConcept.getSetMembers().contains(childConcept)) {</span>
+<span class="nc" id="L269">            logger.error(&quot;GroupByConcept: {} doesn't belong to the Root concept: {}  &quot;, groupByConcept, conceptSet);</span>
+<span class="nc" id="L270">            throw new RuntimeException(&quot;GroupByConcept: &quot; + groupByConcept + &quot; doesn't belong to the Root concept:  &quot; + conceptSet);</span>
+        }
+<span class="nc" id="L272">    }</span>
+
+    private void orderPivotTableByGivenConcept(PivotTable pivotTable, String orderByConcept) throws ParseException {
+<span class="nc" id="L275">        TreeMap&lt;Object, List&lt;PivotRow&gt;&gt; orderConceptToPivotRowMap = new TreeMap&lt;&gt;();</span>
+<span class="nc" id="L276">        List&lt;String&gt; allowedDataTypesForOrdering = Arrays.asList(&quot;Date&quot;, &quot;Numeric&quot;, &quot;Coded&quot;, &quot;Text&quot;);</span>
+<span class="nc" id="L277">        Concept orderConcept = conceptService.getConceptByName(orderByConcept);</span>
+<span class="nc bnc" id="L278" title="All 2 branches missed.">        if(allowedDataTypesForOrdering.contains(orderConcept.getDatatype().getName())) {</span>
+<span class="nc" id="L279">            List&lt;PivotRow&gt; orderedRows = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L280" title="All 2 branches missed.">            for(PivotRow pivotRow : pivotTable.getRows()) {</span>
+<span class="nc" id="L281">                List&lt;BahmniObservation&gt; bahmniObservations = pivotRow.getColumns().get(orderByConcept);</span>
+<span class="nc" id="L282">                Object value = null;</span>
+<span class="nc bnc" id="L283" title="All 2 branches missed.">                if(CollectionUtils.isEmpty(bahmniObservations)) {</span>
+<span class="nc" id="L284">                    value = getValueForNull(orderConcept.getDatatype().getName());</span>
+                } else {
+<span class="nc" id="L286">                    value = getValue(bahmniObservations.get(0));</span>
+                }
+<span class="nc bnc" id="L288" title="All 2 branches missed.">                if(orderConceptToPivotRowMap.containsKey(value)) {</span>
+<span class="nc" id="L289">                    orderConceptToPivotRowMap.get(value).add(pivotRow);</span>
+                } else {
+<span class="nc" id="L291">                    List&lt;PivotRow&gt; pivotRows = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L292">                    pivotRows.add(pivotRow);</span>
+<span class="nc" id="L293">                    orderConceptToPivotRowMap.put(value, pivotRows);</span>
+                }
+<span class="nc" id="L295">            }</span>
+<span class="nc bnc" id="L296" title="All 2 branches missed.">            for(Entry&lt;Object, List&lt;PivotRow&gt;&gt; entry : orderConceptToPivotRowMap.entrySet()) {</span>
+<span class="nc" id="L297">                orderedRows.addAll(entry.getValue());</span>
+<span class="nc" id="L298">            }</span>
+<span class="nc" id="L299">            pivotTable.setRows(orderedRows);</span>
+        }
+<span class="nc" id="L301">    }</span>
+
+    private Object getValue(BahmniObservation bahmniObservation) throws ParseException {
+<span class="nc" id="L304">        SimpleDateFormat simpleDateFormat = new SimpleDateFormat(&quot;yyyy-MM-dd&quot;);</span>
+<span class="nc bnc" id="L305" title="All 2 branches missed.">        if(&quot;Date&quot;.equals(bahmniObservation.getType())) {</span>
+<span class="nc" id="L306">            return simpleDateFormat.parse(bahmniObservation.getValueAsString());</span>
+<span class="nc bnc" id="L307" title="All 2 branches missed.">        } else if(&quot;Coded&quot;.equals(bahmniObservation.getType())) {</span>
+<span class="nc" id="L308">            return ((EncounterTransaction.Concept)bahmniObservation.getValue()).getName();</span>
+<span class="nc bnc" id="L309" title="All 2 branches missed.">        } else if(&quot;Text&quot;.equals(bahmniObservation.getType())) {</span>
+<span class="nc" id="L310">            return bahmniObservation.getValue();</span>
+<span class="nc bnc" id="L311" title="All 2 branches missed.">        } else if(&quot;Numeric&quot;.equals(bahmniObservation.getType())) {</span>
+<span class="nc" id="L312">            return bahmniObservation.getValue();</span>
+        }
+<span class="nc" id="L314">        return null;</span>
+    }
+
+    private Object getValueForNull(String type) {
+<span class="nc bnc" id="L318" title="All 2 branches missed.">        if (&quot;Date&quot;.equals(type)) {</span>
+<span class="nc" id="L319">            return new Date();</span>
+<span class="nc bnc" id="L320" title="All 2 branches missed.">        } else if (&quot;Numeric&quot;.equals(type)) {</span>
+<span class="nc" id="L321">            return new Double(0);</span>
+        } else {
+<span class="nc" id="L323">            return &quot;&quot;;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

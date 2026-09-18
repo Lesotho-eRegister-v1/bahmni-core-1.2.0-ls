@@ -1,0 +1,7 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+Bahmni Mapping,org.openmrs.module.bahmnimapping.services.impl,BahmniLocationServiceImpl,11,31,3,3,2,9,3,3,0,3
+Bahmni Mapping,org.openmrs.module.bahmnimapping.model,EntityMapping,56,0,0,0,24,0,12,0,12,0
+Bahmni Mapping,org.openmrs.module.bahmnimapping.model,LocationEncounterTypeMap,24,0,0,0,10,0,7,0,7,0
+Bahmni Mapping,org.openmrs.module.bahmnimapping.model,EntityMappingType,56,0,0,0,24,0,12,0,12,0
+Bahmni Mapping,org.openmrs.module.bahmnimapping.dao.impl,EntityMappingDaoImpl,66,0,2,0,15,0,5,0,4,0
+Bahmni Mapping,org.openmrs.module.bahmnimapping.dao.impl,LocationEncounterTypeMapDaoImpl,19,0,0,0,5,0,2,0,2,0

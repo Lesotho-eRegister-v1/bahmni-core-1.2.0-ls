@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniObsServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.service.impl</a> &gt; <span class="el_source">BahmniObsServiceImpl.java</span></div><h1>BahmniObsServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.service.impl;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.bahmni.module.bahmnicore.dao.ObsDao;
+import org.bahmni.module.bahmnicore.dao.VisitDao;
+import org.bahmni.module.bahmnicore.dao.impl.ObsDaoImpl;
+import org.bahmni.module.bahmnicore.dao.impl.ObsDaoImpl.OrderBy;
+import org.bahmni.module.bahmnicore.service.BahmniObsService;
+import org.bahmni.module.bahmnicore.service.BahmniProgramWorkflowService;
+import org.bahmni.module.bahmnicore.util.MiscUtils;
+import org.openmrs.Concept;
+import org.openmrs.Encounter;
+import org.openmrs.Obs;
+import org.openmrs.Order;
+import org.openmrs.Person;
+import org.openmrs.Visit;
+import org.openmrs.api.ConceptService;
+import org.openmrs.api.ObsService;
+import org.openmrs.api.VisitService;
+import org.openmrs.api.context.Context;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.bahmniemrapi.encountertransaction.mapper.OMRSObsToBahmniObsMapper;
+import org.openmrs.util.LocaleUtility;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+
+@Service
+public class BahmniObsServiceImpl implements BahmniObsService {
+
+    private ObsDao obsDao;
+    private VisitDao visitDao;
+    private OMRSObsToBahmniObsMapper omrsObsToBahmniObsMapper;
+    private VisitService visitService;
+    private ConceptService conceptService;
+    private BahmniProgramWorkflowService programWorkflowService;
+    private ObsService obsService;
+
+    @Autowired
+<span class="fc" id="L42">    public BahmniObsServiceImpl(ObsDao obsDao, OMRSObsToBahmniObsMapper omrsObsToBahmniObsMapper, VisitService visitService, ConceptService conceptService, VisitDao visitDao, BahmniProgramWorkflowService programWorkflowService, ObsService obsService) {</span>
+<span class="fc" id="L43">        this.obsDao = obsDao;</span>
+<span class="fc" id="L44">        this.omrsObsToBahmniObsMapper = omrsObsToBahmniObsMapper;</span>
+<span class="fc" id="L45">        this.visitService = visitService;</span>
+<span class="fc" id="L46">        this.conceptService = conceptService;</span>
+<span class="fc" id="L47">        this.visitDao = visitDao;</span>
+<span class="fc" id="L48">        this.programWorkflowService = programWorkflowService;</span>
+<span class="fc" id="L49">        this.obsService = obsService;</span>
+<span class="fc" id="L50">    }</span>
+
+    @Override
+    public List&lt;Obs&gt; getObsForPerson(String identifier) {
+<span class="fc" id="L54">        return obsDao.getNumericObsByPerson(identifier);</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; observationsFor(String patientUuid, Collection&lt;Concept&gt; concepts, Integer numberOfVisits,
+                                                         List&lt;String&gt; obsIgnoreList, Boolean filterOutOrderObs, Order order, Date startDate, Date endDate) {
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">        if (CollectionUtils.isNotEmpty(concepts)) {</span>
+<span class="fc" id="L61">            List&lt;String&gt; conceptNames = getConceptNames(concepts);</span>
+
+<span class="fc" id="L63">            List&lt;Obs&gt; observations = obsDao.getObsByPatientAndVisit(patientUuid, conceptNames,</span>
+<span class="fc" id="L64">                    visitDao.getVisitIdsFor(patientUuid, numberOfVisits), Integer.MAX_VALUE, ObsDaoImpl.OrderBy.DESC, obsIgnoreList, filterOutOrderObs, order, startDate, endDate);</span>
+
+<span class="fc" id="L66">            return omrsObsToBahmniObsMapper.map(filterIgnoredObs(obsIgnoreList,observations), concepts);</span>
+        }
+<span class="nc" id="L68">        return Collections.EMPTY_LIST;</span>
+    }
+
+    private List&lt;String&gt; getConceptNames(Collection&lt;Concept&gt; concepts) {
+<span class="fc" id="L72">        List&lt;String&gt; conceptNames = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        for (Concept concept : concepts) {</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">            if(concept != null) {</span>
+<span class="fc" id="L75">                conceptNames.add(getConceptName(concept, Context.getLocale()));</span>
+            }
+<span class="fc" id="L77">        }</span>
+<span class="fc" id="L78">        return conceptNames;</span>
+    }
+
+    private String getConceptName(Concept concept, Locale searchLocale) {
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        if (concept.getName(searchLocale) != null)</span>
+<span class="fc" id="L83">            return concept.getName(searchLocale).getName();</span>
+        else
+<span class="nc" id="L85">            return concept.getName(LocaleUtility.getDefaultLocale()).getName();</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; observationsFor(String patientUuid, Concept rootConcept, Concept childConcept, Integer numberOfVisits, Date startDate, Date endDate, String patientProgramUuid) {
+<span class="fc" id="L90">        Collection&lt;Encounter&gt; encounters = programWorkflowService.getEncountersByPatientProgramUuid(patientProgramUuid);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (programDoesNotHaveEncounters(patientProgramUuid, encounters)) return Collections.EMPTY_LIST;</span>
+
+<span class="fc" id="L93">        List&lt;Obs&gt; observations = obsDao.getObsFor(patientUuid, rootConcept, childConcept, visitDao.getVisitIdsFor(patientUuid, numberOfVisits), encounters, startDate, endDate);</span>
+
+<span class="fc" id="L95">        return convertToBahmniObservation(observations);</span>
+    }
+
+    private boolean programDoesNotHaveEncounters(String patientProgramUuid, Collection&lt;Encounter&gt; encounters) {
+<span class="fc bfc" id="L99" title="All 4 branches covered.">        return StringUtils.isNotEmpty(patientProgramUuid) &amp;&amp; encounters.size() == 0;</span>
+    }
+
+    private List&lt;BahmniObservation&gt; convertToBahmniObservation(List&lt;Obs&gt; observations) {
+<span class="fc" id="L103">        List&lt;BahmniObservation&gt; bahmniObservations = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        for (Obs observation : observations) {</span>
+<span class="fc" id="L105">            BahmniObservation bahmniObservation = omrsObsToBahmniObsMapper.map(observation, null);</span>
+<span class="fc" id="L106">            bahmniObservation.setObservationDateTime(observation.getObsDatetime());</span>
+<span class="fc" id="L107">            bahmniObservations.add(bahmniObservation);</span>
+<span class="fc" id="L108">        }</span>
+<span class="fc" id="L109">        return bahmniObservations;</span>
+    }
+
+
+    private List&lt;Obs&gt; filterIgnoredObs(List&lt;String&gt; obsIgnoreList, List&lt;Obs&gt; observations) {
+<span class="pc bpc" id="L114" title="1 of 4 branches missed.">        return null != obsIgnoreList &amp;&amp; obsIgnoreList.size() &gt; 0 ? filterObs(obsIgnoreList, observations) : observations;</span>
+    }
+
+    private List&lt;Obs&gt; filterObs(List&lt;String&gt; obsIgnoreList, List&lt;Obs&gt; observations) {
+<span class="nc" id="L118">        ArrayList&lt;Obs&gt; filteredObs = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        for (Obs observation : observations) {</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">            if(!isContains(obsIgnoreList, observation)) {</span>
+<span class="nc bnc" id="L121" title="All 2 branches missed.">                if(hasGroupMembers(observation)) {</span>
+<span class="nc" id="L122">                    Obs filteredGroupMembers = filterGroupMembers(observation, obsIgnoreList);</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">                    if (hasGroupMembers(filteredGroupMembers))</span>
+<span class="nc" id="L124">                        filteredObs.add(filteredGroupMembers);</span>
+<span class="nc" id="L125">                } else {</span>
+<span class="nc" id="L126">                    filteredObs.add(observation);</span>
+                }
+            }
+<span class="nc" id="L129">        }</span>
+<span class="nc" id="L130">        return filteredObs;</span>
+    }
+
+    private boolean hasGroupMembers(Obs observation) {
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        return observation.getGroupMembers().size() &gt; 0;</span>
+    }
+
+    private Obs filterGroupMembers(Obs observation, List&lt;String&gt; obsIgnoreList) {
+<span class="nc" id="L138">        HashSet&lt;Obs&gt; filteredGroup = new HashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">        for (Obs groupMember : observation.getGroupMembers()) {</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">            if (!isContains(obsIgnoreList, groupMember)) {</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">                if (hasGroupMembers(groupMember))</span>
+<span class="nc" id="L142">                    groupMember = filterGroupMembers(groupMember, obsIgnoreList);</span>
+<span class="nc" id="L143">                filteredGroup.add(groupMember);</span>
+            }
+<span class="nc" id="L145">        }</span>
+<span class="nc" id="L146">        observation.setGroupMembers(filteredGroup);</span>
+<span class="nc" id="L147">        return observation;</span>
+    }
+
+    private boolean isContains(List&lt;String&gt; obsIgnoreList, Obs obs) {
+<span class="nc" id="L151">        return obsIgnoreList.contains(obs.getConcept().getName().toString());</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getLatest(String patientUuid, Collection&lt;Concept&gt; concepts, Integer numberOfVisits, List&lt;String&gt; obsIgnoreList,
+                                                   Boolean filterOutOrderObs, Order order) {
+<span class="nc" id="L157">        List&lt;Obs&gt; latestObs = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L158" title="All 2 branches missed.">        if (concepts == null)</span>
+<span class="nc" id="L159">            return new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L160" title="All 2 branches missed.">        for (Concept concept : concepts) {</span>
+<span class="nc" id="L161">            List&lt;Obs&gt; observations = obsDao.getObsByPatientAndVisit(patientUuid, Arrays.asList(concept.getName().getName()),</span>
+<span class="nc" id="L162">                    visitDao.getVisitIdsFor(patientUuid, numberOfVisits), Integer.MAX_VALUE, ObsDaoImpl.OrderBy.DESC, obsIgnoreList, filterOutOrderObs, order, null, null);</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">            if (CollectionUtils.isNotEmpty(observations)) {</span>
+<span class="nc" id="L164">                latestObs.addAll(filterIgnoredObs(obsIgnoreList, getAllLatestObsForAConcept(observations)));</span>
+            }
+<span class="nc" id="L166">        }</span>
+
+<span class="nc" id="L168">        return omrsObsToBahmniObsMapper.map(latestObs, concepts);</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getLatestObsByVisit(Visit visit, Collection&lt;Concept&gt; concepts, List&lt;String&gt; obsIgnoreList, Boolean filterOutOrderObs) {
+<span class="nc" id="L173">        List&lt;Obs&gt; latestObs = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L174" title="All 2 branches missed.">        for (Concept concept : concepts) {</span>
+<span class="nc" id="L175">            latestObs.addAll(obsDao.getObsByPatientAndVisit(visit.getPatient().getUuid(), Arrays.asList(concept.getName().getName()),</span>
+<span class="nc" id="L176">                    Arrays.asList(visit.getVisitId()), 1, ObsDaoImpl.OrderBy.DESC, obsIgnoreList, filterOutOrderObs, null, null, null));</span>
+<span class="nc" id="L177">        }</span>
+
+<span class="nc" id="L179">        return omrsObsToBahmniObsMapper.map(filterIgnoredObs(obsIgnoreList,latestObs), concepts);</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getInitial(String patientUuid, Collection&lt;Concept&gt; conceptNames,
+                                                    Integer numberOfVisits, List&lt;String&gt; obsIgnoreList, Boolean filterOutOrderObs, Order order) {
+<span class="nc" id="L185">        List&lt;Obs&gt; latestObs = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L186" title="All 2 branches missed.">        for (Concept concept : conceptNames) {</span>
+<span class="nc" id="L187">            latestObs.addAll(obsDao.getObsByPatientAndVisit(patientUuid, Arrays.asList(concept.getName().getName()),</span>
+<span class="nc" id="L188">                    visitDao.getVisitIdsFor(patientUuid, numberOfVisits), 1, ObsDaoImpl.OrderBy.ASC, obsIgnoreList, filterOutOrderObs, order, null, null));</span>
+<span class="nc" id="L189">        }</span>
+
+<span class="nc" id="L191">        return omrsObsToBahmniObsMapper.map(filterIgnoredObs(obsIgnoreList, latestObs), conceptNames);</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getInitialObsByVisit(Visit visit, List&lt;Concept&gt; concepts, List&lt;String&gt; obsIgnoreList, Boolean filterObsWithOrders) {
+<span class="fc" id="L196">        List&lt;Obs&gt; latestObs = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        for (Concept concept : concepts) {</span>
+<span class="fc" id="L198">            latestObs.addAll(obsDao.getObsByPatientAndVisit(visit.getPatient().getUuid(), Arrays.asList(concept.getName().getName()),</span>
+<span class="fc" id="L199">                    Arrays.asList(visit.getVisitId()), 1, ObsDaoImpl.OrderBy.ASC, obsIgnoreList, filterObsWithOrders, null, null, null));</span>
+<span class="fc" id="L200">        }</span>
+
+<span class="fc" id="L202">        Collection&lt;BahmniObservation&gt; map = omrsObsToBahmniObsMapper.map(filterIgnoredObs(obsIgnoreList,latestObs), concepts);</span>
+<span class="fc" id="L203">        return map;</span>
+    }
+
+    @Override
+    public List&lt;Concept&gt; getNumericConceptsForPerson(String personUUID) {
+<span class="fc" id="L208">        return obsDao.getNumericConceptsForPerson(personUUID);</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getLatestObsForConceptSetByVisit(String patientUuid, String conceptName, Integer visitId) {
+<span class="nc" id="L213">        List&lt;Obs&gt; obs = withUniqueConcepts(filterByRootConcept(obsDao.getLatestObsForConceptSetByVisit(patientUuid, conceptName, visitId), conceptName));</span>
+<span class="nc" id="L214">        return omrsObsToBahmniObsMapper.map(obs, Arrays.asList(getConceptByName(conceptName)));</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getObservationForVisit(String visitUuid, List&lt;String&gt; conceptNames, Collection&lt;Concept&gt; obsIgnoreList, Boolean filterOutOrders, Order order) {
+<span class="nc" id="L219">        Visit visit = visitService.getVisitByUuid(visitUuid);</span>
+<span class="nc" id="L220">        List&lt;Person&gt; persons = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L221">        persons.add(visit.getPatient());</span>
+<span class="nc" id="L222">        List&lt;Obs&gt; observations = obsDao.getObsForVisits(persons, new ArrayList&lt;&gt;(visit.getEncounters()),</span>
+<span class="nc" id="L223">                MiscUtils.getConceptsForNames(conceptNames, conceptService), obsIgnoreList, filterOutOrders, order);</span>
+<span class="nc" id="L224">        observations = new ArrayList&lt;&gt;(getObsAtTopLevelAndApplyIgnoreList(observations, conceptNames, obsIgnoreList));</span>
+<span class="nc" id="L225">        return omrsObsToBahmniObsMapper.map(observations, null);</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getObservationsForEncounter(String encounterUuid, List&lt;String&gt; conceptNames) {
+<span class="fc" id="L230">        List&lt;Obs&gt; observations = obsDao.getObsForConceptsByEncounter(encounterUuid, conceptNames);</span>
+<span class="fc" id="L231">        return omrsObsToBahmniObsMapper.map(observations, getConceptsByName(conceptNames));</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getObservationsForPatientProgram(String patientProgramUuid, List&lt;String&gt; conceptNames, List&lt;String&gt; obsIgnoreList) {
+<span class="fc" id="L236">        List&lt;Obs&gt; observations = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L237" title="1 of 2 branches missed.">        if (conceptNames == null)</span>
+<span class="nc" id="L238">            return new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">        for (String conceptName : conceptNames) {</span>
+<span class="fc" id="L240">            observations.addAll(obsDao.getObsByPatientProgramUuidAndConceptNames(patientProgramUuid, Arrays.asList(conceptName), null, ObsDaoImpl.OrderBy.DESC, null, null));</span>
+<span class="fc" id="L241">        }</span>
+
+<span class="fc" id="L243">        return omrsObsToBahmniObsMapper.map(filterIgnoredObs(obsIgnoreList,observations), getConceptsByName(conceptNames));</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getLatestObservationsForPatientProgram(String patientProgramUuid, List&lt;String&gt; conceptNames, List&lt;String&gt; obsIgnoreList) {
+<span class="fc" id="L248">        List&lt;Obs&gt; observations = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L249" title="1 of 2 branches missed.">        if (conceptNames == null)</span>
+<span class="nc" id="L250">            return new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        for (String conceptName : conceptNames) {</span>
+<span class="fc" id="L252">            List&lt;Obs&gt; obsByPatientProgramUuidAndConceptName = obsDao.getObsByPatientProgramUuidAndConceptNames(patientProgramUuid, Arrays.asList(conceptName),  null, OrderBy.DESC, null, null);</span>
+<span class="fc" id="L253">            List&lt;Obs&gt; obsList = getAllLatestObsForAConcept(obsByPatientProgramUuidAndConceptName);</span>
+<span class="pc bpc" id="L254" title="1 of 2 branches missed.">            if (CollectionUtils.isNotEmpty(obsList)) {</span>
+<span class="nc" id="L255">                observations.addAll(obsList);</span>
+            }
+<span class="fc" id="L257">        }</span>
+
+<span class="fc" id="L259">        return omrsObsToBahmniObsMapper.map(filterIgnoredObs(obsIgnoreList,observations), getConceptsByName(conceptNames));</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getInitialObservationsForPatientProgram(String patientProgramUuid, List&lt;String&gt; conceptNames, List&lt;String&gt; obsIgnoreList) {
+<span class="fc" id="L264">        List&lt;Obs&gt; observations = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">        if (conceptNames == null)</span>
+<span class="nc" id="L266">            return new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L267" title="All 2 branches covered.">        for (String conceptName : conceptNames) {</span>
+<span class="fc" id="L268">            observations.addAll(obsDao.getObsByPatientProgramUuidAndConceptNames(patientProgramUuid, Arrays.asList(conceptName), 1, ObsDaoImpl.OrderBy.ASC, null, null));</span>
+<span class="fc" id="L269">        }</span>
+
+<span class="fc" id="L271">        return omrsObsToBahmniObsMapper.map(filterIgnoredObs(obsIgnoreList,observations), getConceptsByName(conceptNames));</span>
+    }
+
+    @Override
+    public BahmniObservation getBahmniObservationByUuid(String observationUuid) {
+<span class="fc" id="L276">        Obs obs = obsService.getObsByUuid(observationUuid);</span>
+<span class="fc" id="L277">        return omrsObsToBahmniObsMapper.map(obs, null);</span>
+    }
+
+    @Override
+    public BahmniObservation getRevisedBahmniObservationByUuid(String observationUuid) {
+<span class="nc" id="L282">        Obs obs = obsService.getObsByUuid(observationUuid);</span>
+<span class="nc bnc" id="L283" title="All 2 branches missed.">        if (obs.getVoided()) {</span>
+<span class="nc" id="L284">            obs = getRevisionObs(obs);</span>
+        }
+<span class="nc" id="L286">        return omrsObsToBahmniObsMapper.map(obs, null);</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getObsForFormBuilderForms(String patientUuid, List&lt;String&gt; formNames,
+                                                                   Integer numberOfVisits, Date startDate, Date endDate, String patientProgramUuid) {
+<span class="fc" id="L292">        Collection&lt;Encounter&gt; encounters = programWorkflowService.getEncountersByPatientProgramUuid(patientProgramUuid);</span>
+<span class="pc bpc" id="L293" title="1 of 2 branches missed.">        if (programDoesNotHaveEncounters(patientProgramUuid, encounters)) {</span>
+<span class="nc" id="L294">            return Collections.EMPTY_LIST;</span>
+        }
+<span class="fc" id="L296">        List&lt;Obs&gt; obsList = obsDao.getObsForFormBuilderForms(patientUuid, formNames,</span>
+<span class="fc" id="L297">                visitDao.getVisitIdsFor(patientUuid, numberOfVisits), encounters, startDate, endDate);</span>
+<span class="fc" id="L298">        return convertToBahmniObservation(obsList);</span>
+    }
+
+    private Obs getRevisionObs(Obs initialObs) {
+<span class="nc" id="L302">        Obs revisedObs = obsService.getRevisionObs(initialObs);</span>
+<span class="nc bnc" id="L303" title="All 4 branches missed.">        if (revisedObs != null &amp;&amp; revisedObs.getVoided()) {</span>
+<span class="nc" id="L304">            revisedObs = getRevisionObs(revisedObs);</span>
+        }
+<span class="nc" id="L306">        return revisedObs;</span>
+    }
+
+    @Override
+    public Collection&lt;BahmniObservation&gt; getObservationsForOrder(String orderUuid) {
+<span class="fc" id="L311">        List&lt;Obs&gt; observations = obsDao.getObsForOrder(orderUuid);</span>
+<span class="fc" id="L312">        return omrsObsToBahmniObsMapper.map(observations, null);</span>
+    }
+
+    private Concept getConceptByName(String conceptName) {
+<span class="fc" id="L316">        return conceptService.getConceptByName(conceptName);</span>
+    }
+
+    private Collection&lt;Concept&gt; getConceptsByName(List&lt;String&gt; conceptNames) {
+<span class="fc" id="L320">        List&lt;Concept&gt; concepts = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">        for (String conceptName : conceptNames) {</span>
+<span class="fc" id="L322">            concepts.add(getConceptByName(conceptName));</span>
+<span class="fc" id="L323">        }</span>
+<span class="fc" id="L324">        return concepts;</span>
+    }
+
+    private List&lt;Obs&gt; getObsAtTopLevelAndApplyIgnoreList(List&lt;Obs&gt; observations, List&lt;String&gt; topLevelConceptNames, Collection&lt;Concept&gt; obsIgnoreList) {
+<span class="nc" id="L328">        List&lt;Obs&gt; topLevelObservations = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L329" title="All 2 branches missed.">        if (topLevelConceptNames == null) topLevelConceptNames = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L331">        Set&lt;String&gt; topLevelConceptNamesWithoutCase = new TreeSet&lt;&gt;(String.CASE_INSENSITIVE_ORDER);</span>
+<span class="nc" id="L332">        topLevelConceptNamesWithoutCase.addAll(topLevelConceptNames);</span>
+<span class="nc bnc" id="L333" title="All 2 branches missed.">        for (Obs o : observations) {</span>
+<span class="nc bnc" id="L334" title="All 4 branches missed.">            if (o.getObsGroup() == null || topLevelConceptNamesWithoutCase.contains(o.getConcept().getName().getName().toLowerCase())) {</span>
+<span class="nc bnc" id="L335" title="All 4 branches missed.">                if (!(removeIgnoredObsOrIgnoreParentItself(o, obsIgnoreList) || topLevelObservations.contains(o))) {</span>
+<span class="nc" id="L336">                    topLevelObservations.add(o);</span>
+                }
+            }
+<span class="nc" id="L339">        }</span>
+
+<span class="nc" id="L341">        return topLevelObservations;</span>
+    }
+
+    //Removes groupmembers who are ignored, and ignore a parent if all children are in ignore list
+    private boolean removeIgnoredObsOrIgnoreParentItself(Obs o, Collection&lt;Concept&gt; obsIgnoreList) {
+<span class="nc bnc" id="L346" title="All 4 branches missed.">        if (CollectionUtils.isNotEmpty(o.getGroupMembers()) &amp;&amp; CollectionUtils.isNotEmpty(obsIgnoreList)) {</span>
+<span class="nc" id="L347">            int size = o.getGroupMembers().size();</span>
+<span class="nc" id="L348">            int matchCount = 0;</span>
+<span class="nc" id="L349">            Iterator&lt;Obs&gt; itr = o.getGroupMembers().iterator();</span>
+<span class="nc bnc" id="L350" title="All 2 branches missed.">            while (itr.hasNext()) {</span>
+<span class="nc" id="L351">                Obs temp = itr.next();</span>
+<span class="nc bnc" id="L352" title="All 2 branches missed.">                for (Concept concept : obsIgnoreList) {</span>
+<span class="nc bnc" id="L353" title="All 2 branches missed.">                    if (temp.getConcept().getConceptId() == concept.getConceptId()) {</span>
+<span class="nc" id="L354">                        itr.remove();</span>
+<span class="nc" id="L355">                        matchCount++;</span>
+                    }
+<span class="nc" id="L357">                }</span>
+<span class="nc" id="L358">            }</span>
+<span class="nc bnc" id="L359" title="All 2 branches missed.">            if (matchCount == size) {</span>
+<span class="nc" id="L360">                return true;</span>
+            }
+        }
+<span class="nc" id="L363">        return false;</span>
+    }
+
+    private List&lt;Obs&gt; filterByRootConcept(List&lt;Obs&gt; obs, String parentConceptName) {
+<span class="nc" id="L367">        List&lt;Obs&gt; filteredList = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L368" title="All 2 branches missed.">        for (Obs ob : obs) {</span>
+<span class="nc bnc" id="L369" title="All 2 branches missed.">            if (partOfParent(ob, parentConceptName)) {</span>
+<span class="nc" id="L370">                filteredList.add(ob);</span>
+            }
+<span class="nc" id="L372">        }</span>
+<span class="nc" id="L373">        return filteredList;</span>
+    }
+
+    private boolean partOfParent(Obs ob, String parentConceptName) {
+<span class="nc bnc" id="L377" title="All 2 branches missed.">        if (ob == null) return false;</span>
+<span class="nc bnc" id="L378" title="All 2 branches missed.">        if (ob.getConcept().getName().getName().equals(parentConceptName)) return true;</span>
+<span class="nc" id="L379">        return partOfParent(ob.getObsGroup(), parentConceptName);</span>
+    }
+
+
+    private List&lt;Obs&gt; withUniqueConcepts(List&lt;Obs&gt; observations) {
+<span class="nc" id="L384">        Map&lt;Integer, Integer&gt; conceptToEncounterMap = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L385">        List&lt;Obs&gt; filteredObservations = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L386" title="All 2 branches missed.">        for (Obs obs : observations) {</span>
+<span class="nc" id="L387">            Integer encounterId = conceptToEncounterMap.get(obs.getConcept().getId());</span>
+<span class="nc bnc" id="L388" title="All 2 branches missed.">            if (encounterId == null) {</span>
+<span class="nc" id="L389">                conceptToEncounterMap.put(obs.getConcept().getId(), obs.getEncounter().getId());</span>
+<span class="nc" id="L390">                filteredObservations.add(obs);</span>
+<span class="nc bnc" id="L391" title="All 2 branches missed.">            } else if (obs.getEncounter().getId().intValue() == encounterId.intValue()) {</span>
+<span class="nc" id="L392">                filteredObservations.add(obs);</span>
+            }
+<span class="nc" id="L394">        }</span>
+<span class="nc" id="L395">        return filteredObservations;</span>
+    }
+
+    private List&lt;Obs&gt; getAllLatestObsForAConcept(List&lt;Obs&gt; observations) {
+<span class="fc" id="L399">        Map&lt;Date, List&lt;Obs&gt;&gt; obsToEncounterDateTimeMap = new TreeMap&lt;&gt;(Collections.&lt;Date&gt;reverseOrder());</span>
+<span class="pc bpc" id="L400" title="1 of 2 branches missed.">        for (Obs obs : observations) {</span>
+<span class="nc bnc" id="L401" title="All 2 branches missed.">            if (obsToEncounterDateTimeMap.get(obs.getEncounter().getEncounterDatetime()) != null) {</span>
+<span class="nc" id="L402">                obsToEncounterDateTimeMap.get(obs.getEncounter().getEncounterDatetime()).add(obs);</span>
+            } else {
+<span class="nc" id="L404">                List&lt;Obs&gt; obsList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L405">                obsList.add(obs);</span>
+<span class="nc" id="L406">                obsToEncounterDateTimeMap.put(obs.getEncounter().getEncounterDatetime(), obsList);</span>
+            }
+<span class="nc" id="L408">        }</span>
+<span class="pc bpc" id="L409" title="1 of 2 branches missed.">        if (CollectionUtils.isNotEmpty(obsToEncounterDateTimeMap.entrySet())) {</span>
+<span class="nc" id="L410">            return obsToEncounterDateTimeMap.entrySet().iterator().next().getValue();</span>
+        } else {
+<span class="fc" id="L412">            return null;</span>
+        }
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

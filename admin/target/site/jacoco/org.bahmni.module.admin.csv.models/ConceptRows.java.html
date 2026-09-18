@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ConceptRows.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.csv.models</a> &gt; <span class="el_source">ConceptRows.java</span></div><h1>ConceptRows.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.csv.models;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="fc" id="L6">public class ConceptRows {</span>
+    private List&lt;ConceptRow&gt; conceptRows;
+    private List&lt;ConceptSetRow&gt; conceptSetRows;
+
+    public List&lt;ConceptRow&gt; getConceptRows() {
+<span class="pc bpc" id="L11" title="1 of 2 branches missed.">        return conceptRows == null ? new ArrayList&lt;ConceptRow&gt;() : conceptRows;</span>
+    }
+
+    public void setConceptRows(List&lt;ConceptRow&gt; conceptRows) {
+<span class="fc" id="L15">        this.conceptRows = conceptRows;</span>
+<span class="fc" id="L16">    }</span>
+
+    public List&lt;ConceptSetRow&gt; getConceptSetRows() {
+<span class="pc bpc" id="L19" title="1 of 2 branches missed.">        return conceptSetRows == null ? new ArrayList&lt;ConceptSetRow&gt;() : conceptSetRows;</span>
+    }
+
+    public void setConceptSetRows(List&lt;ConceptSetRow&gt; conceptSetRows) {
+<span class="fc" id="L23">        this.conceptSetRows = conceptSetRows;</span>
+<span class="fc" id="L24">    }</span>
+
+    public ConceptRows makeCSVReady() {
+<span class="nc" id="L27">        int maxSynonyms = getMaxSynonyms();</span>
+<span class="nc" id="L28">        int maxAnswers = getMaxAnswers();</span>
+<span class="nc" id="L29">        int maxReferenceTerms = getMaxReferenceTerms();</span>
+<span class="nc" id="L30">        int maxConceptSetReferenceTerms = getMaxConceptSetReferenceTerms();</span>
+<span class="nc" id="L31">        int maxSetMembers = getMaxSetMembers();</span>
+<span class="nc" id="L32">        conceptRows.add(0, new ConceptRow());</span>
+<span class="nc" id="L33">        conceptSetRows.add(0, new ConceptSetRow());</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">        for (ConceptRow conceptRow : getConceptRows()) {</span>
+<span class="nc" id="L35">            conceptRow.adjust(maxSynonyms, maxAnswers, maxReferenceTerms);</span>
+<span class="nc" id="L36">        }</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        for (ConceptSetRow conceptSetRow : getConceptSetRows()) {</span>
+<span class="nc" id="L38">            conceptSetRow.adjust(maxSetMembers, maxConceptSetReferenceTerms);</span>
+<span class="nc" id="L39">        }</span>
+<span class="nc" id="L40">        conceptRows.set(0, conceptRows.get(0).getHeaders());</span>
+<span class="nc" id="L41">        conceptSetRows.set(0, conceptSetRows.get(0).getHeaders());</span>
+<span class="nc" id="L42">        return this;</span>
+    }
+
+    private int getMaxSetMembers() {
+<span class="nc" id="L46">        int maxSetMembers = 0;</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        for (ConceptSetRow conceptSetRow : getConceptSetRows()) {</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">            if (conceptSetRow.getChildren().size() &gt; maxSetMembers) {</span>
+<span class="nc" id="L49">                maxSetMembers = conceptSetRow.getChildren().size();</span>
+            }
+<span class="nc" id="L51">        }</span>
+<span class="nc" id="L52">        return maxSetMembers;</span>
+    }
+
+    private int getMaxSynonyms() {
+<span class="nc" id="L56">        int maxSynonyms = 0;</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        for (ConceptRow conceptRow : getConceptRows()) {</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">            if (conceptRow.getSynonyms().size() &gt; maxSynonyms) {</span>
+<span class="nc" id="L59">                maxSynonyms = conceptRow.getSynonyms().size();</span>
+            }
+<span class="nc" id="L61">        }</span>
+<span class="nc" id="L62">        return maxSynonyms;</span>
+    }
+
+    private int getMaxAnswers() {
+<span class="nc" id="L66">        int maxAnswers = 0;</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        for (ConceptRow conceptRow : getConceptRows()) {</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">            if (conceptRow.getAnswers().size() &gt; maxAnswers) {</span>
+<span class="nc" id="L69">                maxAnswers = conceptRow.getAnswers().size();</span>
+            }
+<span class="nc" id="L71">        }</span>
+<span class="nc" id="L72">        return maxAnswers;</span>
+    }
+
+    private int getMaxReferenceTerms() {
+<span class="nc" id="L76">        int maxReferenceTerms = 0;</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        for (ConceptRow conceptRow : getConceptRows()) {</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">            if (conceptRow.getReferenceTerms().size() &gt; maxReferenceTerms) {</span>
+<span class="nc" id="L79">                maxReferenceTerms = conceptRow.getReferenceTerms().size();</span>
+            }
+<span class="nc" id="L81">        }</span>
+<span class="nc" id="L82">        return maxReferenceTerms;</span>
+    }
+
+    private int getMaxConceptSetReferenceTerms() {
+<span class="nc" id="L86">        int maxReferenceTerms = 0;</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        for (ConceptSetRow conceptSetRow : getConceptSetRows()) {</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">            if (conceptSetRow.referenceTerms.size() &gt; maxReferenceTerms) {</span>
+<span class="nc" id="L89">                maxReferenceTerms = conceptSetRow.referenceTerms.size();</span>
+            }
+<span class="nc" id="L91">        }</span>
+<span class="nc" id="L92">        return maxReferenceTerms;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

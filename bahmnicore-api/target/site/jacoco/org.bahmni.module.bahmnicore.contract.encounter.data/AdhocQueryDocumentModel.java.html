@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>AdhocQueryDocumentModel.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.contract.encounter.data</a> &gt; <span class="el_source">AdhocQueryDocumentModel.java</span></div><h1>AdhocQueryDocumentModel.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.contract.encounter.data;
+
+import java.util.Date;
+
+/**
+ * Created by Teboho on 2019-03-17.
+ */
+public class AdhocQueryDocumentModel
+{
+	// Patient ID for the patient this document belongs to
+	private String patientID;
+
+	// Provider ID for the clinician who provided care during this patient for this document encounter
+	private String providerID;
+
+	// Document ID to use for Retrieve Document Set transaction
+	private String documentID;
+
+	// Document Name to use for display purposes
+	private String documentName;
+
+	//Document Type to use for display purposes (Not necessary)
+	private String documentType;
+
+	//Encounter Date to display the date the clinical encounter occured
+	private String encounterDate;
+
+	//Location to display the location the encounter occured
+	private String location;
+
+<span class="nc" id="L31">	public AdhocQueryDocumentModel (){</span>
+
+<span class="nc" id="L33">	}</span>
+
+<span class="nc" id="L35">	public AdhocQueryDocumentModel (String patientID, String providerID, String documentID, String documentName, String documentType, String encounterDate, String location){</span>
+<span class="nc" id="L36">		this.patientID = patientID;</span>
+<span class="nc" id="L37">		this.providerID = providerID;</span>
+<span class="nc" id="L38">		this.documentID = documentID;</span>
+<span class="nc" id="L39">		this.documentName = documentName;</span>
+<span class="nc" id="L40">		this.documentType = documentType;</span>
+<span class="nc" id="L41">		this.encounterDate = encounterDate;</span>
+<span class="nc" id="L42">		this.location = location;</span>
+<span class="nc" id="L43">	}</span>
+
+	public String getPatientID() {
+<span class="nc" id="L46">		return this.patientID;</span>
+	}
+
+	public void setPatientID(String patientID) {
+<span class="nc" id="L50">		this.patientID = patientID;</span>
+<span class="nc" id="L51">	}</span>
+
+	public String getProviderID() {
+<span class="nc" id="L54">		return this.providerID;</span>
+	}
+
+	public void setProviderID(String providerID) {
+<span class="nc" id="L58">		this.providerID = providerID;</span>
+<span class="nc" id="L59">	}</span>
+
+	public String getDocumentID() {
+<span class="nc" id="L62">		return this.documentID;</span>
+	}
+
+	public void setDocumentID(String documentID) {
+<span class="nc" id="L66">		this.documentID = documentID;</span>
+<span class="nc" id="L67">	}</span>
+
+	public String getDocumentName() {
+<span class="nc" id="L70">		return this.documentName;</span>
+	}
+
+	public void setDocumentName(String documentName) {
+<span class="nc" id="L74">		this.documentName = documentName;</span>
+<span class="nc" id="L75">	}</span>
+
+	public String getDocumentType() {
+<span class="nc" id="L78">		return documentType;</span>
+	}
+
+	public void setDocumentType(String documentType) {
+<span class="nc" id="L82">		this.documentType = documentType;</span>
+<span class="nc" id="L83">	}</span>
+
+	public String getEncounterDate() {
+<span class="nc" id="L86">		return this.encounterDate;</span>
+	}
+
+	public void setEncounterDate(String encounterDate) {
+<span class="nc" id="L90">		this.encounterDate = encounterDate;</span>
+<span class="nc" id="L91">	}</span>
+
+	public String getLocation() {
+<span class="nc" id="L94">		return this.location;</span>
+	}
+
+	public void setLocation(String location) {
+<span class="nc" id="L98">		this.location = location;</span>
+<span class="nc" id="L99">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

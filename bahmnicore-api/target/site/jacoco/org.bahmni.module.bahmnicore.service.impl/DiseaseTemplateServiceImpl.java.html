@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>DiseaseTemplateServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.service.impl</a> &gt; <span class="el_source">DiseaseTemplateServiceImpl.java</span></div><h1>DiseaseTemplateServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.service.impl;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.bahmni.module.bahmnicore.BahmniCoreException;
+import org.bahmni.module.bahmnicore.contract.diseasetemplate.DiseaseTemplate;
+import org.bahmni.module.bahmnicore.contract.diseasetemplate.DiseaseTemplateConfig;
+import org.bahmni.module.bahmnicore.contract.diseasetemplate.DiseaseTemplatesConfig;
+import org.bahmni.module.bahmnicore.contract.diseasetemplate.ObservationTemplate;
+import org.bahmni.module.bahmnicore.mapper.ObservationTemplateMapper;
+import org.bahmni.module.bahmnicore.service.BahmniConceptService;
+import org.bahmni.module.bahmnicore.service.BahmniObsService;
+import org.bahmni.module.bahmnicore.service.BahmniVisitService;
+import org.bahmni.module.bahmnicore.service.DiseaseTemplateService;
+import org.openmrs.Concept;
+import org.openmrs.Patient;
+import org.openmrs.Visit;
+import org.openmrs.api.ConceptService;
+import org.openmrs.api.PatientService;
+import org.openmrs.api.VisitService;
+import org.openmrs.api.context.Context;
+import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniObservation;
+import org.openmrs.module.emrapi.encounter.ConceptMapper;
+import org.openmrs.module.emrapi.encounter.domain.EncounterTransaction;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Date;
+import java.util.Iterator;
+import java.util.List;
+
+@Service
+public class DiseaseTemplateServiceImpl implements DiseaseTemplateService {
+
+    private BahmniObsService bahmniObsService;
+    private BahmniVisitService bahmniVisitService;
+    private ConceptService conceptService;
+    private VisitService visitService;
+    private PatientService patientService;
+    private ConceptMapper conceptMapper;
+    private ObservationTemplateMapper observationTemplateMapper;
+    private BahmniConceptService bahmniConceptService;
+<span class="nc" id="L48">    private final String CASE_INTAKE_CONCEPT_CLASS = &quot;Case Intake&quot;;</span>
+<span class="nc" id="L49">    private static final Logger log = LogManager.getLogger(DiseaseTemplateServiceImpl.class);</span>
+
+    @Autowired
+    public DiseaseTemplateServiceImpl(BahmniObsService bahmniObsService, BahmniVisitService bahmniVisitService,
+                                      ConceptService conceptService,
+                                      PatientService patientService, VisitService visitService,
+<span class="nc" id="L55">                                      BahmniConceptService bahmniConceptService) {</span>
+<span class="nc" id="L56">        this.bahmniObsService = bahmniObsService;</span>
+<span class="nc" id="L57">        this.bahmniVisitService = bahmniVisitService;</span>
+<span class="nc" id="L58">        this.conceptService = conceptService;</span>
+<span class="nc" id="L59">        this.bahmniConceptService = bahmniConceptService;</span>
+<span class="nc" id="L60">        this.conceptMapper = new ConceptMapper();</span>
+<span class="nc" id="L61">        this.observationTemplateMapper = new ObservationTemplateMapper(conceptMapper);</span>
+<span class="nc" id="L62">        this.patientService = patientService;</span>
+<span class="nc" id="L63">        this.visitService = visitService;</span>
+<span class="nc" id="L64">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public List&lt;DiseaseTemplate&gt; allDiseaseTemplatesFor(DiseaseTemplatesConfig diseaseTemplatesConfig) {
+<span class="nc" id="L69">        List&lt;DiseaseTemplate&gt; diseaseTemplates = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        for (DiseaseTemplateConfig diseaseTemplateConfig : diseaseTemplatesConfig.getDiseaseTemplateConfigList()) {</span>
+<span class="nc" id="L72">            String templateName = diseaseTemplateConfig.getTemplateName();</span>
+<span class="nc" id="L73">            Concept diseaseTemplateConcept = conceptService.getConceptByName(templateName);</span>
+<span class="nc" id="L74">            DiseaseTemplate diseaseTemplate = new DiseaseTemplate(mapToETConcept(diseaseTemplateConcept, templateName));</span>
+<span class="nc" id="L75">            diseaseTemplate.addObservationTemplates(createObservationTemplates(diseaseTemplatesConfig.getPatientUuid(),</span>
+<span class="nc" id="L76">                    diseaseTemplateConcept, diseaseTemplatesConfig.getStartDate(), diseaseTemplatesConfig.getEndDate()));</span>
+<span class="nc" id="L77">            List&lt;String&gt; showOnlyConceptsForTheDisease = getShowOnlyConceptsForTheDisease(diseaseTemplate, diseaseTemplatesConfig);</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">            if (CollectionUtils.isNotEmpty(showOnlyConceptsForTheDisease)) {</span>
+<span class="nc" id="L79">                filterObs(diseaseTemplate, showOnlyConceptsForTheDisease);</span>
+            }
+<span class="nc" id="L81">            diseaseTemplates.add(diseaseTemplate);</span>
+<span class="nc" id="L82">        }</span>
+<span class="nc" id="L83">        return diseaseTemplates;</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DiseaseTemplate diseaseTemplateFor(DiseaseTemplatesConfig diseaseTemplatesConfig) {
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        if(CollectionUtils.isEmpty(diseaseTemplatesConfig.getDiseaseTemplateConfigList())){</span>
+<span class="nc" id="L90">            throw new BahmniCoreException(&quot;Disease template not found&quot;);</span>
+        }
+<span class="nc" id="L92">        String templateName = diseaseTemplatesConfig.getDiseaseTemplateConfigList().get(0).getTemplateName();</span>
+<span class="nc" id="L93">        Concept diseaseTemplateConcept = conceptService.getConceptByName(templateName);</span>
+<span class="nc" id="L94">        DiseaseTemplate diseaseTemplate = new DiseaseTemplate(mapToETConcept(diseaseTemplateConcept, templateName));</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        if (diseaseTemplateConcept == null) {</span>
+<span class="nc" id="L96">            log.warn(&quot;Disease template concept &quot; + templateName + &quot; not found. Please check your configuration&quot;);</span>
+<span class="nc" id="L97">            return diseaseTemplate;</span>
+        }
+<span class="nc" id="L99">        List&lt;Concept&gt; observationTemplateConcepts = diseaseTemplateConcept.getSetMembers();</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        for (Concept concept : observationTemplateConcepts) {</span>
+<span class="nc" id="L101">            Collection&lt;BahmniObservation&gt; observations = bahmniObsService.observationsFor(diseaseTemplatesConfig.getPatientUuid(),</span>
+<span class="nc" id="L102">                                    Arrays.asList(concept), null, null, false, null, diseaseTemplatesConfig.getStartDate(), diseaseTemplatesConfig.getEndDate());</span>
+<span class="nc" id="L103">            List&lt;ObservationTemplate&gt; observationTemplates = observationTemplateMapper.map(observations, concept);</span>
+<span class="nc" id="L104">            diseaseTemplate.addObservationTemplates(observationTemplates);</span>
+<span class="nc" id="L105">        }</span>
+
+<span class="nc" id="L107">        return diseaseTemplate;</span>
+    }
+
+    private EncounterTransaction.Concept mapToETConcept(Concept concept, String conceptName) {
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        if (concept == null) {</span>
+<span class="nc" id="L112">            return new EncounterTransaction.Concept(null, conceptName, false, null, null, null, null,null);</span>
+        }
+<span class="nc" id="L114">        return conceptMapper.map(concept);</span>
+    }
+
+    private List&lt;String&gt; getShowOnlyConceptsForTheDisease(DiseaseTemplate diseaseTemplate, DiseaseTemplatesConfig diseaseTemplatesConfig) {
+<span class="nc bnc" id="L118" title="All 2 branches missed.">        if (diseaseTemplate.getConcept().getName() == null) return new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        for (DiseaseTemplateConfig diseaseTemplateConfig : diseaseTemplatesConfig.getDiseaseTemplateConfigList()) {</span>
+<span class="nc bnc" id="L121" title="All 2 branches missed.">            if (diseaseTemplateConfig.getTemplateName().equals(diseaseTemplate.getConcept().getName())) {</span>
+<span class="nc" id="L122">                return diseaseTemplateConfig.getShowOnly();</span>
+            }
+<span class="nc" id="L124">        }</span>
+<span class="nc" id="L125">        return new ArrayList&lt;&gt;();</span>
+    }
+
+    private void filterObs(DiseaseTemplate diseaseTemplate, List&lt;String&gt; showOnly) {
+<span class="nc" id="L129">        List&lt;ObservationTemplate&gt; removableObservationTemplate = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L130" title="All 2 branches missed.">        for (ObservationTemplate observationTemplate : diseaseTemplate.getObservationTemplates()) {</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">            if (!isExists(observationTemplate.getConcept(), showOnly)) {</span>
+<span class="nc" id="L132">                filterObs(observationTemplate, showOnly);</span>
+<span class="nc bnc" id="L133" title="All 2 branches missed.">                if (observationTemplate.getBahmniObservations().size() == 0) {</span>
+<span class="nc" id="L134">                    removableObservationTemplate.add(observationTemplate);</span>
+                }
+            }
+<span class="nc" id="L137">        }</span>
+<span class="nc" id="L138">        diseaseTemplate.getObservationTemplates().removeAll(removableObservationTemplate);</span>
+<span class="nc" id="L139">    }</span>
+
+    private void filterObs(ObservationTemplate observationTemplate, List&lt;String&gt; conceptNames) {
+<span class="nc" id="L142">        Collection&lt;BahmniObservation&gt; removableObservation = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">        for (BahmniObservation bahmniObservation : observationTemplate.getBahmniObservations()) {</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">            if (!isExists(bahmniObservation.getConcept(), conceptNames)) {</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                if (bahmniObservation.getGroupMembers().size() &gt; 0) {</span>
+<span class="nc" id="L146">                    filterObsGroupMembers(bahmniObservation, conceptNames);</span>
+                }
+<span class="nc bnc" id="L148" title="All 2 branches missed.">                if (bahmniObservation.getGroupMembers().size() == 0) {</span>
+<span class="nc" id="L149">                    removableObservation.add(bahmniObservation);</span>
+                }
+            }
+<span class="nc" id="L152">        }</span>
+<span class="nc" id="L153">        observationTemplate.removeBahmniObservations(removableObservation);</span>
+<span class="nc" id="L154">    }</span>
+
+    private void filterObsGroupMembers(BahmniObservation parent, List&lt;String&gt; conceptNames) {
+<span class="nc" id="L157">        Collection&lt;BahmniObservation&gt; removableObservation = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L158" title="All 2 branches missed.">        for (BahmniObservation bahmniObservation : parent.getGroupMembers()) {</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">            if (!isExists(bahmniObservation.getConcept(), conceptNames)) {</span>
+<span class="nc bnc" id="L160" title="All 2 branches missed.">                if (bahmniObservation.getGroupMembers().size() &gt; 0) {</span>
+<span class="nc" id="L161">                    filterObsGroupMembers(bahmniObservation, conceptNames);</span>
+                }
+<span class="nc bnc" id="L163" title="All 2 branches missed.">                if (bahmniObservation.getGroupMembers().size() == 0) {</span>
+<span class="nc" id="L164">                    removableObservation.add(bahmniObservation);</span>
+                }
+            }
+<span class="nc" id="L167">        }</span>
+
+<span class="nc" id="L169">        parent.removeGroupMembers(removableObservation);</span>
+<span class="nc" id="L170">    }</span>
+
+    private boolean isExists(EncounterTransaction.Concept concept, List&lt;String&gt; conceptNames) {
+<span class="nc" id="L173">        return conceptNames.contains(concept.getName());</span>
+    }
+
+    private List&lt;ObservationTemplate&gt; createObservationTemplates(String patientUuid, Concept diseaseTemplateConcept, Date startDate, Date endDate) {
+<span class="nc" id="L177">        List&lt;ObservationTemplate&gt; observationTemplates = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L178">        Patient patient = patientService.getPatientByUuid(patientUuid);</span>
+<span class="nc" id="L179">        List&lt;Visit&gt; visits = visitService.getVisitsByPatient(patient);</span>
+<span class="nc bnc" id="L180" title="All 4 branches missed.">        if (null != diseaseTemplateConcept &amp;&amp; CollectionUtils.isNotEmpty(diseaseTemplateConcept.getSetMembers())) {</span>
+<span class="nc bnc" id="L181" title="All 2 branches missed.">            for (Concept concept : diseaseTemplateConcept.getSetMembers()) {</span>
+<span class="nc bnc" id="L182" title="All 4 branches missed.">                if (concept.getConceptClass().getName().equals(CASE_INTAKE_CONCEPT_CLASS) &amp;&amp; CollectionUtils.isNotEmpty(visits)) {</span>
+<span class="nc" id="L183">                    Collection&lt;BahmniObservation&gt; observations = bahmniObsService.observationsFor(patientUuid, Arrays.asList(concept), null, null, false, null, startDate, endDate);</span>
+<span class="nc" id="L184">                    observationTemplates.addAll(observationTemplateMapper.map(observations, concept));</span>
+<span class="nc" id="L185">                } else {</span>
+<span class="nc" id="L186">                    Visit latestVisit = bahmniVisitService.getLatestVisit(patientUuid, concept.getName().getName());</span>
+<span class="nc bnc" id="L187" title="All 2 branches missed.">                    if (latestVisit != null) {</span>
+<span class="nc" id="L188">                        getObservationTemplate(observationTemplates, patientUuid, concept, latestVisit, startDate, endDate);</span>
+                    }
+                }
+<span class="nc" id="L191">            }</span>
+        }
+<span class="nc" id="L193">        return observationTemplates;</span>
+    }
+
+    private void getObservationTemplate(List&lt;ObservationTemplate&gt; observationTemplates, String patientUuid, Concept concept, Visit latestVisit, Date startDate, Date endDate) {
+<span class="nc" id="L197">        Collection&lt;BahmniObservation&gt; observations =</span>
+<span class="nc" id="L198">                bahmniObsService.getLatestObsForConceptSetByVisit(patientUuid, concept.getName(Context.getLocale()).getName(), latestVisit.getVisitId());</span>
+<span class="nc bnc" id="L199" title="All 2 branches missed.">        for (Iterator&lt;BahmniObservation&gt; iterator = observations.iterator(); iterator.hasNext();) {</span>
+<span class="nc" id="L200">            BahmniObservation observation = iterator.next();</span>
+<span class="nc bnc" id="L201" title="All 8 branches missed.">            if((startDate != null &amp;&amp; observation.getObservationDateTime().before(startDate)) || (endDate != null &amp;&amp; observation.getObservationDateTime().after(endDate))) {</span>
+<span class="nc" id="L202">                    iterator.remove();</span>
+            }
+<span class="nc" id="L204">        }</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">        if (CollectionUtils.isNotEmpty(observations)) {</span>
+<span class="nc" id="L206">            observationTemplates.add(createObservationTemplate(concept, latestVisit, observations));</span>
+        }
+<span class="nc" id="L208">    }</span>
+
+    private ObservationTemplate createObservationTemplate(Concept concept, Visit visit, Collection&lt;BahmniObservation&gt; observations) {
+<span class="nc" id="L211">        ObservationTemplate observationTemplate = new ObservationTemplate();</span>
+<span class="nc" id="L212">        observationTemplate.setVisitStartDate(visit.getStartDatetime());</span>
+<span class="nc" id="L213">        observationTemplate.setConcept(conceptMapper.map(concept));</span>
+<span class="nc" id="L214">        observationTemplate.setBahmniObservations(observations);</span>
+<span class="nc" id="L215">        return observationTemplate;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

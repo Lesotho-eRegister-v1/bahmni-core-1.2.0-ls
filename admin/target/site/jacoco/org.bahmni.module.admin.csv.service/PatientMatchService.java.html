@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>PatientMatchService.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Admin</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.admin.csv.service</a> &gt; <span class="el_source">PatientMatchService.java</span></div><h1>PatientMatchService.java</h1><pre class="source lang-java linenums">package org.bahmni.module.admin.csv.service;
+
+import groovy.lang.GroovyClassLoader;
+import org.apache.commons.lang.StringUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.bahmni.csv.KeyValue;
+import org.bahmni.module.admin.csv.patientmatchingalgorithm.BahmniPatientMatchingAlgorithm;
+import org.bahmni.module.admin.csv.patientmatchingalgorithm.PatientMatchingAlgorithm;
+import org.bahmni.module.admin.csv.patientmatchingalgorithm.exception.CannotMatchPatientException;
+import org.bahmni.module.bahmnicommons.api.service.BahmniPatientService;
+import org.openmrs.Patient;
+import org.openmrs.util.OpenmrsUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Component
+<span class="nc" id="L24">public class PatientMatchService {</span>
+    @Autowired
+    private BahmniPatientService patientService;
+
+    private static final String PATIENT_MATCHING_ALGORITHM_DIRECTORY = &quot;/patientMatchingAlgorithm/&quot;;
+<span class="nc" id="L29">    private static final Logger log = LogManager.getLogger(PatientMatchService.class);</span>
+
+    // Mujir - an implementation could use multiple patient matching algorithms
+<span class="nc" id="L32">    protected Map&lt;String, PatientMatchingAlgorithm&gt; patientMatchingAlgorithms = new HashMap&lt;&gt;();</span>
+
+    public Patient getPatient(String matchingAlgorithmClassName, List&lt;KeyValue&gt; patientAttributes, String patientIdentifier, boolean shouldMatchExactPatientId) throws IOException, IllegalAccessException, InstantiationException, CannotMatchPatientException {
+<span class="nc" id="L35">        List&lt;Patient&gt; matchingPatients = patientService.get(patientIdentifier, shouldMatchExactPatientId);</span>
+<span class="nc" id="L36">        return matchPatients(matchingPatients, patientAttributes, matchingAlgorithmClassName);</span>
+    }
+
+    private Patient matchPatients(List&lt;Patient&gt; matchingPatients, List&lt;KeyValue&gt; patientAttributes, String matchingAlgorithmClassName) throws IOException, IllegalAccessException, InstantiationException, CannotMatchPatientException {
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        if (StringUtils.isEmpty(matchingAlgorithmClassName)) {</span>
+<span class="nc" id="L41">            return new BahmniPatientMatchingAlgorithm().run(matchingPatients, patientAttributes);</span>
+        }
+<span class="nc" id="L43">        PatientMatchingAlgorithm patientMatchingAlgorithm = getPatientMatchingAlgorithm(matchingAlgorithmClassName);</span>
+<span class="nc" id="L44">        log.debug(&quot;PatientMatching : Using Algorithm in &quot; + patientMatchingAlgorithm.getClass().getName());</span>
+<span class="nc" id="L45">        return patientMatchingAlgorithm.run(matchingPatients, patientAttributes);</span>
+    }
+
+    private PatientMatchingAlgorithm getPatientMatchingAlgorithm(String matchingAlgorithmClassName) throws IOException, InstantiationException, IllegalAccessException {
+<span class="nc" id="L49">        PatientMatchingAlgorithm patientMatchingAlgorithm = patientMatchingAlgorithms.get(matchingAlgorithmClassName);</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if (patientMatchingAlgorithm == null) {</span>
+<span class="nc" id="L51">            Class clazz = new GroovyClassLoader().parseClass(new File(getAlgorithmClassPath(matchingAlgorithmClassName)));</span>
+<span class="nc" id="L52">            patientMatchingAlgorithms.put(matchingAlgorithmClassName, (PatientMatchingAlgorithm) clazz.newInstance());</span>
+        }
+
+<span class="nc" id="L55">        return patientMatchingAlgorithms.get(matchingAlgorithmClassName);</span>
+    }
+
+    private String getAlgorithmClassPath(String matchingAlgorithmClassName) {
+<span class="nc" id="L59">        return OpenmrsUtil.getApplicationDataDirectory() + PATIENT_MATCHING_ALGORITHM_DIRECTORY + matchingAlgorithmClassName;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

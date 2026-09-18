@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>ConceptHelper.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reference Data API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.referencedata.helper</a> &gt; <span class="el_source">ConceptHelper.java</span></div><h1>ConceptHelper.java</h1><pre class="source lang-java linenums">package org.bahmni.module.referencedata.helper;
+
+import java.util.Locale;
+import org.apache.commons.collections.CollectionUtils;
+import org.bahmni.module.referencedata.contract.ConceptDetails;
+import org.openmrs.Concept;
+import org.openmrs.ConceptName;
+import org.openmrs.ConceptNumeric;
+import org.openmrs.api.ConceptNameType;
+import org.openmrs.api.ConceptService;
+import org.openmrs.api.context.Context;
+import org.openmrs.module.bahmniemrapi.encountertransaction.mapper.ETObsToBahmniObsMapper;
+import org.openmrs.module.emrapi.utils.HibernateLazyLoader;
+import org.openmrs.util.LocaleUtility;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+@Component
+public class ConceptHelper {
+    private ConceptService conceptService;
+
+    @Autowired
+<span class="nc" id="L30">    public ConceptHelper(ConceptService conceptService) {</span>
+<span class="nc" id="L31">        this.conceptService = conceptService;</span>
+<span class="nc" id="L32">    }</span>
+
+
+    public List&lt;Concept&gt; getConceptsForNames(Collection&lt;String&gt; conceptNames) {
+<span class="nc" id="L36">        List&lt;Concept&gt; concepts = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        if (conceptNames != null) {</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">            for (String conceptName : conceptNames) {</span>
+<span class="nc" id="L39">                List&lt;Concept&gt; conceptsByName = conceptService.getConceptsByName(conceptName.replaceAll(&quot;%20&quot;, &quot; &quot;));</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">                if (CollectionUtils.isNotEmpty(conceptsByName)) {</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">                    for (Concept concept : conceptsByName) {</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">                        for (ConceptName conceptNameObj : concept.getNames()) {</span>
+<span class="nc bnc" id="L43" title="All 4 branches missed.">                            if (conceptNameObj.getName().equalsIgnoreCase(conceptName) &amp;&amp; conceptNameObj.isFullySpecifiedName()) {</span>
+<span class="nc" id="L44">                                concepts.add(concept);</span>
+<span class="nc" id="L45">                                break;</span>
+                            }
+<span class="nc" id="L47">                        }</span>
+<span class="nc" id="L48">                    }</span>
+                }
+<span class="nc" id="L50">            }</span>
+        }
+<span class="nc" id="L52">        return concepts;</span>
+    }
+
+    public Set&lt;ConceptDetails&gt; getLeafConceptDetails(List&lt;Concept&gt; obsConcepts, boolean withoutAttributes) {
+<span class="nc bnc" id="L56" title="All 4 branches missed.">        if (obsConcepts != null &amp;&amp; !obsConcepts.isEmpty()) {</span>
+<span class="nc" id="L57">            Set&lt;ConceptDetails&gt; leafConcepts = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">            for (Concept concept : obsConcepts) {</span>
+<span class="nc" id="L59">                addLeafConcepts(concept, null, leafConcepts, withoutAttributes);</span>
+<span class="nc" id="L60">            }</span>
+<span class="nc" id="L61">            return leafConcepts;</span>
+        }
+<span class="nc" id="L63">        return Collections.EMPTY_SET;</span>
+    }
+
+    protected void addLeafConcepts(Concept rootConcept, Concept parentConcept, Set&lt;ConceptDetails&gt; leafConcepts, boolean withoutAttributes) {
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if (rootConcept != null) {</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">            if (rootConcept.isSet()) {</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">                for (Concept setMember : rootConcept.getSetMembers()) {</span>
+<span class="nc" id="L70">                    addLeafConcepts(setMember, rootConcept, leafConcepts, withoutAttributes);</span>
+<span class="nc" id="L71">                }</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">            } else if (!shouldBeExcluded(rootConcept)) {</span>
+<span class="nc" id="L73">                Concept conceptToAdd = rootConcept;</span>
+<span class="nc bnc" id="L74" title="All 6 branches missed.">                if (parentConcept != null &amp;&amp; !withoutAttributes &amp;&amp; hasConceptDetailsClass(parentConcept)) {</span>
+<span class="nc" id="L75">                    conceptToAdd = parentConcept;</span>
+                }
+<span class="nc" id="L77">                ConceptDetails conceptDetails = createConceptDetails(conceptToAdd);</span>
+<span class="nc" id="L78">                addAttributes(conceptDetails, parentConcept);</span>
+<span class="nc" id="L79">                leafConcepts.add(conceptDetails);</span>
+            }
+        }
+<span class="nc" id="L82">    }</span>
+
+    private void addAttributes(ConceptDetails conceptDetails, Concept parentConcept) {
+<span class="nc bnc" id="L85" title="All 4 branches missed.">        if (parentConcept != null &amp;&amp; hasConceptDetailsClass(parentConcept)) {</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">            for (Concept concept : parentConcept.getSetMembers()) {</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">                if (&quot;Unknown&quot;.equals(concept.getConceptClass().getName())) {</span>
+<span class="nc" id="L88">                    conceptDetails.addAttribute(&quot;Unknown Concept&quot;, getConceptName(concept, ConceptNameType.FULLY_SPECIFIED));</span>
+                }
+<span class="nc bnc" id="L90" title="All 2 branches missed.">                if (&quot;Abnormal&quot;.equals(concept.getConceptClass().getName())) {</span>
+<span class="nc" id="L91">                    conceptDetails.addAttribute(&quot;Abnormal Concept&quot;, getConceptName(concept, ConceptNameType.FULLY_SPECIFIED));</span>
+                }
+<span class="nc" id="L93">            }</span>
+        }
+
+<span class="nc" id="L96">    }</span>
+
+    private boolean hasConceptDetailsClass(Concept parentConcept) {
+<span class="nc" id="L99">        return ETObsToBahmniObsMapper.CONCEPT_DETAILS_CONCEPT_CLASS.equals(parentConcept.getConceptClass().getName());</span>
+    }
+
+    private ConceptDetails createConceptDetails(Concept conceptToAdd) {
+<span class="nc" id="L103">        Concept concept = new HibernateLazyLoader().load(conceptToAdd);</span>
+<span class="nc" id="L104">        String fullNameInLocale = getConceptNameInLocale(concept, ConceptNameType.FULLY_SPECIFIED, false);</span>
+<span class="nc" id="L105">        String shortNameInLocale = getConceptNameInLocale(concept, ConceptNameType.SHORT, false);</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        String conceptFullName = (fullNameInLocale != null) ? fullNameInLocale : getConceptNameInLocale(concept, ConceptNameType.FULLY_SPECIFIED, true);</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        String conceptShortName = (shortNameInLocale != null) ? shortNameInLocale : fullNameInLocale;</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        if (conceptShortName == null) {</span>
+<span class="nc" id="L109">            String defaultLocaleShortName = getConceptNameInLocale(concept, ConceptNameType.SHORT, true);</span>
+<span class="nc bnc" id="L110" title="All 2 branches missed.">            conceptShortName = (defaultLocaleShortName != null) ? defaultLocaleShortName : conceptFullName;</span>
+        }
+<span class="nc" id="L112">        ConceptDetails conceptDetails = new ConceptDetails();</span>
+<span class="nc" id="L113">        conceptDetails.setName(conceptShortName);</span>
+<span class="nc" id="L114">        conceptDetails.setFullName(conceptFullName);</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        if (concept.isNumeric()) {</span>
+<span class="nc" id="L116">            ConceptNumeric numericConcept = (ConceptNumeric) concept;</span>
+<span class="nc" id="L117">            conceptDetails.setUnits(numericConcept.getUnits());</span>
+<span class="nc" id="L118">            conceptDetails.setHiNormal(numericConcept.getHiNormal());</span>
+<span class="nc" id="L119">            conceptDetails.setLowNormal(numericConcept.getLowNormal());</span>
+        }
+<span class="nc" id="L121">        return conceptDetails;</span>
+    }
+
+    private String getConceptName(Concept concept, ConceptNameType conceptNameType){
+<span class="nc" id="L125">        String conceptNameInLocale = getConceptNameInLocale(concept, conceptNameType, false);</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        return (conceptNameInLocale != null) ? conceptNameInLocale : getConceptNameInLocale(concept, conceptNameType, true);</span>
+    }
+
+    private String getConceptNameInLocale(Concept concept, ConceptNameType conceptNameType, boolean isDefaultLocale) {
+        Locale locale;
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        locale = isDefaultLocale ? LocaleUtility.getDefaultLocale() :</span>
+<span class="nc" id="L132">                LocaleUtility.fromSpecification(Context.getAuthenticatedUser().getUserProperty(&quot;defaultLocale&quot;));</span>
+<span class="nc" id="L133">        ConceptName conceptName = concept.getName(locale, conceptNameType, null);</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        return (conceptName != null) ? conceptName.getName() : null;</span>
+    }
+
+    private boolean shouldBeExcluded(Concept rootConcept) {
+<span class="nc bnc" id="L138" title="All 2 branches missed.">        return ETObsToBahmniObsMapper.ABNORMAL_CONCEPT_CLASS.equals(rootConcept.getConceptClass().getName()) ||</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">                ETObsToBahmniObsMapper.DURATION_CONCEPT_CLASS.equals(rootConcept.getConceptClass().getName()) ||</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">                ETObsToBahmniObsMapper.UNKNOWN_CONCEPT_CLASS.equals(rootConcept.getConceptClass().getName());</span>
+    }
+
+    public Set&lt;ConceptDetails&gt; getConceptDetails(List&lt;Concept&gt; conceptNames) {
+<span class="nc" id="L144">        Set&lt;ConceptDetails&gt; conceptDetails = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">        for (Concept concept : conceptNames) {</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">            if (concept != null) {</span>
+<span class="nc" id="L147">                conceptDetails.add(createConceptDetails(concept));</span>
+            }
+<span class="nc" id="L149">        }</span>
+<span class="nc" id="L150">        return conceptDetails;</span>
+    }
+
+    public Set&lt;Integer&gt; getConceptIds(List&lt;Concept&gt; conceptNames) {
+<span class="nc" id="L154">        Set&lt;Integer&gt; conceptIds = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">        for (Concept concept : conceptNames) {</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">            if (concept != null) {</span>
+<span class="nc" id="L157">                conceptIds.add(concept.getConceptId());</span>
+            }
+<span class="nc" id="L159">        }</span>
+<span class="nc" id="L160">        return conceptIds;</span>
+    }
+
+    public List&lt;Concept&gt; getParentConcepts(Concept concept) {
+<span class="nc" id="L164">        return conceptService.getConceptsByAnswer(concept);</span>
+    }
+
+    public Set&lt;String&gt; getChildConceptNames(List&lt;Concept&gt; conceptsForNames) {
+<span class="nc" id="L168">        Set&lt;String&gt; conceptDetails = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc" id="L169">        getConceptNames(conceptDetails, conceptsForNames);</span>
+<span class="nc" id="L170">        return conceptDetails;</span>
+    }
+
+    private void getConceptNames(Set&lt;String&gt; conceptDetails, List&lt;Concept&gt; concepts) {
+<span class="nc bnc" id="L174" title="All 2 branches missed.">        for (Concept concept : concepts) {</span>
+<span class="nc bnc" id="L175" title="All 2 branches missed.">            if (!concept.isRetired()) {</span>
+<span class="nc" id="L176">                conceptDetails.add(getConceptName(concept, ConceptNameType.FULLY_SPECIFIED));</span>
+            }
+<span class="nc" id="L178">            getConceptNames(conceptDetails, concept.getSetMembers());</span>
+<span class="nc" id="L179">        }</span>
+<span class="nc" id="L180">    }</span>
+
+    public Set&lt;org.bahmni.module.referencedata.contract.ConceptName&gt; getLeafConceptNames(List&lt;Concept&gt; concepts) {
+<span class="nc" id="L183">        Set&lt;org.bahmni.module.referencedata.contract.ConceptName&gt; leafConcepts = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc" id="L184">        getLeafConceptName(leafConcepts, concepts);</span>
+<span class="nc" id="L185">        return leafConcepts;</span>
+    }
+
+    private void getLeafConceptName(Set&lt;org.bahmni.module.referencedata.contract.ConceptName&gt; leafConcepts, List&lt;Concept&gt; concepts) {
+<span class="nc bnc" id="L189" title="All 2 branches missed.">        for (Concept concept : concepts) {</span>
+<span class="nc bnc" id="L190" title="All 4 branches missed.">            if (!concept.isSet() &amp;&amp; !concept.isRetired()) {</span>
+<span class="nc" id="L191">                String fullySpecifiedName = getConceptName(concept, ConceptNameType.FULLY_SPECIFIED);</span>
+<span class="nc" id="L192">                String shortName = getConceptName(concept, ConceptNameType.SHORT);</span>
+<span class="nc" id="L193">                leafConcepts.add(new org.bahmni.module.referencedata.contract.ConceptName(fullySpecifiedName, shortName));</span>
+<span class="nc bnc" id="L194" title="All 4 branches missed.">            } else if (concept.isSet() &amp;&amp; !concept.isRetired()) {</span>
+<span class="nc" id="L195">                getLeafConceptName(leafConcepts, concept.getSetMembers());</span>
+            }
+<span class="nc" id="L197">        }</span>
+<span class="nc" id="L198">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

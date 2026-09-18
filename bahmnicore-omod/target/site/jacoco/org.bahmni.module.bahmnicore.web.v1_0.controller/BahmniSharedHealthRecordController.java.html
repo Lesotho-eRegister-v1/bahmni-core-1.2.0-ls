@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniSharedHealthRecordController.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core OMOD</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.web.v1_0.controller</a> &gt; <span class="el_source">BahmniSharedHealthRecordController.java</span></div><h1>BahmniSharedHealthRecordController.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.web.v1_0.controller;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+import org.bahmni.module.bahmnicommons.api.service.BahmniPatientService;
+import org.bahmni.module.bahmnicore.service.BahmniXDSService;
+import org.bahmni.module.bahmnicore.web.v1_0.contract.CDADummyDoc;
+import org.bahmni.module.bahmnicore.web.v1_0.contract.CDAEncounterDocument;
+import org.bahmni.module.bahmnicore.web.v1_0.contract.SharedHealthRecordSearchParams;
+import org.openmrs.Concept;
+import org.openmrs.Encounter;
+import org.openmrs.EncounterType;
+import org.openmrs.Location;
+import org.openmrs.Obs;
+import org.openmrs.Patient;
+import org.openmrs.Visit;
+import org.openmrs.api.ConceptService;
+import org.openmrs.api.EncounterService;
+import org.openmrs.api.LocationService;
+import org.openmrs.api.ObsService;
+import org.openmrs.api.PatientService;
+import org.openmrs.api.PersonService;
+import org.openmrs.api.ProviderService;
+import org.openmrs.api.VisitService;
+import org.openmrs.module.emrapi.encounter.EmrEncounterService;
+import org.openmrs.module.emrapi.encounter.EncounterTransactionMapper;
+import org.openmrs.module.webservices.rest.web.RequestContext;
+import org.openmrs.module.webservices.rest.web.RestConstants;
+import org.openmrs.module.webservices.rest.web.RestUtil;
+import org.openmrs.module.webservices.rest.web.resource.impl.AlreadyPaged;
+import org.openmrs.module.webservices.rest.web.response.ResponseException;
+import org.openmrs.module.webservices.rest.web.v1_0.controller.BaseRestController;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import java.text.DateFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.HashSet;
+import java.util.List;
+import java.util.UUID;
+
+@Controller
+@RequestMapping(value = &quot;/rest/&quot; + RestConstants.VERSION_1 + &quot;/bahmnicore/sharedhealthrecord&quot;)
+public class BahmniSharedHealthRecordController extends BaseRestController {
+
+    private static final String DATE_PATTERN_LONG = &quot;yyyyMMddHHmm&quot;;
+
+    private EncounterTransactionMapper encounterTransactionMapper;
+    private EmrEncounterService emrEncounterService;
+    private BahmniXDSService xdsService;
+
+    @Autowired
+    LocationService locationService;
+
+    @Autowired
+    BahmniPatientService bahmniPatientService;
+
+    @Autowired
+    ProviderService providerService;
+
+    @Autowired
+    PersonService personService;
+
+    @Autowired
+    PatientService patientService;
+
+    @Autowired
+    EncounterService encounterService;
+
+    @Autowired
+    VisitService visitService;
+
+    @Autowired
+    ConceptService conceptService;
+
+    @Autowired
+    ObsService obsService;
+
+    @Autowired
+    public BahmniSharedHealthRecordController(BahmniXDSService xdsService, EncounterTransactionMapper encounterTransactionMapper,
+<span class="nc" id="L90">            EmrEncounterService emrEncounterService) {</span>
+<span class="nc" id="L91">        this.xdsService = xdsService;</span>
+<span class="nc" id="L92">        this.encounterTransactionMapper = encounterTransactionMapper;</span>
+<span class="nc" id="L93">        this.emrEncounterService = emrEncounterService;</span>
+<span class="nc" id="L94">    }</span>
+
+<span class="nc" id="L96">    public BahmniSharedHealthRecordController() {</span>
+<span class="nc" id="L97">    }</span>
+
+    @RequestMapping(method = RequestMethod.GET)
+    @ResponseBody
+    public ResponseEntity&lt;AlreadyPaged&lt;Object&gt;&gt; search(HttpServletRequest request,
+            HttpServletResponse response) throws ResponseException {
+<span class="nc" id="L103">        RequestContext requestContext = RestUtil.getRequestContext(request, response);</span>
+<span class="nc" id="L104">        SharedHealthRecordSearchParams searchParams = new SharedHealthRecordSearchParams(requestContext);</span>
+
+        try {
+<span class="nc" id="L107">            List&lt;Object&gt; documents = xdsService.FindDocumentsQuery(searchParams.getPatientIdentifier(),</span>
+<span class="nc" id="L108">                    searchParams.getFromDate(), searchParams.getToDate());</span>
+
+<span class="nc" id="L110">            AlreadyPaged alreadyPaged = new AlreadyPaged(requestContext, documents, false);</span>
+<span class="nc" id="L111">            return new ResponseEntity(alreadyPaged, HttpStatus.OK);</span>
+<span class="nc" id="L112">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L113">            return new ResponseEntity(RestUtil.wrapErrorResponse(e, e.getMessage()), HttpStatus.BAD_REQUEST);</span>
+        }
+    }
+
+    @RequestMapping(method = RequestMethod.POST)
+    @ResponseBody
+    @Transactional
+    public ResponseEntity&lt;CDADummyDoc&gt; retriveAndImportDocument(@RequestParam(value = &quot;documentId&quot;, required = true) String documentId) {
+<span class="nc" id="L121">        String response = xdsService.RetrieveDocumentSet(documentId);</span>
+<span class="nc" id="L122">        CDADummyDoc document = new CDADummyDoc(String.format(&quot;Document %s imported from the HIE successfully!&quot;, documentId), documentId, true);</span>
+
+<span class="nc" id="L124">        CDAEncounterDocument cdaEncounterDocument = new CDAEncounterDocument(response);</span>
+<span class="nc" id="L125">        cdaEncounterDocument.populateEncounterFromCDADocument();</span>
+
+        // Use the CDA Document output to create Visits, Encounters and Obervations for storage into OpenMRS DB
+
+<span class="nc" id="L129">        DateFormat dateFormat = new SimpleDateFormat(DATE_PATTERN_LONG);</span>
+
+        try {
+<span class="nc" id="L132">            List&lt;Patient&gt; patients = bahmniPatientService.get(cdaEncounterDocument.getPatientId(), true);</span>
+<span class="nc" id="L133">            EncounterType encounterType = encounterService.getEncounterTypeByUuid(&quot;81852aee-3f10-11e4-adec-0800271c1b75&quot;);</span>
+<span class="nc" id="L134">            List&lt;Location&gt; locations = locationService.getLocations(cdaEncounterDocument.getLocationName());</span>
+
+<span class="nc" id="L136">            Visit visit = new Visit();</span>
+<span class="nc" id="L137">            Patient patient = null;</span>
+<span class="nc" id="L138">            Location location = null;</span>
+
+<span class="nc bnc" id="L140" title="All 2 branches missed.">            if (patients.iterator().hasNext()) {</span>
+<span class="nc" id="L141">                patient = patients.iterator().next();</span>
+            }
+
+<span class="nc bnc" id="L144" title="All 2 branches missed.">            if (locations.iterator().hasNext()) {</span>
+<span class="nc" id="L145">                location = locations.iterator().next();</span>
+            }
+
+<span class="nc bnc" id="L148" title="All 4 branches missed.">            if (patient != null &amp;&amp; location != null) {</span>
+
+                // Check if the current visit and encounter have already been saved to the database
+<span class="nc" id="L151">                Visit existingVisit = visitService.getVisitByUuid(cdaEncounterDocument.getVisitUuid());</span>
+<span class="nc" id="L152">                Encounter existingEncounter = encounterService.getEncounterByUuid(cdaEncounterDocument.getEncounterUuid());</span>
+
+<span class="nc bnc" id="L154" title="All 4 branches missed.">                if (existingVisit == null &amp;&amp; existingEncounter == null) {</span>
+<span class="nc" id="L155">                    visit.setLocation(location);</span>
+<span class="nc" id="L156">                    visit.setPatient(patient);</span>
+<span class="nc" id="L157">                    visit.setStartDatetime(dateFormat.parse(cdaEncounterDocument.getVisitStartDatetime().substring(0, 12)));</span>
+<span class="nc" id="L158">                    visit.setStopDatetime(dateFormat.parse(cdaEncounterDocument.getVisitStopDatetime().substring(0, 12)));</span>
+<span class="nc" id="L159">                    visit.setEncounters(new HashSet());</span>
+<span class="nc" id="L160">                    visit.setUuid(cdaEncounterDocument.getVisitUuid());</span>
+<span class="nc" id="L161">                    visit.setVisitType(visitService.getVisitTypeByUuid(&quot;cda0acfe-07f2-41f3-ab54-cdad1d3d452a&quot;));</span>
+
+<span class="nc" id="L163">                    Encounter encounter = new Encounter();</span>
+<span class="nc" id="L164">                    String encounterDateTrim = cdaEncounterDocument.getEncounterDatetime().substring(0, 12);</span>
+<span class="nc" id="L165">                    encounter.setEncounterDatetime(dateFormat.parse(encounterDateTrim));</span>
+<span class="nc" id="L166">                    encounter.setLocation(location);</span>
+<span class="nc" id="L167">                    encounter.setPatient(patient);</span>
+<span class="nc" id="L168">                    encounter.setEncounterType(encounterType);</span>
+<span class="nc" id="L169">                    encounter.setUuid(cdaEncounterDocument.getEncounterUuid());</span>
+<span class="nc" id="L170">                    encounter.setObs(new HashSet());</span>
+
+<span class="nc" id="L172">                    Encounter savedEncounter = encounterService.saveEncounter(encounter);</span>
+<span class="nc" id="L173">                    visit.addEncounter(savedEncounter);</span>
+<span class="nc" id="L174">                    visitService.saveVisit(visit);</span>
+
+<span class="nc bnc" id="L176" title="All 2 branches missed.">                    for (String obsName : cdaEncounterDocument.getObsNames()) {</span>
+                        Concept concept;
+<span class="nc" id="L178">                        Obs obs = new Obs();</span>
+
+<span class="nc bnc" id="L180" title="All 2 branches missed.">                        if (obsName.equalsIgnoreCase(&quot;height&quot;)) {</span>
+<span class="nc" id="L181">                            concept = conceptService.getConcept(&quot;HEIGHT&quot;);</span>
+<span class="nc" id="L182">                            obs = generateObs(concept, location, patient, cdaEncounterDocument.getVitals().getHeight(),</span>
+<span class="nc" id="L183">                                    cdaEncounterDocument.getEncounterDatetime(), savedEncounter);</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">                        } else if (obsName.equalsIgnoreCase(&quot;weight&quot;)) {</span>
+<span class="nc" id="L185">                            concept = conceptService.getConcept(&quot;WEIGHT&quot;);</span>
+<span class="nc" id="L186">                            obs = generateObs(concept, location, patient, cdaEncounterDocument.getVitals().getWeight(),</span>
+<span class="nc" id="L187">                                    cdaEncounterDocument.getEncounterDatetime(), savedEncounter);</span>
+<span class="nc bnc" id="L188" title="All 2 branches missed.">                        } else if (obsName.equalsIgnoreCase(&quot;temperature&quot;)) {</span>
+<span class="nc" id="L189">                            concept = conceptService.getConcept(&quot;Temperature&quot;);</span>
+<span class="nc" id="L190">                            obs = generateObs(concept, location, patient, cdaEncounterDocument.getVitals().getTemperature(),</span>
+<span class="nc" id="L191">                                    cdaEncounterDocument.getEncounterDatetime(), savedEncounter);</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">                        } else if (obsName.equalsIgnoreCase(&quot;systolic&quot;)) {</span>
+<span class="nc" id="L193">                            concept = conceptService.getConcept(&quot;Systolic&quot;);</span>
+<span class="nc" id="L194">                            obs = generateObs(concept, location, patient, cdaEncounterDocument.getVitals().getSystolicBP(),</span>
+<span class="nc" id="L195">                                    cdaEncounterDocument.getEncounterDatetime(), savedEncounter);</span>
+<span class="nc bnc" id="L196" title="All 2 branches missed.">                        } else if (obsName.equalsIgnoreCase(&quot;diastolic&quot;)) {</span>
+<span class="nc" id="L197">                            concept = conceptService.getConcept(&quot;Diastolic&quot;);</span>
+<span class="nc" id="L198">                            obs = generateObs(concept, location, patient, cdaEncounterDocument.getVitals().getDiastolicBP(),</span>
+<span class="nc" id="L199">                                    cdaEncounterDocument.getEncounterDatetime(), savedEncounter);</span>
+                        }
+<span class="nc" id="L201">                        obsService.saveObs(obs, &quot;From HIE&quot;);</span>
+<span class="nc" id="L202">                    }</span>
+                    // Create the BMI Obs
+<span class="nc" id="L204">                    Concept concept = conceptService.getConcept(&quot;BMI&quot;);</span>
+<span class="nc" id="L205">                    Obs bmiObs = generateObs(concept, location, patient,</span>
+<span class="nc" id="L206">                            cdaEncounterDocument.getVitals().getBMI().toString(),</span>
+<span class="nc" id="L207">                            cdaEncounterDocument.getEncounterDatetime(), savedEncounter);</span>
+<span class="nc" id="L208">                    obsService.saveObs(bmiObs, &quot;From HIE&quot;);</span>
+<span class="nc" id="L209">                } else {</span>
+<span class="nc" id="L210">                    document.setMessage(String.format(&quot;Document %s not imported. Related encounter and visit already exist.&quot;, documentId));</span>
+<span class="nc" id="L211">                    document.setIsSuccesful(false);</span>
+                }
+<span class="nc" id="L213">            } else {</span>
+<span class="nc" id="L214">                document.setMessage(String.format(&quot;Document %s not imported. Unknown location.&quot;, documentId));</span>
+<span class="nc" id="L215">                document.setIsSuccesful(false);</span>
+            }
+<span class="nc" id="L217">            return new ResponseEntity&lt;CDADummyDoc&gt;(document, HttpStatus.OK);</span>
+<span class="nc" id="L218">        } catch (ParseException ex) {</span>
+<span class="nc" id="L219">            return null;</span>
+        }
+    }
+
+    private Obs generateObs(Concept concept, Location location, Patient patient
+            , String value, String encounterDatetime, Encounter savedEncounter) throws ParseException {
+<span class="nc" id="L225">        DateFormat dateFormat = new SimpleDateFormat(DATE_PATTERN_LONG);</span>
+<span class="nc" id="L226">        Obs obs = new Obs();</span>
+<span class="nc" id="L227">        obs.setConcept(concept);</span>
+<span class="nc" id="L228">        obs.setUuid(UUID.randomUUID().toString());</span>
+<span class="nc" id="L229">        obs.setLocation(location);</span>
+<span class="nc" id="L230">        obs.setPerson(patient);</span>
+<span class="nc" id="L231">        obs.setObsDatetime(dateFormat.parse(encounterDatetime));</span>
+<span class="nc" id="L232">        obs.setValueNumeric(Double.parseDouble(value));</span>
+<span class="nc" id="L233">        obs.setEncounter(savedEncounter);</span>
+
+<span class="nc" id="L235">        return obs;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>

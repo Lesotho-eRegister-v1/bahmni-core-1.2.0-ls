@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../.resources/report.css" type="text/css"/><link rel="shortcut icon" href="../.resources/report.gif" type="image/gif"/><title>BahmniFormDetailsServiceImpl.java</title><link rel="stylesheet" href="../.resources/prettify.css" type="text/css"/><script type="text/javascript" src="../.resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../.sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Bahmni EMR Core API</a> &gt; <a href="index.source.html" class="el_package">org.bahmni.module.bahmnicore.forms2.service.impl</a> &gt; <span class="el_source">BahmniFormDetailsServiceImpl.java</span></div><h1>BahmniFormDetailsServiceImpl.java</h1><pre class="source lang-java linenums">package org.bahmni.module.bahmnicore.forms2.service.impl;
+
+import org.bahmni.module.bahmnicore.forms2.contract.FormType;
+import org.bahmni.module.bahmnicore.forms2.contract.FormDetails;
+import org.bahmni.module.bahmnicore.forms2.service.BahmniFormDetailsService;
+import org.bahmni.module.bahmnicore.forms2.util.FormUtil;
+import org.bahmni.module.bahmnicore.service.BahmniProgramWorkflowService;
+import org.bahmni.module.bahmnicore.service.BahmniVisitService;
+import org.openmrs.Encounter;
+import org.openmrs.Obs;
+import org.openmrs.Patient;
+import org.openmrs.Visit;
+import org.openmrs.api.EncounterService;
+import org.openmrs.api.ObsService;
+import org.openmrs.api.PatientService;
+import org.openmrs.api.VisitService;
+import org.openmrs.parameter.EncounterSearchCriteria;
+import org.openmrs.parameter.EncounterSearchCriteriaBuilder;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.security.InvalidParameterException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static java.util.Collections.singletonList;
+import static org.apache.commons.collections.CollectionUtils.isNotEmpty;
+import static org.bahmni.module.bahmnicore.forms2.mapper.FormDetailsMapper.createFormDetails;
+
+@Service
+public class BahmniFormDetailsServiceImpl implements BahmniFormDetailsService {
+
+    private final VisitService visitService;
+    private final PatientService patientService;
+    private final EncounterService encounterService;
+    private final ObsService obsService;
+    private BahmniVisitService bahmniVisitService;
+    private BahmniProgramWorkflowService bahmniProgramWorkflowService;
+
+    @Autowired
+    public BahmniFormDetailsServiceImpl(PatientService patientService, VisitService visitService,
+                                        EncounterService encounterService, ObsService obsService,
+                                        BahmniVisitService bahmniVisitService,
+<span class="fc" id="L47">                                        BahmniProgramWorkflowService bahmniProgramWorkflowService) {</span>
+<span class="fc" id="L48">        this.visitService = visitService;</span>
+<span class="fc" id="L49">        this.patientService = patientService;</span>
+<span class="fc" id="L50">        this.encounterService = encounterService;</span>
+<span class="fc" id="L51">        this.obsService = obsService;</span>
+<span class="fc" id="L52">        this.bahmniVisitService = bahmniVisitService;</span>
+<span class="fc" id="L53">        this.bahmniProgramWorkflowService = bahmniProgramWorkflowService;</span>
+<span class="fc" id="L54">    }</span>
+
+    @Override
+    public Collection&lt;FormDetails&gt; getFormDetails(String patientUuid, FormType formType, int numberOfVisits) {
+<span class="fc" id="L58">        Patient patient = getPatient(patientUuid);</span>
+<span class="fc" id="L59">        List&lt;Visit&gt; visits = visitService.getVisitsByPatient(patient);</span>
+
+        //Warning: This check is needed to avoid getEncounters returning ALL non-voided encounters of all patients leading to OutOfMemoryError:Java Heap
+        //Refer: https://bahmni.atlassian.net/browse/BAH-3513
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if(visits.isEmpty())</span>
+<span class="fc" id="L64">            return Collections.emptyList();</span>
+
+<span class="fc" id="L66">        List&lt;Visit&gt; limitedVisits = limitVisits(visits, numberOfVisits);</span>
+
+<span class="fc" id="L68">        List&lt;Encounter&gt; encounters = getEncounters(limitedVisits);</span>
+
+<span class="pc bpc" id="L70" title="1 of 4 branches missed.">        if (isNotEmpty(encounters) &amp;&amp; isNotEmpty(limitedVisits)) {</span>
+<span class="fc" id="L71">            return getFormDetails(patient, encounters, formType);</span>
+        }
+<span class="fc" id="L73">        return Collections.emptyList();</span>
+    }
+
+    private Patient getPatient(String patientUuid) {
+<span class="fc" id="L77">        Patient patient = patientService.getPatientByUuid(patientUuid);</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (patient == null) {</span>
+<span class="fc" id="L79">            throw new InvalidParameterException(&quot;Patient does not exist&quot;);</span>
+        }
+<span class="fc" id="L81">        return patient;</span>
+    }
+
+    private List&lt;Encounter&gt; getEncounters(List&lt;Visit&gt; visits) {
+<span class="fc" id="L85">        EncounterSearchCriteria encounterSearchCriteria = new EncounterSearchCriteriaBuilder()</span>
+<span class="fc" id="L86">                .setVisits(visits).createEncounterSearchCriteria();</span>
+<span class="fc" id="L87">        return encounterService.getEncounters(encounterSearchCriteria);</span>
+    }
+
+    private Collection&lt;FormDetails&gt; getFormDetails(Patient patient, List&lt;Encounter&gt; encounters, FormType formType) {
+<span class="fc" id="L91">        Collection&lt;FormDetails&gt; formDetails = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L92">        List&lt;Obs&gt; observations = obsService.getObservations(singletonList(patient.getPerson()), encounters,</span>
+                null, null, null, null, null, null, null, null, null, false);
+<span class="fc bfc" id="L94" title="All 4 branches covered.">        if (FormType.FORMS2.equals(formType) || (formType == null)) {</span>
+<span class="fc" id="L95">            formDetails = createFormDetails(FormUtil.filterFormBuilderObs(observations), FormType.FORMS2);</span>
+        }
+<span class="fc" id="L97">        return formDetails;</span>
+    }
+
+    @Override
+    public Collection&lt;FormDetails&gt; getFormDetails(String patientUuid, FormType formType, String visitUuid,
+                                                  String patientProgramUuid) {
+<span class="fc" id="L103">        Patient patient = getPatient(patientUuid);</span>
+<span class="fc" id="L104">        Visit visit = bahmniVisitService.getVisitSummary(visitUuid);</span>
+<span class="fc" id="L105">        List&lt;Encounter&gt; encountersByVisitUuid = getEncounters(singletonList(visit));</span>
+
+<span class="fc" id="L107">        Collection&lt;Encounter&gt; encountersByPatientProgramUuid = bahmniProgramWorkflowService</span>
+<span class="fc" id="L108">                .getEncountersByPatientProgramUuid(patientProgramUuid);</span>
+
+<span class="fc bfc" id="L110" title="All 4 branches covered.">        if (isNotEmpty(encountersByVisitUuid) &amp;&amp; isNotEmpty(encountersByPatientProgramUuid)) {</span>
+<span class="fc" id="L111">            List&lt;Encounter&gt; encountersByPatientProgramUuidAndVisitUuid = encountersByPatientProgramUuid.stream()</span>
+<span class="fc" id="L112">                    .filter(encounter -&gt; encounter.getVisit().equals(visit)).collect(Collectors.toList());</span>
+<span class="fc" id="L113">            return getFormDetails(patient, encountersByPatientProgramUuidAndVisitUuid, formType);</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        } else if (isNotEmpty(encountersByVisitUuid)) {</span>
+<span class="fc" id="L115">            return getFormDetails(patient, encountersByVisitUuid, formType);</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        } else if (isNotEmpty(encountersByPatientProgramUuid)) {</span>
+<span class="fc" id="L117">            return getFormDetails(patient, new ArrayList&lt;&gt;(encountersByPatientProgramUuid), formType);</span>
+        }
+<span class="fc" id="L119">        return Collections.emptyList();</span>
+    }
+
+    private List&lt;Visit&gt; limitVisits(List&lt;Visit&gt; visits, int numberOfVisits) {
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (numberOfVisits &lt;= -1) {</span>
+<span class="fc" id="L124">            return visits;</span>
+        }
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        return visits.size() &gt; numberOfVisits ? visits.subList(0, numberOfVisits) : visits;</span>
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.eclemma.org/jacoco">JaCoCo</a> 0.7.5.201505241946</span></div></body></html>
