@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="reference-data-api" />
+        <module name="bahmni-test-commons" />
+        <module name="reference-data-omod" />
+        <module name="bahmnicore-omod" />
+        <module name="bahmnicore-ui" />
+        <module name="bahmnicore-api" />
+        <module name="openelis-atomfeed-client-omod" />
+        <module name="bahmni-emr-api" />
+        <module name="admin" />
+        <module name="bahmni-mapping" />
+        <module name="obs-relationship" />
+      </profile>
+    </annotationProcessing>
+  </component>
+</project>

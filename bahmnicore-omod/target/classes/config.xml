@@ -4,15 +4,15 @@
 <module configVersion="1.6">
 
     <!-- Base Module Properties -->
-    <id>bahmnicore</id>
-    <name>Bahmni EMR Core OMOD</name>
-    <version>1.2.0</version>
-    <package>org.bahmni.module.bahmnicore</package>
+    <id>@MODULE_ID@</id>
+    <name>@MODULE_NAME@</name>
+    <version>@MODULE_VERSION@</version>
+    <package>@MODULE_PACKAGE@</package>
     <author>Bahmni</author>
     <description>
         Provides core Bahmni EMR services
     </description>
-    <activator>org.bahmni.module.bahmnicore.Activator</activator>
+    <activator>@MODULE_PACKAGE@.Activator</activator>
 
     <updateURL>https://example.com/modules/download/bahmnicore/update.rdf</updateURL>
     <!-- /Base Module Properties -->

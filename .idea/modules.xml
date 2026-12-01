@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/admin/admin.iml" filepath="$PROJECT_DIR$/admin/admin.iml" />
+      <module fileurl="file://$PROJECT_DIR$/bahmni-emr-api/bahmni-emr-api.iml" filepath="$PROJECT_DIR$/bahmni-emr-api/bahmni-emr-api.iml" />
+      <module fileurl="file://$PROJECT_DIR$/bahmni-mapping/bahmni-mapping.iml" filepath="$PROJECT_DIR$/bahmni-mapping/bahmni-mapping.iml" />
+      <module fileurl="file://$PROJECT_DIR$/bahmnicore-api/bahmnicore-api.iml" filepath="$PROJECT_DIR$/bahmnicore-api/bahmnicore-api.iml" />
+      <module fileurl="file://$PROJECT_DIR$/bahmnicore-omod/bahmnicore-omod.iml" filepath="$PROJECT_DIR$/bahmnicore-omod/bahmnicore-omod.iml" />
+      <module fileurl="file://$PROJECT_DIR$/obs-relation/obs-relationship.iml" filepath="$PROJECT_DIR$/obs-relation/obs-relationship.iml" />
+    </modules>
+  </component>
+</project>

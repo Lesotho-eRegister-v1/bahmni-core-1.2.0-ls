@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: org.bahmni.module.obsrelationship.dao.impl.ObsRelationshipDaoImplIT
--------------------------------------------------------------------------------
-Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.213 sec - in org.bahmni.module.obsrelationship.dao.impl.ObsRelationshipDaoImplIT

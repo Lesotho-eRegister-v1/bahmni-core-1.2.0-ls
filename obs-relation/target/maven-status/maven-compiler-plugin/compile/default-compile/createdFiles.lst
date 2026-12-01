@@ -1,5 +1,5 @@
-org/bahmni/module/obsrelationship/model/ObsRelationship.class
 org/bahmni/module/obsrelationship/dao/impl/ObsRelationshipDaoImpl.class
+org/bahmni/module/obsrelationship/model/ObsRelationship.class
 org/bahmni/module/obsrelationship/model/ObsRelationshipType.class
 org/bahmni/module/obsrelationship/api/ObsRelationService.class
 org/bahmni/module/obsrelationship/dao/ObsRelationshipDao.class

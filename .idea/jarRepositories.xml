@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="RemoteRepositoriesConfiguration">
+    <remote-repository>
+      <option name="id" value="apache-maven-release" />
+      <option name="name" value="Apache Maven Release Repository" />
+      <option name="url" value="https://repository.apache.org/content/repositories/releases" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="spring-repo" />
+      <option name="name" value="Spring Maven Repository" />
+      <option name="url" value="https://maven.springframework.org/milestone" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="spring-maven-release" />
+      <option name="name" value="Spring Maven Release Repository" />
+      <option name="url" value="https://maven.springframework.org/release" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="central" />
+      <option name="name" value="Maven Central repository" />
+      <option name="url" value="https://repo1.maven.org/maven2" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="openmrs-repo-thirdparty" />
+      <option name="name" value="OpenMRS Thirdparty Nexus Repository" />
+      <option name="url" value="https://mavenrepo.openmrs.org/thirdparty" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="openmrs-repo" />
+      <option name="name" value="OpenMRS Repository" />
+      <option name="url" value="https://mavenrepo.openmrs.org/public" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="central" />
+      <option name="name" value="central" />
+      <option name="url" value="https://repo1.maven.org/maven2" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="sonatype-nexus" />
+      <option name="name" value="Sonatype Nexus Repository" />
+      <option name="url" value="https://oss.sonatype.org/content/repositories/releases/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="sonatype-nexus-snapshots" />
+      <option name="name" value="Sonatype Nexus Snapshots" />
+      <option name="url" value="https://oss.sonatype.org/content/repositories/snapshots" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="JBoss" />
+      <option name="name" value="The &quot;public-jboss&quot; repository group provides a combined view all JBoss community project artifacts" />
+      <option name="url" value="https://repository.jboss.org/nexus/content/groups/public-jboss" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="archetype" />
+      <option name="name" value="archetype" />
+      <option name="url" value="https://mavenrepo.openmrs.org/public" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="mks-nexus-public" />
+      <option name="name" value="Mekom Repository" />
+      <option name="url" value="https://nexus.mekomsolutions.net/repository/maven-public" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="sonatype-nexus-releases" />
+      <option name="name" value="Sonatype Nexus Snapshots" />
+      <option name="url" value="https://oss.sonatype.org/content/repositories/releases" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="sonatype-central-snapshots" />
+      <option name="name" value="Sonatype Central Snapshots" />
+      <option name="url" value="https://central.sonatype.com/repository/maven-snapshots" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="repo.mybahmni.org" />
+      <option name="name" value="bahmni-artifactory-snapshots" />
+      <option name="url" value="https://repo.mybahmni.org.s3.amazonaws.com/artifactory/snapshot" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="jboss.community" />
+      <option name="name" value="JBoss Community repository" />
+      <option name="url" value="https://repository.jboss.org/nexus/content/repositories/public/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="repo.mybahmni.org-release" />
+      <option name="name" value="bahmni-artifactory-release" />
+      <option name="url" value="https://repo.mybahmni.org.s3.amazonaws.com/artifactory/release" />
+    </remote-repository>
+  </component>
+</project>

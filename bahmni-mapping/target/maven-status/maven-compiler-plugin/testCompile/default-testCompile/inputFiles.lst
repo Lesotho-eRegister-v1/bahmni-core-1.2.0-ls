@@ -1,3 +1,3 @@
-/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-mapping/src/test/java/org/openmrs/module/bahmnimapping/dao/impl/EntityMappingDaoImplIT.java
-/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-mapping/src/test/java/org/openmrs/module/bahmnimapping/dao/impl/LocationEncounterTypeMapDaoImplIT.java
-/home/kgatman/bahmniDev/092tov1/bahmni-core-1.2.0/bahmni-mapping/src/test/java/org/openmrs/module/bahmnimapping/services/impl/BahmniLocationServiceImplTest.java
+/home/phoofolo/Documents/Development/eRegister-modules/bahmni-core-1.2.0-ls/bahmni-mapping/src/test/java/org/openmrs/module/bahmnimapping/dao/impl/EntityMappingDaoImplIT.java
+/home/phoofolo/Documents/Development/eRegister-modules/bahmni-core-1.2.0-ls/bahmni-mapping/src/test/java/org/openmrs/module/bahmnimapping/dao/impl/LocationEncounterTypeMapDaoImplIT.java
+/home/phoofolo/Documents/Development/eRegister-modules/bahmni-core-1.2.0-ls/bahmni-mapping/src/test/java/org/openmrs/module/bahmnimapping/services/impl/BahmniLocationServiceImplTest.java

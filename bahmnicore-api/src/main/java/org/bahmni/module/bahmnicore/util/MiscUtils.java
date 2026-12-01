@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-public class MiscUtils {
+public class MiscUtils extends eRegisterMiscUtils{
     public static List<Concept> getConceptsForNames(List<String> conceptNames, ConceptService conceptService) {
         //Returning null for the sake of UTs
         if (CollectionUtils.isNotEmpty(conceptNames)) {
@@ -54,40 +54,9 @@ public class MiscUtils {
             }
         }
     }
-	
-	public static boolean onlyDigits(String input) {
-		Pattern onlyDigits = Pattern.compile("\\d+");
-		return onlyDigits.matcher(input).matches();
-	}
 
-    public static BahmniObservation getFollowUpDateObservation(Collection<BahmniObservation> bahmniObservations) {
-        BahmniObservation observation = null;
-        for (BahmniObservation bahmniObservation : bahmniObservations) {
-            for (BahmniObservation groupMember : bahmniObservation.getGroupMembers()) {
-                for (BahmniObservation groupMember2 : groupMember.getGroupMembers()) {
-                    if (groupMember2.getConceptUuid().equals("88489023-783b-4021-b7a9-05ca9877bf67")) {
-                        if (groupMember2.getValue() != null) {
-                            observation = groupMember2;
-                        }
-                    }
-                }
-            }
-        }
-        return observation;
-    }
-
-    public static BahmniObservation getFollowUpDateObservationRecursive(Collection<BahmniObservation> bahmniObservations, String conceptName) {
-        for (BahmniObservation bahmniObservation : bahmniObservations) {
-            if (bahmniObservation.getConcept().getName().equals(conceptName)) {
-                if (bahmniObservation.getValue() != null) {
-                    return bahmniObservation;
-                }
-            } else {
-                if (CollectionUtils.isNotEmpty(bahmniObservation.getGroupMembers())) {
-                    return getFollowUpDateObservationRecursive(bahmniObservation.getGroupMembers(), conceptName);
-                }
-            }
-        }
-        return null;
+    public static boolean onlyDigits(String input) {
+        Pattern onlyDigits = Pattern.compile("\\d+");
+        return onlyDigits.matcher(input).matches();
     }
 }

@@ -21,8 +21,8 @@ org/openmrs/module/bahmniemrapi/disposition/service/BahmniDispositionServiceTest
 org/openmrs/module/bahmniemrapi/laborder/mapper/LabOrderResultMapperTest.class
 org/openmrs/module/bahmniemrapi/encountertransaction/impl/MockEncounterTransactionHandler.class
 org/openmrs/module/bahmniemrapi/encountertransaction/mapper/ETObsToBahmniObsMapperTest.class
-org/openmrs/module/bahmniemrapi/encountertransaction/impl/DummyEncounterSessionMatcher.class
 org/openmrs/module/bahmniemrapi/builder/BahmniDiagnosisRequestBuilder.class
+org/openmrs/module/bahmniemrapi/encountertransaction/impl/DummyEncounterSessionMatcher.class
 org/openmrs/module/bahmniemrapi/diagnosis/helper/BahmniDiagnosisMetadataTest.class
 org/openmrs/module/bahmniemrapi/laborder/contract/LabOrderResultsTest.class
 org/openmrs/module/bahmniemrapi/encountertransaction/command/impl/OrderSaveCommandImplTest.class
@@ -43,8 +43,8 @@ org/openmrs/module/bahmniemrapi/encountertransaction/impl/BahmniEncounterTransac
 org/openmrs/module/bahmniemrapi/builder/PersonBuilder.class
 org/openmrs/module/bahmniemrapi/encountertransaction/impl/OpenMRSUpgradeTest.class
 org/openmrs/module/bahmniemrapi/document/service/impl/VisitDocumentServiceImplIT$IdBasedComparator.class
-org/openmrs/module/bahmniemrapi/encountertransaction/contract/BahmniEncounterTransactionTest$1.class
 org/openmrs/module/bahmniemrapi/encountertransaction/command/impl/ParentConceptSaveCommandImplTest.class
+org/openmrs/module/bahmniemrapi/encountertransaction/contract/BahmniEncounterTransactionTest$1.class
 org/openmrs/module/bahmniemrapi/BaseIntegrationTest.class
 org/openmrs/module/bahmniemrapi/encountertransaction/mapper/ObsRelationshipMapperTest.class
 org/openmrs/module/bahmniemrapi/encountertransaction/contract/BahmniEncounterTransactionTest$2$2.class
