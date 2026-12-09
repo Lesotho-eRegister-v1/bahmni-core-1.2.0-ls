@@ -34,10 +34,11 @@
         <require_module>org.openmrs.module.auditlog</require_module>
         <require_module>org.bahmni.module.bahmnicommons</require_module>
         <require_module>org.bahmni.module.communication</require_module>
+
+        <!--  MOLETSANE Changes  -->
+        <require_module>org.bahmni.module.appointments</require_module>
+
     </require_modules>
-    <aware_of_modules>
-        <aware_of_module>org.bahmni.module.appointments</aware_of_module>
-    </aware_of_modules>
     <!-- Extensions -->
 
     <!-- AOP -->

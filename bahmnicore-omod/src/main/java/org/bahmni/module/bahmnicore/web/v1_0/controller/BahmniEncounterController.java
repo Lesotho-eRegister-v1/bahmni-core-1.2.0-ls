@@ -2,21 +2,21 @@ package org.bahmni.module.bahmnicore.web.v1_0.controller;
 
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
+import org.bahmni.module.bahmnicore.service.ObsFormToServiceTypeMappingService;
 import org.bahmni.module.bahmnicore.web.v1_0.VisitClosedException;
 import org.joda.time.DateTime;
 import org.openmrs.Encounter;
 import org.openmrs.Location;
+import org.openmrs.Patient;
 import org.openmrs.Visit;
-import org.openmrs.api.EncounterService;
-import org.openmrs.api.LocationService;
-import org.openmrs.api.OrderEntryException;
-import org.openmrs.api.PatientService;
-import org.openmrs.api.ProviderService;
+import org.openmrs.api.*;
+import org.openmrs.api.context.Context;
 import org.openmrs.module.appointments.model.Appointment;
 import org.openmrs.module.appointments.model.AppointmentKind;
 import org.openmrs.module.appointments.model.AppointmentServiceDefinition;
 import org.openmrs.module.appointments.model.AppointmentServiceType;
 import org.openmrs.module.appointments.service.AppointmentServiceDefinitionService;
+import org.openmrs.module.appointments.service.AppointmentStatusMarkerService;
 import org.openmrs.module.appointments.service.AppointmentsService;
 import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniEncounterSearchParameters;
 import org.openmrs.module.bahmniemrapi.encountertransaction.contract.BahmniEncounterTransaction;
@@ -38,16 +38,11 @@ import org.springframework.web.bind.annotation.*;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.bahmni.module.bahmnicore.util.MiscUtils.getFollowUpDateObservation;
 import static org.bahmni.module.bahmnicore.util.MiscUtils.setUuidsForObservations;
+import static org.bahmni.module.bahmnicore.util.eRegisterMiscUtils.getFollowUpDateObservation;
 
 @Controller
 @RequestMapping(value = "/rest/" + RestConstants.VERSION_1 + "/bahmnicore/bahmniencounter")
@@ -58,24 +53,6 @@ public class BahmniEncounterController extends BaseRestController {
     private BahmniEncounterTransactionService bahmniEncounterTransactionService;
     private BahmniEncounterTransactionMapper bahmniEncounterTransactionMapper;
     private static Logger logger = LogManager.getLogger(BahmniEncounterController.class);
-
-    private static final String DATE_PATTERN = "yyyy-MM-dd";
-
-    @Autowired(required = false)
-    LocationService locationService;
-
-    @Autowired(required = false)
-    ProviderService providerService;
-
-    @Autowired(required = false)
-    PatientService patientService;
-
-    // Optional so the controller still loads where the appointments module is absent (e.g. integration tests)
-    @Autowired(required = false)
-    AppointmentServiceDefinitionService appointmentServiceDefinitionService;
-
-    @Autowired(required = false)
-    AppointmentsService appointmentsService;
 
     public BahmniEncounterController() {
     }
@@ -91,6 +68,39 @@ public class BahmniEncounterController extends BaseRestController {
         this.bahmniEncounterTransactionService = bahmniEncounterTransactionService;
         this.bahmniEncounterTransactionMapper = bahmniEncounterTransactionMapper;
     }
+
+    /* ***** MOLETSANE Changes ******/
+    private static final String DATE_TIME_PATTERN = "yyyy-MM-dd HH:mm";
+
+    private static final String TIME_PATTERN = "HH:mm";
+
+    private static final String DATE_PATTERN = "yyyy-MM-dd";
+
+    @Autowired
+    ObsFormToServiceTypeMappingService obsFormToServiceTypeMappingService;
+
+    @Autowired
+    private LocationService locationService;
+
+    @Autowired
+    private ProviderService providerService;
+
+    @Autowired
+    private PatientService patientService;
+
+    private AppointmentServiceDefinitionService getAppointmentServiceDefinitionService() {
+        return Context.getService(AppointmentServiceDefinitionService.class);
+    }
+
+    private AppointmentsService getAppointmentsService() {
+        return Context.getService(AppointmentsService.class);
+    }
+
+    private AppointmentStatusMarkerService getAppointmentStatusMarkerService() {
+        return Context.getService(AppointmentStatusMarkerService.class);
+    }
+
+    /* ****** End ****** */
 
     @RequestMapping(method = RequestMethod.GET, value = "/{uuid}")
     @ResponseBody
@@ -133,14 +143,220 @@ public class BahmniEncounterController extends BaseRestController {
     public BahmniEncounterTransaction update(@RequestBody BahmniEncounterTransaction bahmniEncounterTransaction) {
         setUuidsForObservations(bahmniEncounterTransaction.getObservations());
 
-        BahmniObservation artFollowUpObservation = getFollowUpDateObservation(
-                bahmniEncounterTransaction.getObservations());
+        /* ******   MOLETSANE Changes ****** */
+        bahmniEncounterTransaction.getObservations().forEach( observationForm -> {
+            String obsFormUuid = observationForm.getConceptUuid();
+            String serviceTypeUuid = obsFormToServiceTypeMappingService.getServiceTypeUuid(obsFormUuid);
 
-        if (artFollowUpObservation != null && appointmentsService != null && appointmentServiceDefinitionService != null) {
-            createAppointmentForARTPatient(artFollowUpObservation, bahmniEncounterTransaction);
-        }
+            BahmniObservation artFollowUpObservation = getFollowUpDateObservation(new ArrayList<>(Collections.singletonList(observationForm)));
+
+            if(artFollowUpObservation != null)
+                createPatientAppointment(observationForm, artFollowUpObservation, bahmniEncounterTransaction, serviceTypeUuid);
+
+        });
+        /* ******   End of Changes ******* */
+
         return bahmniEncounterTransactionService.save(bahmniEncounterTransaction);
     }
+
+    private void createPatientAppointment(BahmniObservation observationForm, BahmniObservation bahmniObs, BahmniEncounterTransaction bahmniEncounterTransaction, String appointmentServiceTypeUuid) {
+        DateFormat dateFormat = new SimpleDateFormat(DATE_PATTERN);
+
+        /*  If dealing with form 2.0  */
+        if (appointmentServiceTypeUuid == null){
+
+            String formName = observationForm.getFormFieldPath().split("\\.")[0];
+            appointmentServiceTypeUuid = obsFormToServiceTypeMappingService.getServiceTypeUuidByFormName(formName);
+
+        }
+
+        // The current encounter has a follow up date
+        if(bahmniObs != null){
+
+            try {
+
+                AppointmentServiceType appointmentServiceType = getAppointmentServiceDefinitionService().getAppointmentServiceTypeByUuid(appointmentServiceTypeUuid);
+
+
+                logger.info("\n============AppointmentServiceType Determined :============= \n" + appointmentServiceType + " \n\n\n======================================================================================\n\n\n\n\n\n\n\n\n");
+
+                if (appointmentServiceType != null) {
+
+
+
+                    System.out.println("Now in the IFFFFFFFFF after AppointmentServiceType != NULL!!!! \n\n\n===============\n\n");
+                    System.out.println("=============Bahmni OBS=================");
+                    System.out.println(bahmniObs);
+                    System.out.println("\n===========Start Date=================");
+
+                    Date startDate = dateFormat.parse(bahmniObs.getValueAsString());
+                    Date endDate = dateFormat.parse(bahmniObs.getValueAsString());
+
+                    System.out.println(startDate);
+                    System.out.println("========================================");
+
+                    Location location = locationService.getLocationByUuid(bahmniEncounterTransaction.getLocationUuid());
+                    Patient patient = patientService.getPatientByUuid(bahmniEncounterTransaction.getPatientUuid());
+                    AppointmentServiceDefinition appointmentServiceDefinition = appointmentServiceType.getAppointmentServiceDefinition();
+
+                    Appointment appointment = new Appointment();
+
+                    // For a particular patient,service type,Location
+                    appointment.setPatient(patient);
+                    appointment.setServiceType(appointmentServiceType);
+                    appointment.setLocation(location);
+
+                    if (bahmniEncounterTransaction.getEncounterUuid() == null) {
+                        // New encounter, first time an HIV Intake or Follow up is saved
+                        appointment.setService(appointmentServiceDefinition);
+
+                        System.out.println("New encounter, first time an HIV Intake or Follow up is saved\n");
+
+                        if (!bahmniEncounterTransaction.getProviders().isEmpty()) {
+                            appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction
+                                    .getProviders().iterator().next().getUuid()));
+                        }
+
+                        appointment.setStartDateTime(startDate);
+                        appointment.setEndDateTime(endDate);
+                        appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
+                        appointment.setComments("");
+
+                        Appointment savedAppointment = getAppointmentsService().validateAndSave(appointment);
+
+                    } else if (bahmniEncounterTransaction.getEncounterUuid() != null) { //not first time encounter/editing form
+                        if (new DateTime(bahmniEncounterTransaction.getEncounterDateTime()).toDateMidnight()
+                                .equals(new DateTime(new Date()).toDateMidnight())) {
+
+                            System.out.println("Not first time encounter/editing form\n");
+
+                            // Search for the appointment using the parameters, patient, service type and location
+                            List<Appointment> foundAppointments = getAppointmentsService().search(appointment);
+                            System.out.println();
+
+                            if (foundAppointments.iterator().hasNext()) {
+                                // Can only have one and only one future appointment for the patient
+                                // Sort the list in descending order first
+                                List<Appointment> sortedAppointments = foundAppointments.stream()
+                                        .sorted(Comparator.comparing(Appointment::getStartDateTime).reversed())
+                                        .collect(Collectors.toList());
+
+                                Appointment searchedAppointment = sortedAppointments.iterator().next();
+
+                                // Check to see if the Follow Up date is in the future compared to today's date, only update
+                                // an appointment in the future
+                                if (new DateTime(searchedAppointment.getEndDateTime()).toDateMidnight()
+                                        .isAfter(new DateTime(new Date()).toDateMidnight())) {
+
+                                    // Update/Edit appointment with the new Follow up date if set in the future for the patient
+                                    // , in same location, for same service
+                                    if (searchedAppointment.getService().getId().equals(appointmentServiceDefinition.getAppointmentServiceId())) {
+
+                                        searchedAppointment.setStartDateTime(startDate);
+                                        searchedAppointment.setEndDateTime(endDate);
+                                        getAppointmentsService().validateAndSave(searchedAppointment);
+
+                                    } else {
+
+                                        // Create a new future appointment for patient, for service in location
+                                        appointment.setService(appointmentServiceDefinition);
+
+                                        if (!bahmniEncounterTransaction.getProviders().isEmpty()) {
+                                            appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction
+                                                    .getProviders().iterator().next().getUuid()));
+                                        }
+
+                                        appointment.setStartDateTime(startDate);
+                                        appointment.setEndDateTime(endDate);
+                                        appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
+                                        appointment.setComments("");
+
+                                        getAppointmentsService().validateAndSave(appointment);
+                                    }
+
+                                } else {
+                                    // Create a new future appointment for patient, for service in location
+                                    appointment.setService(appointmentServiceDefinition);
+
+                                    if (!bahmniEncounterTransaction.getProviders().isEmpty()) {
+                                        appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction
+                                                .getProviders().iterator().next().getUuid()));
+                                    }
+
+                                    appointment.setStartDateTime(startDate);
+                                    appointment.setEndDateTime(endDate);
+                                    appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
+                                    appointment.setComments("");
+
+                                    getAppointmentsService().validateAndSave(appointment);
+                                }
+                            } else {
+                                // New encounter, first time an HIV Intake or Follow up is saved
+                                appointment.setService(appointmentServiceDefinition);
+
+                                if (!bahmniEncounterTransaction.getProviders().isEmpty()) {
+                                    appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction
+                                            .getProviders().iterator().next().getUuid()));
+                                }
+
+                                appointment.setStartDateTime(startDate);
+                                appointment.setEndDateTime(endDate);
+                                appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
+                                appointment.setComments("");
+
+                                getAppointmentsService().validateAndSave(appointment);
+                            }
+                        }else if (new DateTime(bahmniEncounterTransaction.getEncounterDateTime()).toDateMidnight()
+                                .isBefore(new DateTime(new Date()).toDateMidnight())) {
+                            // Happened before today and has a follow up date, therefore an EDIT of a retrospective visit
+
+                            // Do nothing, determine how to tie a retrospective encounter with a particular appointment date
+                            // The first date in the future as compared to the retrospective visit date
+                            // getAllAppointmentsInDateRange
+
+                            // Get all appointments in the future compared to the retrospective encounter date
+                            List<Appointment> foundAppointments = getAppointmentsService().getAllAppointmentsInDateRange(
+                                    bahmniEncounterTransaction.getEncounterDateTime(), new Date());
+
+                            if (foundAppointments.iterator().hasNext()) {
+                                // Can only have one and only one future appointment for the patient
+                                // Sort the list in ascending order, smallest date in future compared to retrospective
+                                // encounter date first
+                                List<Appointment> sortedAppointments = foundAppointments.stream()
+                                        .sorted(Comparator.comparing(Appointment::getStartDateTime))
+                                        .collect(Collectors.toList());
+
+                                Appointment searchedAppointment = sortedAppointments.iterator().next();
+
+                                // Check to see if the Follow Up date is in the future compared to the retrospective
+                                // encounter date, only update the first appointment in the future relative to encounter date
+                                if (new DateTime(searchedAppointment.getEndDateTime()).toDateMidnight()
+                                        .isAfter(new DateTime(bahmniEncounterTransaction.getEncounterDateTime())
+                                                .toDateMidnight().plusDays(10))) {
+                                    // Update/Edit appointment with the new Follow up date if set in the future for the patient
+                                    // , in same location, for same service
+                                    searchedAppointment.setStartDateTime(startDate);
+                                    searchedAppointment.setEndDateTime(endDate);
+                                    getAppointmentsService().validateAndSave(searchedAppointment);
+                                }
+                            }
+                        }
+                    }
+
+                    //  Mark Appointments
+                    Date todayMorning = new DateTime(bahmniEncounterTransaction.getEncounterDateTime()).toDate();
+                    getAppointmentStatusMarkerService().markPatientFutureAppointments(patient,
+                            appointmentServiceDefinition, todayMorning, startDate);
+
+                }
+
+            } catch (ParseException e) {
+                // Use the openmrs logger to log the exception
+            }
+        }
+
+    }
+
 
     public BahmniEncounterTransaction get(String encounterUuid) {
         Encounter encounter = encounterService.getEncounterByUuid(encounterUuid);
@@ -159,180 +375,4 @@ public class BahmniEncounterController extends BaseRestController {
         return new ResponseEntity<Object>(responseBody, HttpStatus.BAD_REQUEST);
     }
 
-    private AppointmentServiceType getServiceTypeByUuid(Set<AppointmentServiceType> serviceTypes, String serviceTypeUuid) {
-        return serviceTypes.stream()
-                .filter(avb -> avb.getUuid().equals(serviceTypeUuid)).findAny().get();
-    }
-
-    private void createAppointmentForARTPatient(BahmniObservation bahmniObs, BahmniEncounterTransaction bahmniEncounterTransaction) {
-        DateFormat dateFormat = new SimpleDateFormat(DATE_PATTERN);
-        Date startDate;
-        Date endDate;
-
-        if (bahmniObs != null) {
-            // The current encounter has a follow up date
-            try {
-                startDate = dateFormat.parse(bahmniObs.getValueAsString());
-                endDate = dateFormat.parse(bahmniObs.getValueAsString());
-
-                Appointment appointment = new Appointment();
-
-                // Get the current location
-                Location location = locationService.getLocationByUuid(bahmniEncounterTransaction.getLocationUuid());
-
-                // For a particular patient
-                appointment.setPatient(patientService.getPatientByUuid(bahmniEncounterTransaction.getPatientUuid()));
-
-                AppointmentServiceDefinition appointmentService;
-
-                AppointmentServiceType appointmentServiceType;
-
-                if (location.getName().toUpperCase().contains("ART")) {
-                    // ART Clinic
-                    appointmentService = appointmentServiceDefinitionService
-                            .getAppointmentServiceByUuid("0c8dfd62-776a-4ddd-bcee-f2570c0721fa");
-
-                    appointmentServiceType = getServiceTypeByUuid(appointmentService.getServiceTypes(true)
-                            , "257dcd02-e539-46fb-b61c-b23e413935c2");
-
-                } else if (location.getName().toUpperCase().contains("MCH")) {
-                    // MCH Clinic
-                    appointmentService = appointmentServiceDefinitionService
-                            .getAppointmentServiceByUuid("e3d08a87-3e42-42cd-bf71-5e685b34e4a4");
-
-                    appointmentServiceType = getServiceTypeByUuid(appointmentService.getServiceTypes(true)
-                            , "e142a2be-c4f3-4ac7-8a9a-2f49e139530c");
-
-                } else if (location.getName().toUpperCase().contains("ADOLESCENT")) {
-                    // ADOLESCENT Clinic
-                    appointmentService = appointmentServiceDefinitionService
-                            .getAppointmentServiceByUuid("0e971f65-1ad2-4a5f-aee0-9126b4342ee3");
-
-                    appointmentServiceType = getServiceTypeByUuid(appointmentService.getServiceTypes(true)
-                            , "3a92aaa1-5d62-412b-8787-5144ff414ba4");
-                } else {
-                    // ART Clinic
-                    appointmentService = appointmentServiceDefinitionService
-                            .getAppointmentServiceByUuid("0c8dfd62-776a-4ddd-bcee-f2570c0721fa");
-
-                    appointmentServiceType = getServiceTypeByUuid(appointmentService.getServiceTypes(true)
-                            , "257dcd02-e539-46fb-b61c-b23e413935c2");
-                }
-
-                // Set the appointment service type
-                appointment.setServiceType(appointmentServiceType);
-
-                // Set the appointment Location
-                appointment.setLocation(location);
-
-                if (bahmniEncounterTransaction.getEncounterUuid() == null) {
-                    // New encounter, first time an HIV Intake or Follow up is saved
-                    appointment.setService(appointmentService);
-
-                    if (!bahmniEncounterTransaction.getProviders().isEmpty()) {
-                        appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction
-                                .getProviders().iterator().next().getUuid()));
-                    }
-
-                    appointment.setStartDateTime(startDate);
-                    appointment.setEndDateTime(endDate);
-                    appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
-                    appointment.setComments("");
-
-                    appointmentsService.validateAndSave(appointment);
-
-                } else if (bahmniEncounterTransaction.getEncounterUuid() != null) {
-                    if (new DateTime(bahmniEncounterTransaction.getEncounterDateTime()).toDateMidnight()
-                            .equals(new DateTime(new Date()).toDateMidnight())) {
-
-                        // Search for the appointment using the parameters, patient, service type and location
-                        List<Appointment> foundAppointments = appointmentsService.search(appointment);
-
-                        if (foundAppointments.iterator().hasNext()) {
-                            // Can only have one and only one future appointment for the patient
-                            // Sort the list in descending order first
-                            List<Appointment> sortedAppointments = foundAppointments.stream()
-                                    .sorted(Comparator.comparing(Appointment::getStartDateTime).reversed())
-                                    .collect(Collectors.toList());
-
-                            Appointment searchedAppointment = sortedAppointments.iterator().next();
-
-                            // Check to see if the Follow Up date is in the future compared to today's date, only update
-                            // an appointment in the future
-                            if (new DateTime(searchedAppointment.getEndDateTime()).toDateMidnight()
-                                    .isAfter(new DateTime(new Date()).toDateMidnight())) {
-                                // Update/Edit appointment with the new Follow up date if set in the future for the patient
-                                // , in same location, for same service
-                                searchedAppointment.setStartDateTime(startDate);
-                                searchedAppointment.setEndDateTime(endDate);
-                                appointmentsService.validateAndSave(searchedAppointment);
-                            } else {
-                                // Create a new future appointment for patient, for service in location
-                                appointment.setService(appointmentService);
-
-                                if (!bahmniEncounterTransaction.getProviders().isEmpty()) {
-                                    appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction
-                                            .getProviders().iterator().next().getUuid()));
-                                }
-
-                                appointment.setStartDateTime(startDate);
-                                appointment.setEndDateTime(endDate);
-                                appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
-                                appointment.setComments("");
-
-                                appointmentsService.validateAndSave(appointment);
-                            }
-                        } else {
-                            // New encounter, first time an HIV Intake or Follow up is saved
-                            appointment.setService(appointmentService);
-
-                            if (!bahmniEncounterTransaction.getProviders().isEmpty()) {
-                                appointment.setProvider(providerService.getProviderByUuid(bahmniEncounterTransaction
-                                        .getProviders().iterator().next().getUuid()));
-                            }
-
-                            appointment.setStartDateTime(startDate);
-                            appointment.setEndDateTime(endDate);
-                            appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
-                            appointment.setComments("");
-
-                            appointmentsService.validateAndSave(appointment);
-                        }
-                    }
-                } else if (new DateTime(bahmniEncounterTransaction.getEncounterDateTime()).toDateMidnight()
-                        .isBefore(new DateTime(new Date()).toDateMidnight())) {
-                    // Happened before today and has a follow up date, therefore an EDIT of a retrospective visit
-
-                    // Get all appointments in the future compared to the retrospective encounter date
-                    List<Appointment> foundAppointments = appointmentsService.getAllAppointmentsInDateRange(
-                            bahmniEncounterTransaction.getEncounterDateTime(), new Date());
-
-                    if (foundAppointments.iterator().hasNext()) {
-                        // Can only have one and only one future appointment for the patient
-                        // Sort the list in ascending order, smallest date in future compared to retrospective
-                        // encounter date first
-                        List<Appointment> sortedAppointments = foundAppointments.stream()
-                                .sorted(Comparator.comparing(Appointment::getStartDateTime))
-                                .collect(Collectors.toList());
-
-                        Appointment searchedAppointment = sortedAppointments.iterator().next();
-
-                        // Check to see if the Follow Up date is in the future compared to the retrospective
-                        // encounter date, only update the first appointment in the future relative to encounter date
-                        if (new DateTime(searchedAppointment.getEndDateTime()).toDateMidnight()
-                                .isAfter(new DateTime(bahmniEncounterTransaction.getEncounterDateTime())
-                                        .toDateMidnight().plusDays(10))) {
-                            // Update/Edit appointment with the new Follow up date if set in the future for the patient
-                            // , in same location, for same service
-                            searchedAppointment.setStartDateTime(startDate);
-                            searchedAppointment.setEndDateTime(endDate);
-                            appointmentsService.validateAndSave(searchedAppointment);
-                        }
-                    }
-                }
-            } catch (ParseException e) {
-                logger.warn("Unable to parse follow up date for appointment creation: " + e.getMessage());
-            }
-        }
-    }
 }

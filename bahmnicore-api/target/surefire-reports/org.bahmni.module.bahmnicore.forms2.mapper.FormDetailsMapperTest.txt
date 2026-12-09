@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: org.bahmni.module.bahmnicore.forms2.mapper.FormDetailsMapperTest
--------------------------------------------------------------------------------
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.584 sec

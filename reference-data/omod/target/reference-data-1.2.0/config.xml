@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<module configVersion="1.2">
+    <!-- Module Properties -->
+    <id>reference-data</id>
+    <name>Reference Data</name>
+    <version>1.2.0</version>
+    <package>org.bahmni.module.reference-data</package>
+    <author>Thoughtworks</author>
+    <description>
+        Reference data for data setup for Bahmni
+    </description>
+    <require_version>${openMRSRuntimeVersion}</require_version>
+    <!-- Required Modules -->
+    <require_modules>
+        <require_module>org.ict4h.openmrs.openmrs-atomfeed</require_module>
+        <require_module>org.openmrs.module.webservices.rest</require_module>
+        <require_module>org.openmrs.module.emrapi</require_module>
+        <require_module>org.openmrs.module.addresshierarchy</require_module>
+    </require_modules>
+    <activator>feed.FeedActivator</activator>
+    <advice>
+        <point>org.openmrs.api.ConceptService</point>
+        <class>org.bahmni.module.referencedata.labconcepts.advice.ConceptServiceEventInterceptor</class>
+    </advice>
+    <advice>
+        <point>org.openmrs.module.addresshierarchy.service.AddressHierarchyService</point>
+        <class>org.bahmni.module.referencedata.addresshierarchy.AddressHierarchyEntryEventInterceptor</class>
+    </advice>
+    <!-- Module Activator -->
+    <!-- Internationalization -->
+    <!-- All message codes should start with reference-data. -->
+</module>
+

@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: org.bahmni.module.bahmnicore.dao.impl.OrderDaoImplIT
--------------------------------------------------------------------------------
-Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.274 sec - in org.bahmni.module.bahmnicore.dao.impl.OrderDaoImplIT

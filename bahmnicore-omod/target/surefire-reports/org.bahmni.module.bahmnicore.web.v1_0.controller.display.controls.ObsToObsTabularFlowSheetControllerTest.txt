@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: org.bahmni.module.bahmnicore.web.v1_0.controller.display.controls.ObsToObsTabularFlowSheetControllerTest
--------------------------------------------------------------------------------
-Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.782 sec

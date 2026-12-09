@@ -18,8 +18,8 @@ org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniConceptSearchController.c
 org/bahmni/module/bahmnicore/web/v1_0/mapper/BahmniFormBuilderObsToTabularViewMapper.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniDrugOrderController$1.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniPatientProfileResource$2.class
-org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniVisitController.class
 org/bahmni/module/bahmnicore/web/v1_0/search/EntityMappingSearchHandler.class
+org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniVisitController.class
 org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniConceptResource.class
 org/bahmni/module/bahmnicore/web/v1_0/contract/BahmniMailContent.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/search/PersonAttributeSearchController.class
@@ -48,8 +48,8 @@ org/bahmni/module/bahmnicore/web/v1_0/controller/AdminImportController$1.class
 org/openmrs/module/bahmnicore/web/v1_0/resource/EntityMappingResource.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniPatientProfileResource$1.class
 org/bahmni/module/bahmnicore/web/v1_0/search/OrderSetSearchHandler.class
-org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniEncounterResource.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/VisitDocumentController.class
+org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniEncounterResource.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/SqlSearchController.class
 org/bahmni/module/bahmnicore/web/v1_0/mapper/BahmniObservationsToTabularViewMapper.class
 org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniOrderSetMemberSubResource.class
@@ -73,15 +73,15 @@ org/bahmni/module/bahmnicore/web/v1_0/controller/WhoamiController.class
 org/bahmni/module/bahmnicore/web/v1_0/contract/CDAEncounterDocument$Vitals.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniAddressHierarchyController.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniEncounterModifierController.class
-org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniProgramEnrollmentResource.class
 org/bahmni/module/bahmnicore/web/v1_0/contract/SharedHealthRecordSearchParams.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/DiseaseTemplateController.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/BahmniPatientImageController.class
+org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniProgramEnrollmentResource.class
 org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniObsResource.class
 org/bahmni/module/bahmnicore/web/v1_0/search/VisitFormsSearchHandler.class
 org/openmrs/module/bahmnicore/web/v1_0/resource/BahmniOrderSetResource.class
-org/bahmni/module/bahmnicore/web/v1_0/controller/EmailCommunicationController.class
 org/bahmni/module/bahmnicore/web/v1_0/search/BahmniConceptSearchHandler.class
+org/bahmni/module/bahmnicore/web/v1_0/controller/EmailCommunicationController.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/display/controls/BahmniLabOrderResultController.class
 org/bahmni/module/bahmnicore/web/v1_0/contract/BahmniConceptAnswer.class
 org/bahmni/module/bahmnicore/web/v1_0/controller/DoseCalculatorController.class

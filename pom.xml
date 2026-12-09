@@ -71,7 +71,6 @@
         <velocityVersion>1.6.2</velocityVersion>
         <bahmniCommons.version>1.1.0</bahmniCommons.version>
         <communicationVersion>1.2.0</communicationVersion>
-        <appointmentsVersion>2.0.2</appointmentsVersion>
 
         <!--test dependencies-->
         <junitVersion>4.13</junitVersion>
@@ -286,12 +285,6 @@
                 <artifactId>bahmni-commons-api</artifactId>
                 <type>jar</type>
                 <version>${bahmniCommons.version}</version>
-                <scope>provided</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.bahmni.module</groupId>
-                <artifactId>appointments-api</artifactId>
-                <version>${appointmentsVersion}</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>
@@ -610,6 +603,15 @@
                 <version>${lombokVersion}</version>
                 <scope>provided</scope>
             </dependency>
+
+            <!--  MOLETSANE CHANGES   -->
+            <dependency>
+                <groupId>org.bahmni.module</groupId>
+                <artifactId>appointments-api</artifactId>
+                <version>2.3.0-SNAPSHOT</version>
+                <scope>provided</scope>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
