@@ -100,15 +100,6 @@
         </property>
     </bean>
 
-    <bean parent="serviceContext">
-        <property name="moduleService">
-            <list merge="true">
-                <value>org.bahmni.module.bahmnicore.service.BahmniXDSService</value>
-                <ref bean="bahmniXDSServiceImpl"/>
-            </list>
-        </property>
-    </bean>
-
 <!--    <bean parent="serviceContext">-->
 <!--        <property name="moduleService">-->
 <!--            <list merge="true">-->

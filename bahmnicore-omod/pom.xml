@@ -99,10 +99,6 @@
         </dependency>
         <dependency>
             <groupId>org.bahmni.module</groupId>
-            <artifactId>appointments-api</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.bahmni.module</groupId>
             <artifactId>bahmnicore-api</artifactId>
             <version>${project.parent.version}</version>
             <type>test-jar</type>
@@ -323,7 +319,6 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
         </dependency>
-
         <!--  MOLETSANE Changes  -->
         <dependency>
             <groupId>org.bahmni.module</groupId>
@@ -331,16 +326,15 @@
             <version>2.3.0-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
-        <!--   End of Changes     -->
 
     </dependencies>
 
     <build>
-        <finalName>${project.artifactId}eRegister-ls-${project.version}</finalName>
+        <finalName>${project.artifactId}-eRegister-ls-${project.version}</finalName>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>
-                <filtering>false</filtering>
+                <filtering>true</filtering>
             </resource>
             <resource>
                 <directory>src/main/webapp</directory>

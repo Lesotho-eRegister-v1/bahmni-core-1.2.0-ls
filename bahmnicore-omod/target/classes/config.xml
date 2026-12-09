@@ -4,15 +4,15 @@
 <module configVersion="1.6">
 
     <!-- Base Module Properties -->
-    <id>@MODULE_ID@</id>
-    <name>@MODULE_NAME@</name>
-    <version>@MODULE_VERSION@</version>
-    <package>@MODULE_PACKAGE@</package>
+    <id>bahmnicore</id>
+    <name>Bahmni EMR Core OMOD</name>
+    <version>1.2.0</version>
+    <package>org.bahmni.module.bahmnicore</package>
     <author>Bahmni</author>
     <description>
         Provides core Bahmni EMR services
     </description>
-    <activator>@MODULE_PACKAGE@.Activator</activator>
+    <activator>org.bahmni.module.bahmnicore.Activator</activator>
 
     <updateURL>https://example.com/modules/download/bahmnicore/update.rdf</updateURL>
     <!-- /Base Module Properties -->
@@ -34,10 +34,11 @@
         <require_module>org.openmrs.module.auditlog</require_module>
         <require_module>org.bahmni.module.bahmnicommons</require_module>
         <require_module>org.bahmni.module.communication</require_module>
+
+        <!--  MOLETSANE Changes  -->
+        <require_module>org.bahmni.module.appointments</require_module>
+
     </require_modules>
-    <aware_of_modules>
-        <aware_of_module>org.bahmni.module.appointments</aware_of_module>
-    </aware_of_modules>
     <!-- Extensions -->
 
     <!-- AOP -->

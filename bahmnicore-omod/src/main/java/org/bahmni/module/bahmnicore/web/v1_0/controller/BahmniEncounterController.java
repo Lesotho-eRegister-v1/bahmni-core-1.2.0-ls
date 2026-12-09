@@ -9,11 +9,7 @@ import org.openmrs.Encounter;
 import org.openmrs.Location;
 import org.openmrs.Patient;
 import org.openmrs.Visit;
-import org.openmrs.api.EncounterService;
-import org.openmrs.api.LocationService;
-import org.openmrs.api.OrderEntryException;
-import org.openmrs.api.PatientService;
-import org.openmrs.api.ProviderService;
+import org.openmrs.api.*;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.appointments.model.Appointment;
 import org.openmrs.module.appointments.model.AppointmentKind;
@@ -45,8 +41,8 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.bahmni.module.bahmnicore.util.MiscUtils.getFollowUpDateObservation;
 import static org.bahmni.module.bahmnicore.util.MiscUtils.setUuidsForObservations;
+import static org.bahmni.module.bahmnicore.util.eRegisterMiscUtils.getFollowUpDateObservation;
 
 @Controller
 @RequestMapping(value = "/rest/" + RestConstants.VERSION_1 + "/bahmnicore/bahmniencounter")
@@ -57,31 +53,6 @@ public class BahmniEncounterController extends BaseRestController {
     private BahmniEncounterTransactionService bahmniEncounterTransactionService;
     private BahmniEncounterTransactionMapper bahmniEncounterTransactionMapper;
     private static Logger logger = LogManager.getLogger(BahmniEncounterController.class);
-
-    private static final String DATE_PATTERN = "yyyy-MM-dd";
-
-    @Autowired(required = false)
-    LocationService locationService;
-
-    @Autowired(required = false)
-    ProviderService providerService;
-
-    @Autowired(required = false)
-    PatientService patientService;
-
-    // Optional so the controller still loads where the appointments module is absent (e.g. integration tests)
-    @Autowired(required = false)
-    AppointmentServiceDefinitionService appointmentServiceDefinitionService;
-
-    @Autowired(required = false)
-    AppointmentsService appointmentsService;
-
-    @Autowired
-    ObsFormToServiceTypeMappingService obsFormToServiceTypeMappingService;
-
-    private AppointmentStatusMarkerService getAppointmentStatusMarkerService() {
-        return Context.getService(AppointmentStatusMarkerService.class);
-    }
 
     public BahmniEncounterController() {
     }
@@ -97,6 +68,39 @@ public class BahmniEncounterController extends BaseRestController {
         this.bahmniEncounterTransactionService = bahmniEncounterTransactionService;
         this.bahmniEncounterTransactionMapper = bahmniEncounterTransactionMapper;
     }
+
+    /* ***** MOLETSANE Changes ******/
+    private static final String DATE_TIME_PATTERN = "yyyy-MM-dd HH:mm";
+
+    private static final String TIME_PATTERN = "HH:mm";
+
+    private static final String DATE_PATTERN = "yyyy-MM-dd";
+
+    @Autowired
+    ObsFormToServiceTypeMappingService obsFormToServiceTypeMappingService;
+
+    @Autowired
+    private LocationService locationService;
+
+    @Autowired
+    private ProviderService providerService;
+
+    @Autowired
+    private PatientService patientService;
+
+    private AppointmentServiceDefinitionService getAppointmentServiceDefinitionService() {
+        return Context.getService(AppointmentServiceDefinitionService.class);
+    }
+
+    private AppointmentsService getAppointmentsService() {
+        return Context.getService(AppointmentsService.class);
+    }
+
+    private AppointmentStatusMarkerService getAppointmentStatusMarkerService() {
+        return Context.getService(AppointmentStatusMarkerService.class);
+    }
+
+    /* ****** End ****** */
 
     @RequestMapping(method = RequestMethod.GET, value = "/{uuid}")
     @ResponseBody
@@ -139,39 +143,20 @@ public class BahmniEncounterController extends BaseRestController {
     public BahmniEncounterTransaction update(@RequestBody BahmniEncounterTransaction bahmniEncounterTransaction) {
         setUuidsForObservations(bahmniEncounterTransaction.getObservations());
 
+        /* ******   MOLETSANE Changes ****** */
         bahmniEncounterTransaction.getObservations().forEach( observationForm -> {
             String obsFormUuid = observationForm.getConceptUuid();
             String serviceTypeUuid = obsFormToServiceTypeMappingService.getServiceTypeUuid(obsFormUuid);
+
             BahmniObservation artFollowUpObservation = getFollowUpDateObservation(new ArrayList<>(Collections.singletonList(observationForm)));
 
             if(artFollowUpObservation != null)
                 createPatientAppointment(observationForm, artFollowUpObservation, bahmniEncounterTransaction, serviceTypeUuid);
 
         });
+        /* ******   End of Changes ******* */
 
         return bahmniEncounterTransactionService.save(bahmniEncounterTransaction);
-    }
-
-    public BahmniEncounterTransaction get(String encounterUuid) {
-        Encounter encounter = encounterService.getEncounterByUuid(encounterUuid);
-        boolean includeAll = false;
-        EncounterTransaction encounterTransaction = encounterTransactionMapper.map(encounter, includeAll);
-        return bahmniEncounterTransactionMapper.map(encounterTransaction, includeAll);
-    }
-    @ExceptionHandler(OrderEntryException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ResponseEntity<Object> handleOrderEntryException(OrderEntryException ex) {
-        Map<String, String> errorBody = new HashMap<>();
-        errorBody.put("message", "[" + ex.getMessage() + "]");
-        Map<String, Object> responseBody = new HashMap<>();
-        responseBody.put("error", errorBody);
-        logger.warn("OrderEntryException: " + ex.getMessage());
-        return new ResponseEntity<Object>(responseBody, HttpStatus.BAD_REQUEST);
-    }
-
-    private AppointmentServiceType getServiceTypeByUuid(Set<AppointmentServiceType> serviceTypes, String serviceTypeUuid) {
-        return serviceTypes.stream()
-                .filter(avb -> avb.getUuid().equals(serviceTypeUuid)).findAny().get();
     }
 
     private void createPatientAppointment(BahmniObservation observationForm, BahmniObservation bahmniObs, BahmniEncounterTransaction bahmniEncounterTransaction, String appointmentServiceTypeUuid) {
@@ -190,12 +175,25 @@ public class BahmniEncounterController extends BaseRestController {
 
             try {
 
-                AppointmentServiceType appointmentServiceType = appointmentServiceDefinitionService.getAppointmentServiceTypeByUuid(appointmentServiceTypeUuid);
+                AppointmentServiceType appointmentServiceType = getAppointmentServiceDefinitionService().getAppointmentServiceTypeByUuid(appointmentServiceTypeUuid);
+
+
+                logger.info("\n============AppointmentServiceType Determined :============= \n" + appointmentServiceType + " \n\n\n======================================================================================\n\n\n\n\n\n\n\n\n");
 
                 if (appointmentServiceType != null) {
 
+
+
+                    System.out.println("Now in the IFFFFFFFFF after AppointmentServiceType != NULL!!!! \n\n\n===============\n\n");
+                    System.out.println("=============Bahmni OBS=================");
+                    System.out.println(bahmniObs);
+                    System.out.println("\n===========Start Date=================");
+
                     Date startDate = dateFormat.parse(bahmniObs.getValueAsString());
                     Date endDate = dateFormat.parse(bahmniObs.getValueAsString());
+
+                    System.out.println(startDate);
+                    System.out.println("========================================");
 
                     Location location = locationService.getLocationByUuid(bahmniEncounterTransaction.getLocationUuid());
                     Patient patient = patientService.getPatientByUuid(bahmniEncounterTransaction.getPatientUuid());
@@ -224,7 +222,7 @@ public class BahmniEncounterController extends BaseRestController {
                         appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
                         appointment.setComments("");
 
-                        Appointment savedAppointment = appointmentsService.validateAndSave(appointment);
+                        Appointment savedAppointment = getAppointmentsService().validateAndSave(appointment);
 
                     } else if (bahmniEncounterTransaction.getEncounterUuid() != null) { //not first time encounter/editing form
                         if (new DateTime(bahmniEncounterTransaction.getEncounterDateTime()).toDateMidnight()
@@ -233,7 +231,7 @@ public class BahmniEncounterController extends BaseRestController {
                             System.out.println("Not first time encounter/editing form\n");
 
                             // Search for the appointment using the parameters, patient, service type and location
-                            List<Appointment> foundAppointments = appointmentsService.search(appointment);
+                            List<Appointment> foundAppointments = getAppointmentsService().search(appointment);
                             System.out.println();
 
                             if (foundAppointments.iterator().hasNext()) {
@@ -256,7 +254,7 @@ public class BahmniEncounterController extends BaseRestController {
 
                                         searchedAppointment.setStartDateTime(startDate);
                                         searchedAppointment.setEndDateTime(endDate);
-                                        appointmentsService.validateAndSave(searchedAppointment);
+                                        getAppointmentsService().validateAndSave(searchedAppointment);
 
                                     } else {
 
@@ -273,7 +271,7 @@ public class BahmniEncounterController extends BaseRestController {
                                         appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
                                         appointment.setComments("");
 
-                                        appointmentsService.validateAndSave(appointment);
+                                        getAppointmentsService().validateAndSave(appointment);
                                     }
 
                                 } else {
@@ -290,7 +288,7 @@ public class BahmniEncounterController extends BaseRestController {
                                     appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
                                     appointment.setComments("");
 
-                                    appointmentsService.validateAndSave(appointment);
+                                    getAppointmentsService().validateAndSave(appointment);
                                 }
                             } else {
                                 // New encounter, first time an HIV Intake or Follow up is saved
@@ -306,7 +304,7 @@ public class BahmniEncounterController extends BaseRestController {
                                 appointment.setAppointmentKind(AppointmentKind.valueOf("Scheduled"));
                                 appointment.setComments("");
 
-                                appointmentsService.validateAndSave(appointment);
+                                getAppointmentsService().validateAndSave(appointment);
                             }
                         }else if (new DateTime(bahmniEncounterTransaction.getEncounterDateTime()).toDateMidnight()
                                 .isBefore(new DateTime(new Date()).toDateMidnight())) {
@@ -317,7 +315,7 @@ public class BahmniEncounterController extends BaseRestController {
                             // getAllAppointmentsInDateRange
 
                             // Get all appointments in the future compared to the retrospective encounter date
-                            List<Appointment> foundAppointments = appointmentsService.getAllAppointmentsInDateRange(
+                            List<Appointment> foundAppointments = getAppointmentsService().getAllAppointmentsInDateRange(
                                     bahmniEncounterTransaction.getEncounterDateTime(), new Date());
 
                             if (foundAppointments.iterator().hasNext()) {
@@ -339,7 +337,7 @@ public class BahmniEncounterController extends BaseRestController {
                                     // , in same location, for same service
                                     searchedAppointment.setStartDateTime(startDate);
                                     searchedAppointment.setEndDateTime(endDate);
-                                    appointmentsService.validateAndSave(searchedAppointment);
+                                    getAppointmentsService().validateAndSave(searchedAppointment);
                                 }
                             }
                         }
@@ -355,9 +353,26 @@ public class BahmniEncounterController extends BaseRestController {
             } catch (ParseException e) {
                 // Use the openmrs logger to log the exception
             }
-
         }
 
+    }
+
+
+    public BahmniEncounterTransaction get(String encounterUuid) {
+        Encounter encounter = encounterService.getEncounterByUuid(encounterUuid);
+        boolean includeAll = false;
+        EncounterTransaction encounterTransaction = encounterTransactionMapper.map(encounter, includeAll);
+        return bahmniEncounterTransactionMapper.map(encounterTransaction, includeAll);
+    }
+    @ExceptionHandler(OrderEntryException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<Object> handleOrderEntryException(OrderEntryException ex) {
+        Map<String, String> errorBody = new HashMap<>();
+        errorBody.put("message", "[" + ex.getMessage() + "]");
+        Map<String, Object> responseBody = new HashMap<>();
+        responseBody.put("error", errorBody);
+        logger.warn("OrderEntryException: " + ex.getMessage());
+        return new ResponseEntity<Object>(responseBody, HttpStatus.BAD_REQUEST);
     }
 
 }

@@ -430,6 +430,40 @@
         </insert>
     </changeSet>
 
+    <changeSet id="2026-12-04-0731" author="Moletsane">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="appointment_service_type"/>
+                <sqlCheck expectedResult="1">
+                    SELECT COUNT(*) FROM appointment_service_type WHERE appointment_service_type_id = 10
+                </sqlCheck>
+            </and>
+        </preConditions>
+        <update tableName="appointment_service_type">
+            <column name="voided" valueNumeric="1"/>
+            <column name="void_reason" value="Removing double appointment creation"/>
+            <column name="date_voided" valueDate="2026-12-04"/>
+            <where>appointment_service_type_id = 10</where>
+        </update>
+    </changeSet>
+
+    <changeSet id="2026-12-04-0733" author="Moletsane">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="appointment_service_type"/>
+                <sqlCheck expectedResult="1">
+                    SELECT COUNT(*) FROM appointment_service_type WHERE appointment_service_type_id = 4
+                </sqlCheck>
+            </and>
+        </preConditions>
+        <update tableName="appointment_service_type">
+            <column name="voided" valueNumeric="1"/>
+            <column name="void_reason" value="Removing double appointment creation"/>
+            <column name="date_voided" valueDate="2026-12-04"/>
+            <where>appointment_service_type_id = 4</where>
+        </update>
+    </changeSet>
+
 <!--    <changeSet id="2026-09-18-1251" author="Moletsane">-->
 <!--        <preConditions onFail="MARK_RAN">-->
 <!--            <and>-->

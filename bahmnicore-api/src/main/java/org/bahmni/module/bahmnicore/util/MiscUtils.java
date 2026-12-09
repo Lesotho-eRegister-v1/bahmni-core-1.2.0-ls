@@ -54,9 +54,9 @@ public class MiscUtils extends eRegisterMiscUtils{
             }
         }
     }
-
-    public static boolean onlyDigits(String input) {
-        Pattern onlyDigits = Pattern.compile("\\d+");
-        return onlyDigits.matcher(input).matches();
-    }
+	
+	public static boolean onlyDigits(String input) {
+		Pattern onlyDigits = Pattern.compile("\\d+");
+		return onlyDigits.matcher(input).matches();
+	}
 }
